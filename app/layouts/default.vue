@@ -25,7 +25,7 @@ import {  ShoppingCart } from 'lucide-vue-next';
           <div class="flex-1 flex justify-center space-x-12">
             <NuxtLink to="/order" class="text-[#003366] hover:text-blue-600 font-medium transition-colors text-2xl">Order</NuxtLink>
             <NuxtLink to="/difference" class="text-[#003366] hover:text-blue-600 font-medium transition-colors text-2xl">The Difference</NuxtLink>
-            <NuxtLink to="/about" class="text-[#003366] hover:text-blue-600 font-medium transition-colors text-2xl">About Us</NuxtLink>
+            <NuxtLink to="/story" class="text-[#003366] hover:text-blue-600 font-medium transition-colors text-2xl">Our Story</NuxtLink>
           </div>
         </button>
 
@@ -65,7 +65,7 @@ import {  ShoppingCart } from 'lucide-vue-next';
           <div>
             <h3 class="text-xl font-bold mb-6">Quick Links</h3>
             <ul class="space-y-4">
-              <li><NuxtLink to="/about" class="text-gray-400 hover:text-white transition-colors">About Us</NuxtLink></li>
+              <li><NuxtLink to="/story" class="text-gray-400 hover:text-white transition-colors">About Us</NuxtLink></li>
               <li><NuxtLink to="/order" class="text-gray-400 hover:text-white transition-colors">Our Products</NuxtLink></li>
               <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Contact</a></li>
             </ul>

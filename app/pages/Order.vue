@@ -72,6 +72,28 @@ const products: Product[] = [
         </p>
       </div>
 
+      <!-- Subscription Alert -->
+      <div class="bg-blue-50 border-l-4 border-blue-600 p-6 rounded-lg mb-12">
+        <div class="flex">
+          <div class="flex-shrink-0">
+            <AlertTriangle class="h-6 w-6 text-blue-600" />
+          </div>
+          <div class="ml-3">
+            <h3 class="text-lg font-medium text-blue-800">New !!! Never Miss Your Weekly Milk!</h3>
+            <div class="mt-2 text-blue-700">
+              <p>Subscribe to our weekly pickup service and guarantee your milk availability. Save time and money with our subscription program.</p>
+              <NuxtLink
+                to="/subscription"
+                class="mt-3 bg-blue-600 text-white px-6 py-2 rounded-full text-sm font-medium hover:bg-blue-700 transition-colors inline-flex items-center"
+              >
+                Learn More About Subscriptions
+                <span class="ml-2">→</span>
+              </NuxtLink>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="grid md:grid-cols-3 gap-8">
         <div v-for="product in products" :key="product.id" class="bg-white rounded-3xl shadow-xl overflow-hidden">
           <div class="relative">
