@@ -75,9 +75,6 @@ const products: Product[] = [
       <!-- Subscription Alert -->
       <div class="bg-blue-50 border-l-4 border-blue-600 p-6 rounded-lg mb-12">
         <div class="flex">
-          <div class="flex-shrink-0">
-            <AlertTriangle class="h-6 w-6 text-blue-600" />
-          </div>
           <div class="ml-3">
             <h3 class="text-lg font-medium text-blue-800">New !!! Never Miss Your Weekly Milk!</h3>
             <div class="mt-2 text-blue-700">

@@ -1,80 +1,33 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { ChevronLeft, ChevronRight, X } from 'lucide-vue-next';
+import type { Image } from '../../types';
 
 const showGallery = ref(false);
 const currentImageIndex = ref(0);
 
-const images = [
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123749582-ICGW1WGMZ7RGHM1FHUBM/IMG_0001.JPG",
-    caption: "Tom and Sally Waitt at Dandy Breeze Dairy"
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123627573-WPOL1NNSTWBYX3H8T3TR/DSC_8335%2B%282%29.jpeg",
-    caption: "Farm and the barn."
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123475916-6PYY4VJT2RI9EYLIOEMA/DSC_8398%2B%282%29.jpeg",
-    caption: "The barn."
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123612176-3DN2Q6IOP9Z34EUQUYTA/DSC_0099.jpg",
-    caption: ""
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123617058-GHAL3HLJI3DWLOAW9I06/DSC_6080.jpg",
-    caption: ""
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123627573-WPOL1NNSTWBYX3H8T3TR/DSC_8335+(2).jpeg",
-    caption: ""
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123749582-ICGW1WGMZ7RGHM1FHUBM/IMG_0001.JPG",
-    caption: ""
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123630854-DCU8IKUAEQK1ZXXRQLEP/DSC_9584.jpg",
-    caption: ""
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123749771-7RZJBO02X984ZX435ZLV/IMG_0005.JPG",
-    caption: ""
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123751659-RUOEQSV5HK91X0AMI7U1/IMG_0010.JPG",
-    caption: ""
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123750714-6K1YJEOLULNRKZ59SY62/IMG_0020.JPG",
-    caption: ""
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123751733-AJ31P1FV2ZUDGX2398TH/IMG_0023.JPG",
-    caption: ""
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123753625-50OU03VEGI9INWD4CYR7/IMG_0026.JPG",
-    caption: ""
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123753939-EJ45KU6T25MU5C4G9IGJ/IMG_1134.JPG",
-    caption: ""
-  },
-  {
-    url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123897481-JOVLO04RP9F7IJ5ONDG6/DSC_2565n.jpg",
-    caption: ""
+const images = ref<Image[]>([]);
+
+onMounted(async () => {
+  // First, ensure images are uploaded (you might want to do this elsewhere, like in a build step)
+  //await useFetch('/api/images/upload-images')
+
+  // Then, fetch the list of images
+  const { data } = await useFetch<Image[]>('/api/images/list-images')
+  if (data.value) {
+    images.value = data.value
   }
-];
+})
+
+const currentImage = computed(() => images.value[currentImageIndex.value] || null);
 
 const nextImage = () => {
-  currentImageIndex.value = (currentImageIndex.value + 1) % images.length;
+  currentImageIndex.value = (currentImageIndex.value + 1) % images.value.length;
 };
 
 const previousImage = () => {
   currentImageIndex.value = currentImageIndex.value === 0
-    ? images.length - 1
+    ? images.value.length - 1
     : currentImageIndex.value - 1;
 };
 
@@ -153,7 +106,7 @@ const closeGallery = () => {
     </div>
 
     <!-- Photo Gallery Modal -->
-    <div v-if="showGallery" class="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center">
+    <div v-if="showGallery && currentImage" class="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center">
       <div class="relative max-w-4xl w-full mx-4">
         <!-- Close Button -->
         <button
@@ -166,8 +119,8 @@ const closeGallery = () => {
         <!-- Image Container -->
         <div class="relative bg-black rounded-lg overflow-hidden">
           <img
-            :src="images[currentImageIndex].url"
-            :alt="images[currentImageIndex].caption"
+            :src="currentImage.url"
+            :alt="currentImage.caption"
             class="w-full h-[600px] object-cover"
           >
 
@@ -187,7 +140,7 @@ const closeGallery = () => {
 
           <!-- Caption -->
           <div class="absolute bottom-0 left-0 right-0 bg-black/75 text-white p-4">
-            <p class="text-center">{{ images[currentImageIndex].caption }}</p>
+            <p class="text-center">{{ currentImage.caption }}</p>
           </div>
 
           <!-- Image Counter -->
