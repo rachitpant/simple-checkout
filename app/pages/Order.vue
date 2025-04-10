@@ -1,65 +1,24 @@
 <script setup lang="ts">
 import { ShoppingCart } from 'lucide-vue-next';
+import { useAsyncData } from '#app';
+import type { Product } from '~~/types';
 
-interface Product {
-  id: number;
-  name: string;
-  price: number;
-  image: string;
-  size: string;
-  soldOut: boolean;
-}
+const { data: products } = await useAsyncData<Product[]>('products', () => 
+  $fetch<Product[]>('/api/products')
+);
 
-const products: Product[] = [
-  {
-    id: 1,
-    name: "White Whole Milk",
-    price: 1.75,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1601650013810-ZDDF4QCE80MEZH7I9F8X/12oz-white.png",
-    size: "12oz",
-    soldOut: true
-  },
-  {
-    id: 2,
-    name: "White Whole Milk",
-    price: 4.25,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1601650005110-LT91OHE5603HSGU26WLZ/half-gallon-white.png",
-    size: "1/2 Gallon",
-    soldOut: false
-  },
-  {
-    id: 3,
-    name: "Chocolate Whole Milk",
-    price: 2.00,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1599349090181-RTAVLTY8PMBVN95X8GKG/12oz-chocolate.png",
-    size: "12oz",
-    soldOut: true
-  },
-  {
-    id: 4,
-    name: "Chocolate Whole Milk",
-    price: 5.00,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1604181715595-RI6XYI8CHGWTUQ2VV6GF/half-gallon-chocolate.png",
-    size: "1/2 Gallon",
-    soldOut: true
-  },
-  {
-    id: 5,
-    name: "Box of 12 - Chocolate Whole Milk",
-    price: 21.00,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1599349090181-RTAVLTY8PMBVN95X8GKG/12oz-chocolate.png",
-    size: "12oz",
-    soldOut: true
-  },
-  {
-    id: 6,
-    name: "Box of 12 - White Whole Milk",
-    price: 19.00,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598113803907-UX3QUMBD6JGO6ZP4O2OB/12oz-whitemilk-box.png",
-    size: "12oz",
-    soldOut: true
+const addToCart = async (product: Product) => {
+  try {
+    await $fetch('/api/products', {
+      method: 'POST',
+      body: product
+    });
+    // Refresh the products list
+    await refreshNuxtData('products');
+  } catch (error) {
+    console.error('Error adding to cart:', error);
   }
-];
+};
 </script>
 
 <template>
@@ -95,7 +54,7 @@ const products: Product[] = [
         <div v-for="product in products" :key="product.id" class="bg-white rounded-3xl shadow-xl overflow-hidden">
           <div class="relative">
             <img :src="product.image" :alt="product.name" class="w-full h-64 object-cover">
-            <div v-if="product.soldOut" class="absolute top-4 right-4 bg-red-500 text-white px-4 py-1 rounded-full text-sm font-medium">
+            <div v-if="product.available_quantity == 0" class="absolute top-4 right-4 bg-red-500 text-white px-4 py-1 rounded-full text-sm font-medium">
               Sold Out
             </div>
           </div>
@@ -105,10 +64,11 @@ const products: Product[] = [
             <div class="flex items-center justify-between">
               <span class="text-2xl font-bold">${{ product.price.toFixed(2) }}</span>
               <button
-                :disabled="product.soldOut"
+                :disabled="product.available_quantity == 0"
+                @click="addToCart(product)"
                 :class="[
                   'flex items-center gap-2 px-4 py-2 rounded-full text-white font-medium transition-all',
-                  product.soldOut ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'
+                  product.available_quantity == 0 ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'
                 ]"
               >
                 <ShoppingCart class="w-5 h-5" />

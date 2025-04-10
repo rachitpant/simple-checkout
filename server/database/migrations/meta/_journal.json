@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1744257665469,
+      "tag": "0000_classy_leopardon",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1744260392632,
+      "tag": "0001_daily_malcolm_colcord",
+      "breakpoints": true
+    }
+  ]
+}

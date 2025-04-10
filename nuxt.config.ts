@@ -1,6 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  compatibilityDate: '2024-07-30',
+  compatibilityDate: '2025-04-02',
   future: { compatibilityVersion: 4 },
 
   modules: [
@@ -11,7 +11,13 @@ export default defineNuxtConfig({
   ],
   css: ["~/assets/css/tailwind.css"],
   hub: {
-    blob: true
+    blob: true,
+    database: true
+  },
+  nitro: {
+    experimental: {
+      tasks: true
+    }
   },
   experimental: {
     viewTransition: true
