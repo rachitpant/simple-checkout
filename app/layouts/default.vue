@@ -1,5 +1,178 @@
 <script setup lang="ts">
-import {  ShoppingCart } from 'lucide-vue-next';
+import {  ShoppingCart, X, Plus, Minus, Trash2, Mail , Lock , AlertCircle } from 'lucide-vue-next';
+import { ref, computed } from 'vue';
+import { useRouter } from 'vue-router';
+
+const router = useRouter();
+
+interface CartItem {
+  id: number;
+  name: string;
+  price: number;
+  image: string;
+  size: string;
+  quantity: number;
+}
+
+const showAuthModal = ref(false);
+const isSignUp = ref(false);
+const rememberMe = ref(false);
+const showForgotPassword = ref(false);
+
+const authForm = ref({
+  email: '',
+  password: '',
+  confirmPassword: '',
+  name: ''
+});
+
+const authError = ref('');
+
+const isCartOpen = ref(false);
+const cartItems = ref<CartItem[]>([
+  {
+    id: 2,
+    name: "White Whole Milk",
+    price: 4.25,
+    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1601650005110-LT91OHE5603HSGU26WLZ/half-gallon-white.png",
+    size: "1/2 Gallon",
+    quantity: 2
+  },
+  {
+    id: 4,
+    name: "Chocolate Whole Milk",
+    price: 5.00,
+    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1604181715595-RI6XYI8CHGWTUQ2VV6GF/half-gallon-chocolate.png",
+    size: "1/2 Gallon",
+    quantity: 1
+  },
+  {
+    id: 5,
+    name: "Box of 12 - Chocolate Whole Milk",
+    price: 21.00,
+    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1599349090181-RTAVLTY8PMBVN95X8GKG/12oz-chocolate.png",
+    size: "12oz",
+    quantity: 1
+  },
+  {
+    id: 6,
+    name: "Box of 12 - White Whole Milk",
+    price: 19.00,
+    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598113803907-UX3QUMBD6JGO6ZP4O2OB/12oz-whitemilk-box.png",
+    size: "12oz",
+    quantity: 1
+  },
+  {
+    id: 1,
+    name: "White Whole Milk",
+    price: 1.75,
+    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1601650013810-ZDDF4QCE80MEZH7I9F8X/12oz-white.png",
+    size: "12oz",
+    quantity: 3
+  },
+  {
+    id: 3,
+    name: "Chocolate Whole Milk",
+    price: 2.00,
+    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1599349090181-RTAVLTY8PMBVN95X8GKG/12oz-chocolate.png",
+    size: "12oz",
+    quantity: 2
+  }
+]);
+
+const toggleCart = () => {
+  isCartOpen.value = !isCartOpen.value;
+};
+
+const increaseQuantity = (itemId: number) => {
+  const item = cartItems.value.find(item => item.id === itemId);
+  if (item) {
+    item.quantity++;
+  }
+};
+
+const decreaseQuantity = (itemId: number) => {
+  const item = cartItems.value.find(item => item.id === itemId);
+  if (item && item.quantity > 1) {
+    item.quantity--;
+  }
+};
+
+const removeItem = (itemId: number) => {
+  cartItems.value = cartItems.value.filter(item => item.id !== itemId);
+};
+
+const cartTotal = computed(() => {
+  return cartItems.value.reduce((total, item) => total + (item.price * item.quantity), 0);
+});
+
+const proceedToCheckout = () => {
+  isCartOpen.value = false;
+  router.push('/checkout');
+};
+
+const openAuthModal = () => {
+  showAuthModal.value = true;
+  isSignUp.value = false;
+  authError.value = '';
+  resetAuthForm();
+};
+
+const closeAuthModal = () => {
+  showAuthModal.value = false;
+  showForgotPassword.value = false;
+  authError.value = '';
+  resetAuthForm();
+};
+
+const toggleAuthMode = () => {
+  isSignUp.value = !isSignUp.value;
+  authError.value = '';
+  resetAuthForm();
+};
+
+const resetAuthForm = () => {
+  authForm.value = {
+    email: '',
+    password: '',
+    confirmPassword: '',
+    name: ''
+  };
+};
+
+const handleSubmit = () => {
+  // Validate form
+  if (!authForm.value.email || !authForm.value.password) {
+    authError.value = 'Please fill in all required fields';
+    return;
+  }
+
+  if (isSignUp.value && authForm.value.password !== authForm.value.confirmPassword) {
+    authError.value = 'Passwords do not match';
+    return;
+  }
+
+  // Here you would typically make an API call to handle authentication
+  console.log('Form submitted:', authForm.value);
+};
+
+const handleOAuthSignIn = (provider: string) => {
+  console.log(`Signing in with ${provider}`);
+  // Implement OAuth sign-in logic here
+};
+
+const handleForgotPassword = () => {
+  showForgotPassword.value = true;
+};
+
+const handlePasswordReset = () => {
+  if (!authForm.value.email) {
+    authError.value = 'Please enter your email address';
+    return;
+  }
+  console.log('Password reset requested for:', authForm.value.email);
+  // Implement password reset logic here
+};
 </script>
 
 
@@ -33,10 +206,19 @@ import {  ShoppingCart } from 'lucide-vue-next';
 
         <!-- Cart and Sign In -->
         <div class="flex items-center space-x-4 pt-4">
-          <button class="text-gray-700 hover:text-blue-600">
+          <button
+            class="text-gray-700 hover:text-blue-600 relative"
+            @click="toggleCart"
+          >
             <ShoppingCart class="w-6 h-6" />
+            <span
+              v-if="cartItems.length > 0"
+              class="absolute -top-2 -right-2 bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
+            >
+              {{ cartItems.length }}
+            </span>
           </button>
-          <button class="bg-blue-600 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-blue-700 transition-colors">
+          <button @click="openAuthModal" class="bg-blue-600 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-blue-700 transition-colors">
             Sign In
           </button>
         </div>
@@ -84,5 +266,282 @@ import {  ShoppingCart } from 'lucide-vue-next';
         </div>
       </div>
     </footer>
+
+    <!-- Cart Side Panel -->
+    <div
+      v-if="isCartOpen"
+      class="fixed inset-0 bg-black bg-opacity-50 z-50"
+      @click="toggleCart"
+    ></div>
+    <div
+      class="fixed top-0 right-0 h-full w-96 bg-white shadow-2xl transform transition-transform duration-300 z-50"
+      :class="isCartOpen ? 'translate-x-0' : 'translate-x-full'"
+    >
+      <div class="h-full flex flex-col">
+        <!-- Cart Header -->
+        <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+          <h2 class="text-2xl font-bold">Your Cart</h2>
+          <button
+            @click="toggleCart"
+            class="text-gray-500 hover:text-gray-700 transition-colors"
+          >
+            <X class="w-6 h-6" />
+          </button>
+        </div>
+
+        <!-- Cart Items -->
+        <div class="flex-1 overflow-y-auto p-6">
+          <div v-if="cartItems.length === 0" class="text-center text-gray-500 mt-8">
+            Your cart is empty
+          </div>
+          <div v-else class="space-y-6">
+            <div
+              v-for="item in cartItems"
+              :key="item.id"
+              class="flex items-start space-x-4 bg-gray-50 p-4 rounded-xl"
+            >
+              <img
+                :src="item.image"
+                :alt="item.name"
+                class="w-20 h-20 object-cover rounded-lg"
+              >
+              <div class="flex-1">
+                <h3 class="font-medium">{{ item.name }}</h3>
+                <p class="text-sm text-gray-500">{{ item.size }}</p>
+                <div class="mt-2 flex items-center">
+                  <div class="flex items-center space-x-2">
+                    <button
+                      @click="decreaseQuantity(item.id)"
+                      class="text-gray-500 hover:text-blue-600 transition-colors"
+                      :disabled="item.quantity <= 1"
+                    >
+                      <Minus class="w-4 h-4" />
+                    </button>
+                    <span class="w-8 text-center">{{ item.quantity }}</span>
+                    <button
+                      @click="increaseQuantity(item.id)"
+                      class="text-gray-500 hover:text-blue-600 transition-colors"
+                    >
+                      <Plus class="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-col items-end space-y-2">
+                <p class="font-medium">${{ (item.price * item.quantity).toFixed(2) }}</p>
+                <button
+                  @click="removeItem(item.id)"
+                  class="text-red-500 hover:text-red-600 transition-colors"
+                >
+                  <Trash2 class="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cart Footer -->
+        <div class="p-6 border-t border-gray-200">
+          <div class="flex justify-between items-center mb-4">
+            <span class="text-lg font-medium">Total</span>
+            <span class="text-2xl font-bold">${{ cartTotal.toFixed(2) }}</span>
+          </div>
+          <button
+            class="w-full bg-blue-600 text-white py-3 rounded-full font-medium hover:bg-blue-700 transition-colors"
+            :disabled="cartItems.length === 0"
+            @click="proceedToCheckout"
+          >
+            Proceed to Checkout
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Auth Modal -->
+    <div v-if="showAuthModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+      <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 relative">
+        <button
+          @click="closeAuthModal"
+          class="absolute top-4 right-4 text-gray-500 hover:text-gray-700"
+        >
+          <X class="w-6 h-6" />
+        </button>
+
+        <!-- Auth Error -->
+        <div v-if="authError" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start">
+          <AlertCircle class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
+          <p>{{ authError }}</p>
+        </div>
+
+        <!-- Forgot Password Form -->
+        <div v-if="showForgotPassword">
+          <h2 class="text-2xl font-bold mb-6">Reset Password</h2>
+          <p class="text-gray-600 mb-6">Enter your email address and we'll send you instructions to reset your password.</p>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Email address
+              </label>
+              <div class="relative">
+                <Mail class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  v-model="authForm.email"
+                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="Enter your email"
+                >
+              </div>
+            </div>
+
+            <button
+              @click="handlePasswordReset"
+              class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Send Reset Instructions
+            </button>
+
+            <button
+              @click="showForgotPassword = false"
+              class="w-full text-gray-600 hover:text-gray-800"
+            >
+              Back to Sign In
+            </button>
+          </div>
+        </div>
+
+        <!-- Sign In/Sign Up Forms -->
+        <div v-else>
+          <h2 class="text-2xl font-bold mb-6">{{ isSignUp ? 'Create Account' : 'Welcome Back' }}</h2>
+
+          <!-- OAuth Buttons -->
+          <div class="space-y-3 mb-6">
+            <button
+              @click="handleOAuthSignIn('google')"
+              class="w-full flex items-center justify-center gap-3 bg-white border border-gray-300 p-2 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" class="w-6 h-6">
+              Continue with Google
+            </button>
+            <button
+              @click="handleOAuthSignIn('facebook')"
+              class="w-full flex items-center justify-center gap-3 bg-[#1877F2] text-white p-2 rounded-lg hover:bg-[#1865F2] transition-colors"
+            >
+             <img src="https://upload.wikimedia.org/wikipedia/commons/b/b9/2023_Facebook_icon.svg" alt="Facebook" class="w-6 h-6">
+              Continue with Facebook
+            </button>
+          </div>
+
+          <div class="relative flex items-center justify-center mb-6">
+            <div class="border-t border-gray-300 absolute w-full"></div>
+            <span class="bg-white px-4 text-sm text-gray-500 relative">or continue with email</span>
+          </div>
+
+          <form @submit.prevent="handleSubmit" class="space-y-4">
+            <div v-if="isSignUp">
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Full name
+              </label>
+              <input
+                type="text"
+                v-model="authForm.name"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Enter your name"
+              >
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Email address
+              </label>
+              <div class="relative">
+                <Mail class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  v-model="authForm.email"
+                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="Enter your email"
+                >
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Password
+              </label>
+              <div class="relative">
+                <Lock class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="password"
+                  v-model="authForm.password"
+                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="Enter your password"
+                >
+              </div>
+            </div>
+
+            <div v-if="isSignUp">
+              <label class="block text-sm font-medium text-gray-700 mb-1">
+                Confirm password
+              </label>
+              <div class="relative">
+                <Lock class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="password"
+                  v-model="authForm.confirmPassword"
+                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="Confirm your password"
+                >
+              </div>
+            </div>
+
+            <div v-if="!isSignUp" class="flex items-center justify-between">
+              <label class="flex items-center">
+                <input
+                  type="checkbox"
+                  v-model="rememberMe"
+                  class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                >
+                <span class="ml-2 text-sm text-gray-600">Remember me</span>
+              </label>
+              <button
+                type="button"
+                @click="handleForgotPassword"
+                class="text-sm text-blue-600 hover:text-blue-700"
+              >
+                Forgot password?
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              {{ isSignUp ? 'Create Account' : 'Sign In' }}
+            </button>
+          </form>
+
+          <p class="mt-4 text-center text-sm text-gray-600">
+            {{ isSignUp ? 'Already have an account?' : "Don't have an account?" }}
+            <button
+              @click="toggleAuthMode"
+              class="text-blue-600 hover:text-blue-700 font-medium"
+            >
+              {{ isSignUp ? 'Sign in' : 'Sign up' }}
+            </button>
+          </p>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
+<style>
+.cart-enter-active,
+.cart-leave-active {
+  transition: transform 0.3s ease;
+}
+
+.cart-enter-from,
+.cart-leave-to {
+  transform: translateX(100%);
+}
+</style>
