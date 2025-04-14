@@ -244,7 +244,7 @@ const handlePasswordReset = () => {
             </button>
           </div>
 
-          <div v-else class="relative profile-menu" ref="profileMenuRef">
+          <div v-else-if="user" class="relative profile-menu" ref="profileMenuRef">
             <button
               @click.stop="toggleUserMenu"
               class="flex items-center space-x-2 focus:outline-none"
