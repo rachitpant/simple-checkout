@@ -1,7 +1,28 @@
 <script setup lang="ts">
-import {  ShoppingCart, X, Plus, Minus, Trash2, Mail , Lock , AlertCircle } from 'lucide-vue-next';
+import {  ShoppingCart, X, Plus, Minus, Trash2, Mail , Lock , AlertCircle, ChevronDown, LogOut } from 'lucide-vue-next';
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
+
+// Todo , define an AuthenticatedUser type and cast to it
+//const { loggedIn, user, clear } = useUserSession() as { loggedIn: Ref<boolean>, user: Ref<AuthUser | null>, clear: () => void }
+const { loggedIn, user, clear } = useUserSession()
+const isUserMenuOpen = ref(false);
+const profileMenuRef = ref(null);
+
+const toggleUserMenu = () => {
+  isUserMenuOpen.value = !isUserMenuOpen.value;
+};
+
+const handleLogout = () => {
+  clear();
+  isUserMenuOpen.value = false;
+  // You might want to redirect the user or perform other actions after logout
+};
+
+// Close the user menu when clicking outside
+onClickOutside(profileMenuRef, () => {
+  isUserMenuOpen.value = false;
+});
 
 const router = useRouter();
 
@@ -157,8 +178,7 @@ const handleSubmit = () => {
 };
 
 const handleOAuthSignIn = (provider: string) => {
-  console.log(`Signing in with ${provider}`);
-  // Implement OAuth sign-in logic here
+  navigateTo(`/api/auth/${provider}`, { external: true });
 };
 
 const handleForgotPassword = () => {
@@ -218,9 +238,46 @@ const handlePasswordReset = () => {
               {{ cartItems.length }}
             </span>
           </button>
-          <button @click="openAuthModal" class="bg-blue-600 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-blue-700 transition-colors">
-            Sign In
-          </button>
+          <div v-if="!loggedIn" class="relative">
+            <button @click="openAuthModal" class="bg-blue-600 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-blue-700 transition-colors">
+              Sign In
+            </button>
+          </div>
+
+          <div v-else class="relative profile-menu" ref="profileMenuRef">
+            <button
+              @click.stop="toggleUserMenu"
+              class="flex items-center space-x-2 focus:outline-none"
+            >
+              <img
+                :src="user.picture"
+                :alt="user.name"
+                class="w-10 h-10 rounded-full object-cover border-4 border-blue-600"
+              >
+              <ChevronDown
+                class="w-4 h-4 text-gray-600"
+                :class="{ 'transform rotate-180': isUserMenuOpen }"
+              />
+            </button>
+
+            <!-- Dropdown Menu -->
+            <div
+              v-if="isUserMenuOpen"
+              class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 ring-1 ring-black ring-opacity-5"
+            >
+              <div class="px-4 py-2 text-sm text-gray-700 border-b border-gray-100">
+                <p class="font-medium">{{ user.name }}</p>
+                <p class="text-gray-500 text-xs">{{ user.email }}</p>
+              </div>
+              <button
+                @click="handleLogout"
+                class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                <LogOut class="w-4 h-4 mr-2" />
+                Sign out
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </nav>
