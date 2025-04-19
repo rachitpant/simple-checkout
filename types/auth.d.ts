@@ -1,11 +1,11 @@
 declare module '#auth-utils' {
   interface User {
-    id: string;
     name: string;
     email: string;
     picture?: string;
     provider: 'google' | 'facebook' | 'local';
     emailVerified?: boolean;
+    localAccountEmailVerified? : boolean;
     givenName?: string;
     familyName?: string;
   }

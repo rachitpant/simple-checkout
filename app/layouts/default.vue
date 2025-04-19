@@ -3,9 +3,8 @@ import {  ShoppingCart, X, Plus, Minus, Trash2, Mail , Lock , AlertCircle, Chevr
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 
-// Todo , define an AuthenticatedUser type and cast to it
-//const { loggedIn, user, clear } = useUserSession() as { loggedIn: Ref<boolean>, user: Ref<AuthUser | null>, clear: () => void }
-const { loggedIn, user, clear } = useUserSession()
+
+const { loggedIn, user, clear, fetch: refreshSession } = useUserSession()
 const isUserMenuOpen = ref(false);
 const profileMenuRef = ref(null);
 
@@ -161,7 +160,7 @@ const resetAuthForm = () => {
   };
 };
 
-const handleSubmit = () => {
+const handleSubmit = async () => {
   // Validate form
   if (!authForm.value.email || !authForm.value.password) {
     authError.value = 'Please fill in all required fields';
@@ -173,12 +172,42 @@ const handleSubmit = () => {
     return;
   }
 
-  // Here you would typically make an API call to handle authentication
-  console.log('Form submitted:', authForm.value);
+  try {
+    if (isSignUp.value) {
+      // Register
+      const response: any = await $fetch('/api/auth/register', {
+        method: 'POST',
+        body: {
+          email: authForm.value.email,
+          password: authForm.value.password,
+          name: authForm.value.name,
+        },
+      });
+      // Show success message and switch to login
+      authError.value = 'Check your email for a verification link.';
+      isSignUp.value = false;
+    } else {
+      // Login
+      await $fetch('/api/auth/login', {
+        method: 'POST',
+        body: {
+          email: authForm.value.email,
+          password: authForm.value.password,
+        },
+      });
+      // Close modal and refresh user session
+      closeAuthModal();
+      await refreshSession();
+    }
+  } catch (error: any) {
+    authError.value = error.data?.message || error.message || 'An error occurred';
+  }
+
 };
 
 const handleOAuthSignIn = (provider: string) => {
-  navigateTo(`/api/auth/${provider}`, { external: true });
+  const currentPath = window.location.pathname;
+  navigateTo(`/api/auth/${provider}?state=${encodeURIComponent(currentPath)}`, { external: true });
 };
 
 const handleForgotPassword = () => {
@@ -251,7 +280,7 @@ const handlePasswordReset = () => {
             >
               <img
                 :src="user.picture"
-                :alt="user.name"
+                :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')"
                 class="w-10 h-10 rounded-full object-cover border-4 border-blue-600"
               >
               <ChevronDown
@@ -423,11 +452,6 @@ const handlePasswordReset = () => {
           <X class="w-6 h-6" />
         </button>
 
-        <!-- Auth Error -->
-        <div v-if="authError" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start">
-          <AlertCircle class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
-          <p>{{ authError }}</p>
-        </div>
 
         <!-- Forgot Password Form -->
         <div v-if="showForgotPassword">
@@ -494,6 +518,12 @@ const handlePasswordReset = () => {
           </div>
 
           <form @submit.prevent="handleSubmit" class="space-y-4">
+            <!-- Auth Error -->
+            <div v-if="authError" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start">
+              <AlertCircle class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
+              <p>{{ authError }}</p>
+            </div>
+
             <div v-if="isSignUp">
               <label class="block text-sm font-medium text-gray-700 mb-1">
                 Full name

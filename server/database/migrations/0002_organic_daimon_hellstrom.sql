@@ -1,0 +1,14 @@
+CREATE TABLE `users` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`email` text NOT NULL,
+	`name` text NOT NULL,
+	`first_name` text,
+	`last_name` text,
+	`picture` text,
+	`hashed_password` text,
+	`email_verified` integer DEFAULT false NOT NULL,
+	`local_account_email_verified` integer DEFAULT false NOT NULL,
+	`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `users_email_unique` ON `users` (`email`);

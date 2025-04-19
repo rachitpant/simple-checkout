@@ -1,4 +1,4 @@
-import { products } from '~~/server/database/schema';
+import { products, users } from '~~/server/database/schema';
 
 export interface Image {
   url: string;
@@ -6,3 +6,4 @@ export interface Image {
 }
 
 export type Product = typeof products.$inferSelect;
+export type UserRow = typeof users.$inferSelect;

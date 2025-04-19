@@ -1,5 +1,6 @@
 // utils/auth.ts
 import { User } from '#auth-utils'
+import type { UserRow } from '~~/types';
 type GoogleUser = {
   sub: string;
   name: string;
@@ -36,7 +37,6 @@ type LocalUser = {
  */
 export function normalizeGoogleUser(googleUser: GoogleUser): User {
   return {
-    id: googleUser.sub,
     name: googleUser.name,
     email: googleUser.email,
     picture: googleUser.picture,
@@ -52,23 +52,22 @@ export function normalizeGoogleUser(googleUser: GoogleUser): User {
  */
 export function normalizeFacebookUser(facebookUser: FacebookUser): User {
   return {
-    id: facebookUser.id,
     name: facebookUser.name,
     email: facebookUser.email,
     picture: facebookUser.picture?.data?.url,
-    provider: 'facebook'
+    provider: 'facebook',
+    emailVerified: true
   };
 }
 
 /**
  * Convert a locally registered user to our unified User type
  */
-export function normalizeLocalUser(localUser: LocalUser): User {
+export function normalizeLocalUser(localUser: UserRow): User {
   return {
-    id: localUser.id,
     name: localUser.name,
     email: localUser.email,
     provider: 'local',
-    emailVerified: localUser.emailVerified
+    localAccountEmailVerified: localUser.localAccountEmailVerified
   };
 }
