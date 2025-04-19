@@ -69,7 +69,7 @@ const scrollToAbout = () => {
           </div>
           <div>
             <div class="text-4xl font-bold text-blue-400">100%</div>
-            <div class="text-sm mt-2">Grass-Fed</div>
+            <div class="text-sm mt-2">Pasture-based.</div>
           </div>
         </div>
       </div>
@@ -111,7 +111,7 @@ const scrollToAbout = () => {
             <ul class="space-y-3">
               <li class="flex items-center">
                 <Star class="w-5 h-5 text-green-600 mr-2" />
-                <span>100% grass-fed cows</span>
+                <span>100% pasture-fed cows</span>
               </li>
               <li class="flex items-center">
                 <Star class="w-5 h-5 text-green-600 mr-2" />
@@ -147,7 +147,7 @@ const scrollToAbout = () => {
             </div>
             <h3 class="text-2xl font-bold mb-4">Gentle Pasteurization</h3>
             <p class="text-gray-400">
-              Pasteurized for just 15 seconds to preserve the natural taste while ensuring safety. No over-processing here!
+              Pasteurized for just 18 seconds to preserve the natural taste while ensuring safety. No over-processing here!
             </p>
           </div>
           <div class="text-center">

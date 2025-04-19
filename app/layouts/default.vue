@@ -323,7 +323,7 @@ const handlePasswordReset = () => {
         <div class="grid md:grid-cols-4 gap-12">
           <div class="col-span-2">
             <h3 class="text-3xl font-bold mb-6">Dandy Breeze</h3>
-            <p class="text-gray-400 mb-4">Premium Jersey milk from our family farm in Sheridan, Indiana. Continuing a tradition of excellence since 1993.</p>
+            <p class="text-gray-400 mb-4">Premium Jersey milk from our family farm in Sheridan, Indiana. Continuing a tradition of excellence since the 90s.</p>
             <div class="flex space-x-4">
               <a href="#" class="text-gray-400 hover:text-white transition-colors">Facebook</a>
               <a href="#" class="text-gray-400 hover:text-white transition-colors">Instagram</a>

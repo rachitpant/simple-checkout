@@ -76,7 +76,7 @@ const closeGallery = () => {
         <div class="space-y-12">
           <div class="flex">
             <div class="w-32 flex-shrink-0 text-right pr-8">
-              <span class="text-blue-600 font-bold">1993</span>
+              <span class="text-blue-600 font-bold">1983</span>
             </div>
             <div class="flex-grow border-l-2 border-blue-100 pl-8 pb-12">
               <h3 class="text-xl font-bold mb-2">The Beginning</h3>

@@ -201,7 +201,7 @@ onMounted(() => {
               We believe in minimal processing to preserve the natural goodness of our milk. Unlike mass-produced milk, we never homogenize our products, allowing the cream to rise naturally to the top - just like nature intended.
             </p>
             <p class="text-lg text-gray-700">
-              Our gentle pasteurization process heats the milk for just 15 seconds, ensuring safety while maintaining the milk's natural flavor and nutritional benefits.
+              Our gentle pasteurization process heats the milk for just 18 seconds, ensuring safety while maintaining the milk's natural flavor and nutritional benefits.
             </p>
           </div>
           <img
@@ -220,10 +220,10 @@ onMounted(() => {
           <div>
             <h2 class="text-3xl font-bold mb-6">Pasture-Based Farming</h2>
             <p class="text-lg text-gray-700 mb-6">
-              Our cows graze on lush Indiana pastures throughout the year, following traditional Irish farming practices. In summer, they enjoy fresh alfalfa, while in winter, they feed on specially preserved wet-wrapped alfalfa that maintains its nutritional value.
+              Our cows graze on lush Indiana pastures from spring through fall. Following traditional Irish farming practices, in summer, they enjoy fresh alfalfa, while in winter, they feed on specially preserved wet-wrapped alfalfa that maintains its nutritional value.
             </p>
             <p class="text-lg text-gray-700">
-              This natural, grass-based diet ensures our cows produce milk that's rich in beneficial nutrients and has a superior taste profile.
+              This natural, pasture-based diet ensures our cows produce milk that's rich in beneficial nutrients and has a superior taste profile.
             </p>
           </div>
         </div>
