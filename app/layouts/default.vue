@@ -175,7 +175,7 @@ const handleSubmit = async () => {
   try {
     if (isSignUp.value) {
       // Register
-      const response: any = await $fetch('/api/auth/register', {
+      await $fetch('/api/auth/register', {
         method: 'POST',
         body: {
           email: authForm.value.email,

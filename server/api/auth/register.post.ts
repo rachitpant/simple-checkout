@@ -1,7 +1,6 @@
 
 import { useDB } from '~~/server/database';
 import { users } from '~~/server/database/schema';
-import { sql } from 'drizzle-orm';
 
 const unableToRegisterError = createError({
   statusCode: 409,

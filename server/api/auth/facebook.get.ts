@@ -1,7 +1,6 @@
 import { normalizeFacebookUser } from '~~/server/utils/auth';
 import { users } from '~~/server/database/schema';
 import { useDB } from '~~/server/database';
-import { sql } from 'drizzle-orm';
 
 export default defineOAuthFacebookEventHandler({
   config: {

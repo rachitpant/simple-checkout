@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { ChevronLeft, ChevronRight, X } from 'lucide-vue-next';
-import type { Image } from '../../types';
+import type { Image } from '~~/types';
 
 const showGallery = ref(false);
 const currentImageIndex = ref(0);

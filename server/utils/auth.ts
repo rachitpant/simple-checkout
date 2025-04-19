@@ -29,7 +29,7 @@ type LocalUser = {
   id: string;
   name: string;
   email: string;
-  emailVerified?: boolean;
+  localAccountEmailVerified?: boolean;
 }
 
 /**
@@ -63,7 +63,7 @@ export function normalizeFacebookUser(facebookUser: FacebookUser): User {
 /**
  * Convert a locally registered user to our unified User type
  */
-export function normalizeLocalUser(localUser: UserRow): User {
+export function normalizeLocalUser(localUser: UserRow | LocalUser): User {
   return {
     name: localUser.name,
     email: localUser.email,

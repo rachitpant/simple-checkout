@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Milk, Cog as Cow, ShoppingCart, Star, Users, Phone, Leaf, Award, History, Wind } from 'lucide-vue-next';
+import { Milk, Cog as Cow, ShoppingCart, Star, Users, Phone, Leaf, Award, History } from 'lucide-vue-next';
 const scrollToAbout = () => {
   const aboutSection = document.getElementById('about');
   if (aboutSection) {
