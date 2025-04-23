@@ -1,8 +1,14 @@
 import type { Image } from '~~/types';
-export default eventHandler(async () => {
+import { getQuery } from 'h3'
+
+export default eventHandler(async (event) => {
+  const query = getQuery(event)
+  const prefix = query.prefix as string || ''
+
   const blob = hubBlob()
   const { blobs } = await blob.list({
-    limit: 1000
+    limit: 1000,
+    prefix: prefix
   })
 
   const images: Image[] = blobs.map(blob => ({

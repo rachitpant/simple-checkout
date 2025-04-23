@@ -1,25 +1,26 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref } from 'vue'
 import type { Image } from '~~/types';
 
 definePageMeta({
   layout: 'dashboard'
 })
 
-const images = ref<Image[]>([])
 const showEditModal = ref(false)
 const selectedImage = ref<Image | null>(null)
 const newCaption = ref('')
 
 // Fetch images from the API
-const fetchImages = async () => {
-  const { data } = await useFetch('/api/images/list-images')
-  images.value = data.value as Image[]
-}
+const { data: images, refresh: refreshImages } = await useAsyncData('gallery-images', () =>
+  $fetch<Image[]>('/api/images/list-images', {
+    query: { prefix: 'gallery' }
+  })
+)
 
-onMounted(() => {
-  fetchImages()
-})
+// Function to refresh images
+const fetchImages = async () => {
+  await refreshImages()
+}
 
 const upload = useUpload('/api/images/upload', { method: 'PUT' })
 

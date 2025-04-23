@@ -1,5 +1,16 @@
+import { getRequestHeaders } from 'h3'
+
+function getPrefixFromReferer(referer: string): string {
+  const pathParts = referer.split('/')
+  return pathParts[pathParts.length - 1] || ''
+}
 
 export default eventHandler(async (event) => {
+  const headers = getRequestHeaders(event)
+  const referer = headers.referer || ''
+  
+  const prefix = getPrefixFromReferer(referer)
+
   return hubBlob().handleUpload(event, {
     formKey: 'files', // read file or files from the `formKey` field of request body (body should be a `FormData` object)
     multiple: true, // when `true`, the `formKey` field will be an array of `Blob` objects
@@ -8,7 +19,7 @@ export default eventHandler(async (event) => {
     },
     put: {
       addRandomSuffix: true,
-      prefix: 'gallery/', // Add this line to store images in a 'gallery' folder
+      prefix: prefix ? `${prefix}` : undefined,
     }
   })
 })

@@ -70,6 +70,7 @@ export default eventHandler(async (event) => {
       const arrayBuffer = await response.arrayBuffer()
       const file = new File([arrayBuffer], `image-${Date.now()}.jpg`, { type: 'image/jpeg' })
       await blob.put(file.name, file, {
+        prefix: 'gallery',
         customMetadata: {
           caption: image.caption
         }
