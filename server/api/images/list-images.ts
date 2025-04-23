@@ -1,4 +1,4 @@
-import type { Image } from '../../../types';
+import type { Image } from '~~/types';
 export default eventHandler(async () => {
   const blob = hubBlob()
   const { blobs } = await blob.list({
@@ -6,7 +6,7 @@ export default eventHandler(async () => {
   })
 
   const images: Image[] = blobs.map(blob => ({
-    url: `images/${blob.pathname}`,
+    url: `/images/${blob.pathname}`,
     caption: blob.customMetadata?.caption || ''
   }))
 

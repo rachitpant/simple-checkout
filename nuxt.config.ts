@@ -6,6 +6,7 @@ export default defineNuxtConfig({
   modules: [
     '@nuxthub/core',
     '@nuxt/eslint',
+    '@pinia/nuxt',
     '@vueuse/nuxt',
     'nuxt-auth-utils'
   ],

@@ -13,7 +13,10 @@ onMounted(async () => {
   //await useFetch('/api/images/upload-images')
 
   // Then, fetch the list of images
-  const { data } = await useFetch<Image[]>('/api/images/list-images')
+  const { data } = await useFetch<Image[]>('/api/images/list-images', {
+    key: 'gallery-images',      // Unique key for Nuxt cache
+    server: true,               // Ensures fresh fetch on SSR
+  })
   if (data.value) {
     images.value = data.value
   }
