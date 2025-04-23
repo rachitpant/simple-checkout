@@ -1,20 +1,22 @@
 <script setup lang="ts">
 import { ShoppingCart } from 'lucide-vue-next';
-import { useAsyncData } from '#app';
+import { useInventoryStore } from '~/stores/inventoryStore';
 import type { Product } from '~~/types';
 
-const { data: products } = await useAsyncData<Product[]>('products', () => 
-  $fetch<Product[]>('/api/products')
-);
+const inventoryStore = useInventoryStore();
+
+// Fetch inventory data
+await useAsyncData('inventory', () => inventoryStore.fetchInventory());
+
+// Get visible items (assuming you have this getter in your store)
+const products = computed(() => inventoryStore.getVisibleItems);
 
 const addToCart = async (product: Product) => {
   try {
-    await $fetch('/api/products', {
-      method: 'POST',
-      body: product
+    await inventoryStore.updateItem(product.id, {
+      available_quantity: product.available_quantity - 1
     });
-    // Refresh the products list
-    await refreshNuxtData('products');
+    // You might want to add logic here to actually add the item to the cart
   } catch (error) {
     console.error('Error adding to cart:', error);
   }

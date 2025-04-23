@@ -4,13 +4,19 @@ import { integer, sqliteTable, text, real } from 'drizzle-orm/sqlite-core';
 export const products = sqliteTable('products', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
-  price: real('price').notNull(), // Changed from integer to real
+  description: text('description'),
+  price: real('price').notNull(),
   image: text('image').notNull(),
   size: text('size').notNull(),
   available_quantity: integer('available_quantity').notNull().default(0),
+  available: integer('available', { mode: 'boolean' }).notNull().default(true),
+  hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
 });
 
 export const users = sqliteTable('users', {
@@ -25,5 +31,8 @@ export const users = sqliteTable('users', {
   localAccountEmailVerified: integer('local_account_email_verified', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
-    .default(sql`CURRENT_TIMESTAMP`),
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
 });

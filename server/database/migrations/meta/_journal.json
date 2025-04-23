@@ -1,26 +1,12 @@
 {
-  "version": "7",
+  "version": "0",
   "dialect": "sqlite",
   "entries": [
     {
       "idx": 0,
       "version": "6",
-      "when": 1744257665469,
-      "tag": "0000_classy_leopardon",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1744260392632,
-      "tag": "0001_daily_malcolm_colcord",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1744984214552,
-      "tag": "0002_organic_daimon_hellstrom",
+      "when": 1745440942101,
+      "tag": "0000_gray_lord_tyger",
       "breakpoints": true
     }
   ]

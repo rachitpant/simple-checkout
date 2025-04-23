@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useInventoryStore } from '~/stores/inventoryStore'
-import type { InventoryItem } from '~/stores/inventoryStore'
+import type { Product } from '~~/types'
 
 const inventoryStore = useInventoryStore()
+
+// Fetch inventory using useAsyncData
+const { data: inventoryData } = await useAsyncData(
+  'inventory',
+  () => inventoryStore.fetchInventory(),
+  { server: true, lazy: false }
+)
 
 // Get all items
 const items = computed(() => inventoryStore.getAllItems)
@@ -12,12 +19,12 @@ const items = computed(() => inventoryStore.getAllItems)
 const showEditModal = ref(false)
 const showNewWeekModal = ref(false)
 const showAddInventoryModal = ref(false)
-const selectedItem = ref<InventoryItem | null>(null)
+const selectedItem = ref<Product | null>(null)
 
 // Edit item modal
-const editedItem = ref<Partial<InventoryItem>>({})
+const editedItem = ref<Partial<Product>>({})
 
-const openEditModal = (item: InventoryItem) => {
+const openEditModal = (item: Product) => {
   selectedItem.value = item
   editedItem.value = { ...item }
   showEditModal.value = true
@@ -31,12 +38,12 @@ const saveEditedItem = () => {
 }
 
 // New week modal
-const newWeekStock = ref<{ id: string, stock: number }[]>([])
+const newWeekStock = ref<{ id: number, available_quantity: number }[]>([])
 
 const openNewWeekModal = () => {
   newWeekStock.value = items.value.map(item => ({
     id: item.id,
-    stock: 0
+    available_quantity: 0
   }))
   showNewWeekModal.value = true
 }
@@ -47,12 +54,12 @@ const saveNewWeek = () => {
 }
 
 // Add inventory modal
-const additionalStock = ref<{ id: string, stock: number }[]>([])
+const additionalStock = ref<{ id: number, available_quantity: number }[]>([])
 
 const openAddInventoryModal = () => {
   additionalStock.value = items.value.map(item => ({
     id: item.id,
-    stock: 0
+    available_quantity: 0
   }))
   showAddInventoryModal.value = true
 }
@@ -60,7 +67,7 @@ const openAddInventoryModal = () => {
 const saveAdditionalStock = () => {
   const updates = additionalStock.value.map(update => ({
     id: update.id,
-    stock: update.stock + (items.value.find(item => item.id === update.id)?.stock || 0)
+    available_quantity: update.available_quantity + (items.value.find(item => item.id === update.id)?.available_quantity || 0)
   }))
   inventoryStore.updateAllStock(updates)
   showAddInventoryModal.value = false
@@ -97,14 +104,14 @@ definePageMeta({
     <!-- Inventory Grid -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       <div v-for="item in items" :key="item.id"
-        class="bg-white p-6 rounded-lg shadow-md transition-all duration-200 hover:shadow-lg cursor-pointer"
-        :class="{'opacity-70': !item.available}"
-        @click="openEditModal(item)"
+           class="bg-white p-6 rounded-lg shadow-md transition-all duration-200 hover:shadow-lg cursor-pointer"
+           :class="{'opacity-70': !item.available}"
+           @click="openEditModal(item)"
       >
         <div class="relative mb-4">
           <div class="absolute top-0 right-0 p-2 z-10">
             <span v-if="!item.available" class="bg-red-100 text-red-800 text-xs font-medium px-2.5 py-0.5 rounded">Not Available</span>
-            <span v-else-if="item.stock === 0" class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded">Out of Stock</span>
+            <span v-else-if="item.available_quantity === 0" class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded">Out of Stock</span>
             <span v-else class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded">In Stock</span>
           </div>
 
@@ -123,8 +130,8 @@ definePageMeta({
           <p class="text-sm text-gray-600 mb-3">{{ item.description }}</p>
           <div class="flex justify-between items-center">
             <span class="text-lg font-bold text-gray-900">${{ item.price.toFixed(2) }}</span>
-            <span v-if="item.available && item.stock > 0" class="text-green-600">
-              {{ item.stock }} available
+            <span v-if="item.available && item.available_quantity > 0" class="text-green-600">
+              {{ item.available_quantity }} available
             </span>
           </div>
         </div>
@@ -193,7 +200,7 @@ definePageMeta({
     </div>
 
     <!-- New Week Modal -->
-    <div v-if="showNewWeekModal" class="fixed inset-0 z-50 overflow-y-auto">
+    <div v-if="showNewWeekModal">
       <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
         <div class="fixed inset-0 transition-opacity">
           <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
@@ -220,7 +227,7 @@ definePageMeta({
                 </div>
                 <input
                   type="number"
-                  v-model="newWeekStock.find(s => s.id === item.id)!.stock"
+                  v-model="newWeekStock.find(s => s.id === item.id)!.available_quantity"
                   class="w-24 input"
                   min="0"
                 >
@@ -264,11 +271,11 @@ definePageMeta({
                 <img :src="item.image" :alt="item.name" class="h-10 w-10 object-contain">
                 <div class="flex-1">
                   <p class="text-sm font-medium text-gray-900">{{ item.name }} ({{ item.size }})</p>
-                  <p class="text-xs text-gray-500">Current stock: {{ item.stock }}</p>
+                  <p class="text-xs text-gray-500">Current stock: {{ item.available_quantity }}</p>
                 </div>
                 <input
                   type="number"
-                  v-model="additionalStock.find(s => s.id === item.id)!.stock"
+                  v-model="additionalStock.find(s => s.id === item.id)!.available_quantity"
                   class="w-24 input"
                   min="0"
                   placeholder="Add"
