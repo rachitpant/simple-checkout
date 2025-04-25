@@ -11,12 +11,6 @@ importers:
       '@nuxthub/core':
         specifier: ^0.8.23
         version: 0.8.24(db0@0.3.1(drizzle-orm@0.41.0(@cloudflare/workers-types@4.20250410.0)(gel@2.0.2)))(ioredis@5.6.0)(magicast@0.3.5)(vite@6.2.5(jiti@2.4.2)(terser@5.39.0)(yaml@2.7.0))
-      '@pinia/colada':
-        specifier: ^0.14.2
-        version: 0.14.2(pinia@3.0.2(typescript@5.8.2)(vue@3.5.13(typescript@5.8.2)))
-      '@pinia/colada-nuxt':
-        specifier: ^0.1.1
-        version: 0.1.1(@pinia/colada@0.14.2(pinia@3.0.2(typescript@5.8.2)(vue@3.5.13(typescript@5.8.2))))(magicast@0.3.5)
       '@pinia/nuxt':
         specifier: ^0.10.1
         version: 0.10.1(magicast@0.3.5)(pinia@3.0.2(typescript@5.8.2)(vue@3.5.13(typescript@5.8.2)))
@@ -35,6 +29,9 @@ importers:
       drizzle-orm:
         specifier: 0.41.0
         version: 0.41.0(@cloudflare/workers-types@4.20250410.0)(gel@2.0.2)
+      drizzle-zod:
+        specifier: ^0.7.1
+        version: 0.7.1(drizzle-orm@0.41.0(@cloudflare/workers-types@4.20250410.0)(gel@2.0.2))(zod@3.24.2)
       h3-zod:
         specifier: ^0.5.3
         version: 0.5.3(h3@1.15.1)(zod@3.24.2)
@@ -1462,16 +1459,6 @@ packages:
     resolution: {integrity: sha512-m7X9U6BG2+J+R1lSOdCiITLLrxm+cWlNI3HUFA92oLO77ObGNzaKdh8pMLqdZcshtkKuV84olNNXDfMc4FezBQ==}
     engines: {node: '>=10'}
 
-  '@pinia/colada-nuxt@0.1.1':
-    resolution: {integrity: sha512-dJKLAolcPJ4SzAXAq9ARqH2b1edLAoUnKNDMqP9rbanb/Kf6VW2383vFkXxHBrinH6ub4Mm3zZC/ze5TmQx49A==}
-    peerDependencies:
-      '@pinia/colada': ^0.14.2
-
-  '@pinia/colada@0.14.2':
-    resolution: {integrity: sha512-nixr1cqkk5RHrafXfJPk7J/F1srCFZTvhrdNfUEx3/N2lRamcYlayniYDwqlRPOw8PHmsRKyRAGgwDiV76sGJA==}
-    peerDependencies:
-      pinia: ^2.2.6 || ^3.0.0
-
   '@pinia/nuxt@0.10.1':
     resolution: {integrity: sha512-xrpkKZHSmshPK6kQzboJ+TZiZ5zj73gBCI5SfiUaJkKKS9gx4B1hLEzJIjxZl0/HS5jRWrIvQ+u9ulvIRlNiow==}
     peerDependencies:
@@ -2713,6 +2700,12 @@ packages:
         optional: true
       sqlite3:
         optional: true
+
+  drizzle-zod@0.7.1:
+    resolution: {integrity: sha512-nZzALOdz44/AL2U005UlmMqaQ1qe5JfanvLujiTHiiT8+vZJTBFhj3pY4Vk+L6UWyKFfNmLhk602Hn4kCTynKQ==}
+    peerDependencies:
+      drizzle-orm: '>=0.36.0'
+      zod: '>=3.0.0'
 
   duplexer@0.1.2:
     resolution: {integrity: sha512-jtD6YG370ZCIi/9GTaJKQxWTZD045+4R4hTk/x1UyoqadyJ9x9CgSi1RlVDQF8U2sxLLSnFkCaMihqljHIWgMg==}
@@ -6509,18 +6502,6 @@ snapshots:
 
   '@phc/format@1.0.0': {}
 
-  '@pinia/colada-nuxt@0.1.1(@pinia/colada@0.14.2(pinia@3.0.2(typescript@5.8.2)(vue@3.5.13(typescript@5.8.2))))(magicast@0.3.5)':
-    dependencies:
-      '@nuxt/kit': 3.16.1(magicast@0.3.5)
-      '@pinia/colada': 0.14.2(pinia@3.0.2(typescript@5.8.2)(vue@3.5.13(typescript@5.8.2)))
-    transitivePeerDependencies:
-      - magicast
-
-  '@pinia/colada@0.14.2(pinia@3.0.2(typescript@5.8.2)(vue@3.5.13(typescript@5.8.2)))':
-    dependencies:
-      '@vue/devtools-api': 7.7.2
-      pinia: 3.0.2(typescript@5.8.2)(vue@3.5.13(typescript@5.8.2))
-
   '@pinia/nuxt@0.10.1(magicast@0.3.5)(pinia@3.0.2(typescript@5.8.2)(vue@3.5.13(typescript@5.8.2)))':
     dependencies:
       '@nuxt/kit': 3.16.1(magicast@0.3.5)
@@ -7709,6 +7690,11 @@ snapshots:
     optionalDependencies:
       '@cloudflare/workers-types': 4.20250410.0
       gel: 2.0.2
+
+  drizzle-zod@0.7.1(drizzle-orm@0.41.0(@cloudflare/workers-types@4.20250410.0)(gel@2.0.2))(zod@3.24.2):
+    dependencies:
+      drizzle-orm: 0.41.0(@cloudflare/workers-types@4.20250410.0)(gel@2.0.2)
+      zod: 3.24.2
 
   duplexer@0.1.2: {}
 

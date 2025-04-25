@@ -3,16 +3,25 @@ import { products } from '~~/server/database/schema';
 import type { Product } from '~~/types';
 import { eq } from 'drizzle-orm';
 
+const unableToUpdateProductError = createError({
+  statusCode: 422,
+  message: 'Unable to save the product. Please fill in all fields, ensure the product has an image, and enter a valid price greater than 0.',
+})
+
 export default defineEventHandler(async (event) => {
   const id = parseInt(event.context.params!.id);
-  const { createdAt, updatedAt, ...updatesWithoutTimeStamp } = await readBody(event);;
+  const { createdAt, updatedAt, ...updatesWithoutTimeStamp } = await readBody(event);
 
+  try {
+    const updatedProduct = await useDB().update(products)
+      .set(updatesWithoutTimeStamp)
+      .where(eq(products.id, id))
+      .returning()
+      .get();
 
-  const db = useDB();
-  const updatedProduct: Product[] = await db.update(products).set(updatesWithoutTimeStamp).where(eq(products.id, id)).returning();
-  if (!updatedProduct) {
-    throw new Error('Product not found');
+    setResponseStatus(event, 200);
+    return updatedProduct as Product;
+  } catch (error) {
+    throw unableToUpdateProductError;
   }
-
-  return updatedProduct[0] as Product;
 });

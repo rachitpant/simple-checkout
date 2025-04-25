@@ -9,6 +9,7 @@ export const useInventoryStore = defineStore('inventory', () => {
   const fetchInventory = async () => {
     try {
       inventory.value = await $fetch<Product[]>('/api/inventory')
+      return inventory.value;
     } catch (error) {
       console.error('Error fetching inventory:', error)
     }
@@ -27,15 +28,21 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   // Update item
   const updateItem = async (itemId: number, updates: Partial<Product>) => {
-    try {
-      await $fetch(`/api/inventory/${itemId}`, {
+
+      return $fetch(`/api/inventory/${itemId}`, {
         method: 'PATCH',
         body: updates
+      }).then(updatedItem => {fetchInventory() })
+  }
+  const addItem =  (newItem: Product) => {
+      return $fetch<Product>('/api/inventory', {
+        method: 'POST',
+        body: newItem
+      }).then(addedItem => {
+        inventory.value.push(addedItem);
+        return addedItem;
       })
-      await fetchInventory() // Refresh the inventory after update
-    } catch (error) {
-      console.error('Error updating item:', error)
-    }
+
   }
 
   // Update stock for all items
@@ -81,6 +88,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     getVisibleItems,
     getItemById,
     updateItem,
+    addItem,
     updateAllStock,
     isNewWeekWindowOpen,
     isAddInventoryWindowOpen

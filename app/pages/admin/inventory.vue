@@ -2,18 +2,20 @@
 import { ref, computed } from 'vue'
 import { useInventoryStore } from '~/stores/inventoryStore'
 import type { Product } from '~~/types'
+import { AlertCircle } from 'lucide-vue-next';
 
 const inventoryStore = useInventoryStore()
 
 // Fetch inventory using useAsyncData
-const { data: inventoryData } = await useAsyncData(
+await useAsyncData(
   'inventory',
-  () => inventoryStore.fetchInventory(),
+  () =>  inventoryStore.fetchInventory(),
   { server: true, lazy: false }
 )
 
 // Get all items
 const items = computed(() => inventoryStore.getAllItems)
+const errorMessage = ref('')
 
 // Modal states
 const showEditModal = ref(false)
@@ -24,19 +26,97 @@ const selectedItem = ref<Product | null>(null)
 // Edit item modal
 const editedItem = ref<Partial<Product>>({})
 
-const openEditModal = (item: Product) => {
-  selectedItem.value = item
-  editedItem.value = { ...item }
+const isNewProduct = ref(false)
+
+const openEditModal = (item: Product | null) => {
+  if (item) {
+    selectedItem.value = item
+    editedItem.value = { ...item }
+    isNewProduct.value = false
+  } else {
+    selectedItem.value = null
+    editedItem.value = {
+      name: '',
+      size: '',
+      price: 0,
+      image: undefined,
+      available: true,
+      available_quantity: 0,
+      description: ''
+    }
+    isNewProduct.value = true
+  }
   showEditModal.value = true
 }
 
-const saveEditedItem = () => {
-  if (selectedItem.value && editedItem.value) {
-    inventoryStore.updateItem(selectedItem.value.id, editedItem.value)
+const saveEditedItem = async () => {
+  try {
+    errorMessage.value = ''
+
+    // Check for all required fields and valid price
+    if (!editedItem.value.name ||
+      !editedItem.value.size ||
+      !editedItem.value.image ||
+      typeof editedItem.value.price !== 'number' ||
+      editedItem.value.price <= 0 ||
+      !Number.isFinite(editedItem.value.price)) {
+      errorMessage.value = 'Please fill in all fields, ensure the product has an image, and enter a valid price greater than 0.';
+      return;
+    }
+
+    if (isNewProduct.value) {
+      await inventoryStore.addItem(editedItem.value as Product);
+    } else if (selectedItem.value && editedItem.value) {
+      await inventoryStore.updateItem(selectedItem.value.id, editedItem.value);
+    }
+    showEditModal.value = false;
+    newImageUploaded.value = false;
+  } catch (error: any) {
+    errorMessage.value = error.data?.message || error.message || 'An error occurred while saving the item';
   }
-  showEditModal.value = false
 }
 
+const closeEditModal = async () => {
+  errorMessage.value = ''
+  if (newImageUploaded.value && !confirm('Are you sure you want to discard changes?')) {
+    return
+  }
+
+  if (newImageUploaded.value) {
+    try {
+      await $fetch('/api/images/delete', {
+        method: 'DELETE',
+        body: { url: editedItem.value.image }
+      })
+    } catch (error) {
+      console.error('Error deleting image:', error)
+    }
+  }
+
+  showEditModal.value = false
+  newImageUploaded.value = false
+}
+
+
+// Handle file selection
+const upload = useUpload('/api/images/upload', { method: 'PUT' })
+const newImageUploaded = ref(false)
+
+const handleImageChange = async (event: Event) => {
+  const input = event.target as HTMLInputElement
+  if (input.files && input.files.length > 0) {
+    try {
+      const uploadedFiles = await upload(input)
+      if (uploadedFiles && uploadedFiles.length > 0) {
+        const uploadedFile = uploadedFiles[0]
+        editedItem.value.image = '/images/' + uploadedFile?.pathname
+        newImageUploaded.value = true
+      }
+    } catch (error) {
+      console.error('Error uploading file:', error)
+    }
+  }
+}
 // New week modal
 const newWeekStock = ref<{ id: number, available_quantity: number }[]>([])
 
@@ -137,7 +217,15 @@ definePageMeta({
         </div>
       </div>
     </div>
-
+    <div class="mt-5 space-x-4 flex justify-end">
+      <!-- ... existing buttons ... -->
+      <button
+        @click="openEditModal(null)"
+        class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors"
+      >
+        Add Another Product
+      </button>
+    </div>
     <!-- Edit Item Modal -->
     <div v-if="showEditModal" class="fixed inset-0 z-50 overflow-y-auto">
       <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
@@ -149,7 +237,14 @@ definePageMeta({
 
         <div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
           <div class="space-y-4">
-            <h3 class="text-lg font-medium leading-6 text-gray-900">Edit Item</h3>
+            <h3 class="text-lg font-medium leading-6 text-gray-900">
+              {{ isNewProduct ? 'Add Product' : 'Edit Item' }}
+            </h3>
+
+            <div v-if="errorMessage" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start">
+              <AlertCircle class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
+              <p>{{ errorMessage }}</p>
+            </div>
 
             <div>
               <label class="label">Name</label>
@@ -167,8 +262,24 @@ definePageMeta({
             </div>
 
             <div>
-              <label class="label">Image URL</label>
-              <input type="text" v-model="editedItem.image" class="input">
+              <label class="label">Product Image</label>
+              <div class="mt-2 flex items-center justify-center" v-if="editedItem.image">
+                <div class="relative w-40 h-40 bg-gray-100 rounded-lg overflow-hidden">
+                  <img
+                    :src="editedItem.image"
+                    :alt="editedItem.name"
+                    class="w-full h-full object-contain p-2"
+                  >
+                </div>
+              </div>
+              <div class="mt-2 flex justify-center">
+                <input
+                  type="file"
+                  accept="image/*"
+                  @change="handleImageChange"
+                  class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-secondary-light file:text-white hover:file:bg-primary-light/90"
+                >
+              </div>
             </div>
 
             <div class="flex items-center">
@@ -189,7 +300,7 @@ definePageMeta({
               Save Changes
             </button>
             <button
-              @click="showEditModal = false"
+              @click="closeEditModal"
               class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary sm:mt-0 sm:col-start-1 sm:text-sm"
             >
               Cancel
@@ -200,7 +311,7 @@ definePageMeta({
     </div>
 
     <!-- New Week Modal -->
-    <div v-if="showNewWeekModal">
+    <div v-if="showNewWeekModal" class="fixed inset-0 z-50 overflow-y-auto">
       <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
         <div class="fixed inset-0 transition-opacity">
           <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
