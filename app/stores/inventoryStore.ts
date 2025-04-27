@@ -47,14 +47,11 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   // Update stock for all items
   const updateAllStock = async (stockUpdates: { id: number, available_quantity: number }[]) => {
-    try {
-      inventory.value = await $fetch<Product[]>('/api/inventory/update-stock', {
+    return await $fetch<Product[]>('/api/inventory/update-stock', {
         method: 'post',
         body: stockUpdates
       })
-    } catch (error) {
-      console.error('Error updating stock:', error)
-    }
+    .then(updatedInventory => {inventory.value = updatedInventory;  return updatedInventory;  })
   }
 
   // Check if within new week window

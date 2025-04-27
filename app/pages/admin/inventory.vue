@@ -73,6 +73,9 @@ const saveEditedItem = async () => {
     newImageUploaded.value = false;
   } catch (error: any) {
     errorMessage.value = error.data?.message || error.message || 'An error occurred while saving the item';
+  } finally {
+    showEditModal.value = false;
+    newImageUploaded.value = false;
   }
 }
 
@@ -137,6 +140,7 @@ const saveNewWeek = () => {
 const additionalStock = ref<{ id: number, available_quantity: number }[]>([])
 
 const openAddInventoryModal = () => {
+  errorMessage.value = ''
   additionalStock.value = items.value.map(item => ({
     id: item.id,
     available_quantity: 0
@@ -145,12 +149,20 @@ const openAddInventoryModal = () => {
 }
 
 const saveAdditionalStock = () => {
-  const updates = additionalStock.value.map(update => ({
-    id: update.id,
-    available_quantity: update.available_quantity + (items.value.find(item => item.id === update.id)?.available_quantity || 0)
-  }))
-  inventoryStore.updateAllStock(updates)
-  showAddInventoryModal.value = false
+  try {
+    errorMessage.value = ''
+    const updates = additionalStock.value.map(update => ({
+      id: update.id,
+      available_quantity: update.available_quantity + (items.value.find(item => item.id === update.id)?.available_quantity || 0)
+    }))
+    inventoryStore.updateAllStock(updates)
+  }
+  catch (error: any) {
+    errorMessage.value = error.data?.message || error.message || 'An error occurred while adding additional stock';
+  }
+  finally {
+    showAddInventoryModal.value = false
+  }
 }
 
 definePageMeta({
@@ -377,6 +389,14 @@ definePageMeta({
           <div>
             <h3 class="text-lg font-medium leading-6 text-gray-900 mb-4">Add to Inventory</h3>
 
+            <div  class="mb-6 bg-blue-50 p-4 rounded-lg flex items-start">
+              <AlertCircle class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
+              <p>Use this to add more items to current week inventory. The current stock will be automatically updated by the number of quantity you add.</p>
+            </div>
+            <div v-if="errorMessage" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start">
+              <AlertCircle class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
+              <p>{{ errorMessage }}</p>
+            </div>
             <div class="space-y-4">
               <div v-for="item in items" :key="item.id" class="flex items-center space-x-4">
                 <img :src="item.image" :alt="item.name" class="h-10 w-10 object-contain">
