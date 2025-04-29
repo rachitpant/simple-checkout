@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { integer, sqliteTable, text, real, check } from 'drizzle-orm/sqlite-core';
+import { integer, sqliteTable, text, real, check, unique } from 'drizzle-orm/sqlite-core';
 
 export const products = sqliteTable('products', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -49,3 +49,166 @@ export const users = sqliteTable('users', {
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
 });
+
+// keep next 8 weeks in table to allow customers to skip future subscription orders.
+export const weeks = sqliteTable('weeks', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  startDate: integer('start_date', { mode: 'timestamp' }).notNull(),
+  endDate: integer('end_date', { mode: 'timestamp' }).notNull(),
+  status: text('status').notNull().default('upcoming'), // 'upcoming', 'active', 'closed'
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, (table) => [
+  check('valid_week_dates', sql`${table.endDate} > ${table.startDate}`)
+]);
+
+// At the start of every week ,  how much inventory was in stock at the start of the week , and how much was reserved for subscribers. The live count of each product will be tracked in the product table.
+export const inventory = sqliteTable('inventory', {
+  weekId: integer('week_id').notNull().references(() => weeks.id),
+  productId: integer('product_id').notNull().references(() => products.id),
+  initialInventory: integer('initial_inventory').notNull(),
+  reservedForSubscribers: integer('reserved_for_subscribers').notNull().default(0),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, (table) => [
+  check('valid_inventory_fields', sql`
+    ${table.initialInventory} >= 0 AND
+    ${table.reservedForSubscribers} >= 0 AND
+    ${table.initialInventory} >= ${table.reservedForSubscribers}
+  `),
+  unique().on(table.weekId, table.productId)
+]);
+
+// holds the amount of products subscribed by a subscription account.
+export const subscriptions = sqliteTable('subscriptions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  subscriptionAccountId: integer('subscription_account_id').notNull().references(() => subscriptionAccounts.id),
+  productId: integer('product_id').notNull().references(() => products.id),
+  quantity: integer('quantity').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, (table) => ({
+  check: check('valid_subscription', sql`${table.quantity} > 0`)
+}));
+
+// New table for subscription accounts , holds the current balance and status
+export const subscriptionAccounts = sqliteTable('subscription_accounts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull().references(() => users.id),
+  status: text('status').notNull().default('active'), // 'active', 'paused', 'cancelled'
+  balance: real('balance').notNull().default(0),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, (table) => ({
+  check: check('valid_subscription_account', sql`
+    ${table.status} IN ('active', 'paused', 'cancelled') AND
+    ${table.balance} >= 0
+  `)
+}));
+
+// New table for orders
+export const orders = sqliteTable('orders', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull().references(() => users.id),
+  weekId: integer('week_id').notNull().references(() => weeks.id),
+  status: text('status').notNull(), // 'pending', 'completed', 'cancelled'
+  orderTotal: real('order_total').notNull(),
+  orderType: text('order_type').notNull(), // 'subscription', 'online', onsite
+  phoneNumber: text('phone_number'),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, (table) => ({
+  check: check('valid_order', sql`
+    ${table.status} IN ('pending', 'completed', 'cancelled') AND
+    ${table.orderType} IN ('subscription', 'online', 'onsite') AND
+    ${table.orderTotal} >= 0
+  `)
+}));
+
+// Table for order items, tracking order items for each product
+export const orderItems = sqliteTable('order_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  orderId: integer('order_id').notNull().references(() => orders.id),
+  productId: integer('product_id').notNull().references(() => products.id),
+  image: text('image').notNull(),
+  quantity: integer('quantity').notNull(),
+  price: real('price').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+});
+
+// Table for subscription skips, this table will record all the week_ids where a subscription was skipped , will be used by client to mark a future week as skipped
+export const subscriptionSkips = sqliteTable('subscription_skips', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  subscriptionId: integer('subscription_id').notNull().references(() => subscriptions.id),
+  weekId: integer('week_id').notNull().references(() => weeks.id),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+});
+
+// New table for subscription account history , this table will record all changes in subscription account balance and status
+export const subscriptionAccountHistory = sqliteTable('subscription_account_history', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  subscriptionAccountId: integer('subscription_account_id').notNull().references(() => subscriptionAccounts.id),
+  orderId: integer('order_id').references(() => orders.id),
+  type: text('type').notNull(), // 'credit', 'debit', 'status_change'
+  amount: real('amount'),
+  balanceAfter: real('balance_after').notNull(),
+  oldStatus: text('old_status'),
+  newStatus: text('new_status'),
+  description: text('description'),
+  eventDate: integer('event_date', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, (table) => ({
+  check: check('valid_account_history', sql`
+    ${table.type} IN ('credit', 'debit', 'status_change') AND
+    (
+      (${table.type} IN ('credit', 'debit') AND ${table.amount} IS NOT NULL) OR
+      (${table.type} = 'status_change' AND ${table.oldStatus} IS NOT NULL AND ${table.newStatus} IS NOT NULL)
+    ) AND
+    ${table.balanceAfter} >= 0
+  `)
+}));
+
+// New refunds table , a refund will be against an order or a specific order item. There cannot be more refund against the total order amount. Also, there cannot be more refund than the order item amount( quantity * price) if the refund is tied to an order item.
+export const refunds = sqliteTable('refunds', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  orderId: integer('order_id').notNull().references(() => orders.id),
+  orderItemId: integer('order_item_id').references(() => orderItems.id),
+  amount: real('amount').notNull(),
+  refundReference: text('refund_reference'),
+  reason: text('reason'),
+  refundInitiatedOn: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+}, (table) => ({
+  check: check('valid_refund', sql`
+    ${table.amount} > 0
+  `)
+}));
