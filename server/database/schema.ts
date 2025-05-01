@@ -42,6 +42,7 @@ export const users = sqliteTable('users', {
   hashedPassword: text('hashed_password'),
   emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
   localAccountEmailVerified: integer('local_account_email_verified', { mode: 'boolean' }).notNull().default(false),
+  phone: text('phone'),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),

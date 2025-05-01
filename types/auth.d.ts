@@ -3,6 +3,7 @@ declare module '#auth-utils' {
     name: string;
     email: string;
     picture?: string;
+    phone?: string;
     provider: 'google' | 'facebook' | 'local';
     emailVerified?: boolean;
     localAccountEmailVerified? : boolean;
