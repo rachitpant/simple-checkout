@@ -16,6 +16,7 @@
     "logs:preview": "wrangler pages deployment tail --environment preview"
   },
   "dependencies": {
+    "@heroicons/vue": "^2.2.0",
     "@nuxthub/core": "^0.8.23",
     "@pinia/nuxt": "^0.10.1",
     "@stripe/stripe-js": "^6.1.0",
