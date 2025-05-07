@@ -94,6 +94,11 @@ const formatDate = (date: Date | string) => {
 const getAmountClass = (type: string) => {
   return type === 'credit' ? 'text-success' : 'text-danger'
 }
+
+definePageMeta({
+  middleware: ['auth'],
+  layout: 'account'
+})
 </script>
 
 <template>
@@ -210,79 +215,98 @@ const getAmountClass = (type: string) => {
     </div>
 
     <!-- Subscribe Modal -->
-    <Modal v-if="showSubscribeModal" @close="showSubscribeModal = false">
-      <template #header>
-        <h3 class="text-lg font-medium leading-6 text-gray-900">Start New Subscription</h3>
-      </template>
-      <template #body>
-        <div class="space-y-4">
-          <div>
-            <label class="label">Weekly Bottles (1/2 Gallon White Milk)</label>
-            <input
-              type="number"
-              v-model="newSubscription.weeklyBottles"
-              class="input"
-              min="1"
+    <div v-if="showSubscribeModal" class="fixed inset-0 z-50 overflow-y-auto">
+      <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 transition-opacity">
+          <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+        </div>
+
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen"></span>&#8203;
+
+        <div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+          <div class="space-y-4">
+            <h3 class="text-lg font-medium leading-6 text-gray-900">Start New Subscription</h3>
+
+            <div class="space-y-4">
+              <div>
+                <label class="label">Weekly Bottles (1/2 Gallon White Milk)</label>
+                <input
+                  type="number"
+                  v-model="newSubscription.weeklyBottles"
+                  class="input"
+                  min="1"
+                >
+              </div>
+
+              <div class="bg-gray-50 p-4 rounded-md">
+                <p class="text-sm text-gray-700">
+                  Suggested initial balance: ${{ suggestedBalance.toFixed(2) }}
+                </p>
+                <p class="text-sm text-gray-500 mt-1">
+                  This covers 4 weeks of deliveries
+                </p>
+              </div>
+
+              <div class="bg-blue-50 p-4 rounded-md">
+                <p class="text-sm text-blue-700">
+                  Your subscription will start after making a cash payment at the farm on any Saturday.
+                  Please visit us between 9 AM and 2 PM.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 sm:mt-6 sm:grid sm:grid-cols-2 sm:gap-3 sm:grid-flow-row-dense">
+            <button
+              @click="showSubscribeModal = false"
+              class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary text-base font-medium text-white hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary sm:col-start-2 sm:text-sm"
             >
-          </div>
-
-          <div class="bg-gray-50 p-4 rounded-md">
-            <p class="text-sm text-gray-700">
-              Suggested initial balance: ${{ suggestedBalance.toFixed(2) }}
-            </p>
-            <p class="text-sm text-gray-500 mt-1">
-              This covers 4 weeks of deliveries
-            </p>
-          </div>
-
-          <div class="bg-blue-50 p-4 rounded-md">
-            <p class="text-sm text-blue-700">
-              Your subscription will start after making a cash payment at the farm on any Saturday.
-              Please visit us between 9 AM and 2 PM.
-            </p>
+              Confirm
+            </button>
+            <button
+              @click="showSubscribeModal = false"
+              class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary sm:mt-0 sm:col-start-1 sm:text-sm"
+            >
+              Cancel
+            </button>
           </div>
         </div>
-      </template>
-      <template #footer>
-        <button
-          @click="showSubscribeModal = false"
-          class="btn-primary"
-        >
-          Confirm
-        </button>
-        <button
-          @click="showSubscribeModal = false"
-          class="btn-secondary"
-        >
-          Cancel
-        </button>
-      </template>
-    </Modal>
+      </div>
+    </div>
 
     <!-- Pause Modal -->
-    <Modal v-if="showPauseModal" @close="showPauseModal = false">
-      <template #header>
-        <h3 class="text-lg font-medium leading-6 text-gray-900">Pause Subscription</h3>
-      </template>
-      <template #body>
-        <p class="text-sm text-gray-500">
-          Your subscription will be paused for one month. You can resume your subscription at any time.
-        </p>
-      </template>
-      <template #footer>
-        <button
-          @click="pauseSubscription"
-          class="btn-warning"
-        >
-          Pause Subscription
-        </button>
-        <button
-          @click="showPauseModal = false"
-          class="btn-secondary"
-        >
-          Cancel
-        </button>
-      </template>
-    </Modal>
+    <div v-if="showPauseModal" class="fixed inset-0 z-50 overflow-y-auto">
+      <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 transition-opacity">
+          <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+        </div>
+
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen"></span>&#8203;
+
+        <div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+          <div>
+            <h3 class="text-lg font-medium leading-6 text-gray-900">Pause Subscription</h3>
+            <p class="text-sm text-gray-500 mt-2">
+              Your subscription will be paused for one month. You can resume your subscription at any time.
+            </p>
+          </div>
+
+          <div class="mt-5 sm:mt-6 sm:grid sm:grid-cols-2 sm:gap-3 sm:grid-flow-row-dense">
+            <button
+              @click="pauseSubscription"
+              class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-warning text-base font-medium text-white hover:bg-warning-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-warning sm:col-start-2 sm:text-sm"
+            >
+              Pause Subscription
+            </button>
+            <button
+              @click="showPauseModal = false"
+              class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary sm:mt-0 sm:col-start-1 sm:text-sm"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
-</template>
+</template> 
