@@ -1,4 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { process } from 'std-env';
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-04-02',
   future: { compatibilityVersion: 4 },
@@ -10,6 +12,15 @@ export default defineNuxtConfig({
     '@vueuse/nuxt',
     'nuxt-auth-utils'
   ],
+  runtimeConfig: {
+    // Secret keys (server-side only)
+    stripeSecretKey: process.env.STRIPE_SECRET_KEY,
+
+    // Public keys that will be exposed to the client
+    public: {
+      stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+    }
+  },
   css: ["~/assets/css/tailwind.css"],
   hub: {
     blob: true,
