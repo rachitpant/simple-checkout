@@ -21,6 +21,7 @@ export const useInventoryStore = defineStore('inventory', () => {
   // Get visible inventory items (for Order.vue)
   const getVisibleItems = computed(() => inventory.value.filter(item => !item.hidden))
 
+  const getVisibleAndAvailableItems = computed(() => inventory.value.filter(item => !item.hidden && item.available ))
   // Get item by ID
   const getItemById = (id: number) => {
     return inventory.value.find(item => item.id === id)
@@ -83,6 +84,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     fetchInventory,
     getAllItems,
     getVisibleItems,
+    getVisibleAndAvailableItems,
     getItemById,
     updateItem,
     addItem,

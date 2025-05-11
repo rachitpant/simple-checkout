@@ -2,6 +2,7 @@
 import {  ShoppingCart, X, Plus, Minus, Trash2, Mail , Lock , AlertCircle, ChevronDown, LogOut } from 'lucide-vue-next';
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { type CartItem, ProductUnavailableError } from '~~/types';
 
 
 const { loggedIn, user, clear, fetch: refreshSession } = useUserSession()
@@ -25,14 +26,6 @@ onClickOutside(profileMenuRef, () => {
 
 const router = useRouter();
 
-interface CartItem {
-  id: number;
-  name: string;
-  price: number;
-  image: string;
-  size: string;
-  quantity: number;
-}
 
 const showAuthModal = ref(false);
 const isSignUp = ref(false);
@@ -47,84 +40,51 @@ const authForm = ref({
 });
 
 const authError = ref('');
-
+const unavailableError = ref('');
+const cartStore = useCartStore();
+const addMoreError = ref<{ [key: number]: string }>({});
+const removeError = ref<{ [key: number]: string }>({});
 const isCartOpen = ref(false);
-const cartItems = ref<CartItem[]>([
-  {
-    id: 2,
-    name: "White Whole Milk",
-    price: 4.25,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1601650005110-LT91OHE5603HSGU26WLZ/half-gallon-white.png",
-    size: "1/2 Gallon",
-    quantity: 2
-  },
-  {
-    id: 4,
-    name: "Chocolate Whole Milk",
-    price: 5.00,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1604181715595-RI6XYI8CHGWTUQ2VV6GF/half-gallon-chocolate.png",
-    size: "1/2 Gallon",
-    quantity: 1
-  },
-  {
-    id: 5,
-    name: "Box of 12 - Chocolate Whole Milk",
-    price: 21.00,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1599349090181-RTAVLTY8PMBVN95X8GKG/12oz-chocolate.png",
-    size: "12oz",
-    quantity: 1
-  },
-  {
-    id: 6,
-    name: "Box of 12 - White Whole Milk",
-    price: 19.00,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598113803907-UX3QUMBD6JGO6ZP4O2OB/12oz-whitemilk-box.png",
-    size: "12oz",
-    quantity: 1
-  },
-  {
-    id: 1,
-    name: "White Whole Milk",
-    price: 1.75,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1601650013810-ZDDF4QCE80MEZH7I9F8X/12oz-white.png",
-    size: "12oz",
-    quantity: 3
-  },
-  {
-    id: 3,
-    name: "Chocolate Whole Milk",
-    price: 2.00,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1599349090181-RTAVLTY8PMBVN95X8GKG/12oz-chocolate.png",
-    size: "12oz",
-    quantity: 2
-  }
-]);
 
 const toggleCart = () => {
   isCartOpen.value = !isCartOpen.value;
 };
 
-const increaseQuantity = (itemId: number) => {
-  const item = cartItems.value.find(item => item.id === itemId);
-  if (item) {
-    item.quantity++;
+const addMoreToCart = async (cartItem: CartItem) => {
+  try {
+    await cartStore.incrementQuantity(cartItem)
   }
-};
-
-const decreaseQuantity = (itemId: number) => {
-  const item = cartItems.value.find(item => item.id === itemId);
-  if (item && item.quantity > 1) {
-    item.quantity--;
+  catch (error) {
+    if (error instanceof ProductUnavailableError) {
+      unavailableError.value = error.message;
+    }
+    else if (error instanceof Error) {
+      addMoreError.value[cartItem.product.id] = error.message;
+    }
+    else {
+      addMoreError.value[cartItem.product.id] = 'An error occurred while adding more items.';
+    }
+    setTimeout(() => {
+      addMoreError.value[cartItem.product.id] = '';
+      unavailableError.value = ''
+    }, 3000);
   }
-};
+}
 
-const removeItem = (itemId: number) => {
-  cartItems.value = cartItems.value.filter(item => item.id !== itemId);
-};
+const reduceQuantity = async (cartItem: CartItem) => {
+  try {
+    await cartStore.decrementQuantity(cartItem)
+  }
+  catch (error) {
+    if (error instanceof ProductUnavailableError) {
+      unavailableError.value = error.message;
+    }
+    setTimeout(() => {
+      unavailableError.value = '';
+    }, 3000);
+  }
+}
 
-const cartTotal = computed(() => {
-  return cartItems.value.reduce((total, item) => total + (item.price * item.quantity), 0);
-});
 
 const proceedToCheckout = () => {
   isCartOpen.value = false;
@@ -261,10 +221,10 @@ const handlePasswordReset = () => {
           >
             <ShoppingCart class="w-6 h-6" />
             <span
-              v-if="cartItems.length > 0"
+              v-if="cartStore.cart.length > 0"
               class="absolute -top-2 -right-2 bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
             >
-              {{ cartItems.length }}
+              {{ cartStore.getQuantityInCart() }}
             </span>
           </button>
           <div v-if="!loggedIn" class="relative">
@@ -377,50 +337,70 @@ const handlePasswordReset = () => {
 
         <!-- Cart Items -->
         <div class="flex-1 overflow-y-auto p-6">
-          <div v-if="cartItems.length === 0" class="text-center text-gray-500 mt-8">
+          <div v-if="cartStore.cart.length === 0" class="text-center text-gray-500 mt-8">
             Your cart is empty
           </div>
           <div v-else class="space-y-6">
             <div
-              v-for="item in cartItems"
-              :key="item.id"
-              class="flex items-start space-x-4 bg-gray-50 p-4 rounded-xl"
+              v-if="unavailableError.length > 0"
+              class="mt-2 text-red-600 text-sm flex items-center"
             >
-              <img
-                :src="item.image"
-                :alt="item.name"
-                class="w-20 h-20 object-cover rounded-lg"
-              >
-              <div class="flex-1">
-                <h3 class="font-medium">{{ item.name }}</h3>
-                <p class="text-sm text-gray-500">{{ item.size }}</p>
-                <div class="mt-2 flex items-center">
-                  <div class="flex items-center space-x-2">
-                    <button
-                      @click="decreaseQuantity(item.id)"
-                      class="text-gray-500 hover:text-blue-600 transition-colors"
-                      :disabled="item.quantity <= 1"
-                    >
-                      <Minus class="w-4 h-4" />
-                    </button>
-                    <span class="w-8 text-center">{{ item.quantity }}</span>
-                    <button
-                      @click="increaseQuantity(item.id)"
-                      class="text-gray-500 hover:text-blue-600 transition-colors"
-                    >
-                      <Plus class="w-4 h-4" />
-                    </button>
+              <AlertCircle class="w-4 h-4 mr-1" />
+              {{ unavailableError }}
+            </div>
+            <div
+              v-for="item in cartStore.cart"
+              :key="item.product.id"
+              class="flex flex-col bg-gray-50 p-4 rounded-xl"
+            >
+              <!-- Main cart item row in a flex container -->
+              <div class="flex items-start space-x-4">
+                <img
+                  :src="item.product.image"
+                  :alt="item.product.name"
+                  class="w-20 h-20 object-cover rounded-lg"
+                >
+                <div class="flex-1">
+                  <h3 class="font-medium">{{ item.product.name }}</h3>
+                  <p class="text-sm text-gray-500">{{ item.product.size }}</p>
+                  <div class="mt-2 flex items-center">
+                    <div class="flex items-center space-x-2">
+                      <button
+                        @click="reduceQuantity(item)"
+                        class="w-8 h-8 rounded-full flex items-center justify-center border hover:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        :disabled="item.quantity <= 1"
+                      >
+                        <Minus class="w-4 h-4" />
+                      </button>
+                      <span class="w-8 text-center">{{ item.quantity }}</span>
+                      <button
+                        @click="addMoreToCart(item)"
+                        class="w-8 h-8 rounded-full flex items-center justify-center border hover:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        :disabled="item.quantity >= item.product.available_quantity"
+                      >
+                        <Plus class="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
+                <div class="flex flex-col items-end space-y-2">
+                  <p class="font-medium">${{ (item.product.price * item.quantity)?.toFixed(2) }}</p>
+                  <button
+                    @click="cartStore.removeItem(item.product.id)"
+                    class="text-red-500 hover:text-red-600 transition-colors"
+                  >
+                    <Trash2 class="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-              <div class="flex flex-col items-end space-y-2">
-                <p class="font-medium">${{ (item.price * item.quantity).toFixed(2) }}</p>
-                <button
-                  @click="removeItem(item.id)"
-                  class="text-red-500 hover:text-red-600 transition-colors"
-                >
-                  <Trash2 class="w-4 h-4" />
-                </button>
+
+              <!-- Error message in its own row, outside the main flex items flow -->
+              <div
+                v-if="addMoreError[item.product.id]"
+                class="mt-2 text-red-600 text-sm flex items-center"
+              >
+                <AlertCircle class="w-4 h-4 mr-1" />
+                {{ addMoreError[item.product.id] }}
               </div>
             </div>
           </div>
@@ -430,11 +410,11 @@ const handlePasswordReset = () => {
         <div class="p-6 border-t border-gray-200">
           <div class="flex justify-between items-center mb-4">
             <span class="text-lg font-medium">Total</span>
-            <span class="text-2xl font-bold">${{ cartTotal.toFixed(2) }}</span>
+            <span class="text-2xl font-bold">${{ cartStore.getTotalPrice() }}</span>
           </div>
           <button
             class="w-full bg-blue-600 text-white py-3 rounded-full font-medium hover:bg-blue-700 transition-colors"
-            :disabled="cartItems.length === 0"
+            :disabled="cartStore.cart.length === 0"
             @click="proceedToCheckout"
           >
             Proceed to Checkout
