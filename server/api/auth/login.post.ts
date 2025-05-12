@@ -1,5 +1,6 @@
 import { useDB } from '~~/server/database';
 import { UserRow } from '~~/types';
+import { getStripeCustomer } from '~~/server/utils/stripeUtils';
 
 const invalidCredentialsError = createError({
   statusCode: 401,
@@ -33,6 +34,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const normalizedUser = normalizeLocalUser(user);
+  normalizedUser.stripeCustomerId = await getStripeCustomer(user.email); // Set customer ID for future payments
   // Set user session
   await setUserSession(event, { user: normalizedUser});
 

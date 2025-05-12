@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import {  ShoppingCart, X, Plus, Minus, Trash2, Mail , Lock , AlertCircle, ChevronDown, LogOut } from 'lucide-vue-next';
 import { ref, computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRouter, useRoute } from 'vue-router';
 import { type CartItem, ProductUnavailableError } from '~~/types';
 
+const route = useRoute();
+
+// Add computed property to check if current page is checkout
+const isCheckoutPage = computed(() => route.path === '/checkout');
 
 const { loggedIn, user, clear, fetch: refreshSession } = useUserSession()
 const isUserMenuOpen = ref(false);
@@ -13,9 +17,12 @@ const toggleUserMenu = () => {
   isUserMenuOpen.value = !isUserMenuOpen.value;
 };
 
-const handleLogout = () => {
-  clear();
+const handleLogout = async () => {
+  await clear();
   isUserMenuOpen.value = false;
+  await refreshSession();
+  // cancel the  payment intent if any to detach the user from the payment intent
+  await cartStore.cancelPaymentIntent()
   // You might want to redirect the user or perform other actions after logout
 };
 
@@ -42,6 +49,15 @@ const authForm = ref({
 const authError = ref('');
 const unavailableError = ref('');
 const cartStore = useCartStore();
+
+// Watch for changes in loggedIn status
+watch(loggedIn, async (newLoggedInValue) => {
+  if (newLoggedInValue && user.value) {
+    // User just logged in, update payment intent to associate with user
+    await cartStore.updatePaymentIntent();
+  }
+}, { immediate: false });
+
 const addMoreError = ref<{ [key: number]: string }>({});
 const removeError = ref<{ [key: number]: string }>({});
 const isCartOpen = ref(false);
@@ -215,7 +231,9 @@ const handlePasswordReset = () => {
 
         <!-- Cart and Sign In -->
         <div class="flex items-center space-x-4 pt-4">
+          <!-- Hide cart icon on checkout page -->
           <button
+            v-if="!isCheckoutPage"
             class="text-gray-700 hover:text-blue-600 relative"
             @click="toggleCart"
           >
@@ -259,6 +277,7 @@ const handlePasswordReset = () => {
                 <p class="text-gray-500 text-xs">{{ user.email }}</p>
               </div>
               <button
+                v-if="!isCheckoutPage"
                 @click="handleLogout"
                 class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
               >

@@ -9,6 +9,7 @@ declare module '#auth-utils' {
     localAccountEmailVerified? : boolean;
     givenName?: string;
     familyName?: string;
+    stripeCustomerId?: string;
   }
 
   interface UserSession {

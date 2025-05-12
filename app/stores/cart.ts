@@ -3,13 +3,17 @@ import { defineStore } from 'pinia';
 import { useCookie } from '#app';
 import { type CartItem, ProductUnavailableError } from '~~/types';
 import { useInventoryStore } from '~/stores/inventoryStore';
+import { type Stripe, type PaymentIntent } from '@stripe/stripe-js';
+import type { User } from '#auth-utils'
 
 const CART_COOKIE_NAME = 'dandy_breeze_shopping_cart'
+const CART_PAYMENT_INTENT_COOKIE_NAME = 'dandy_breeze_payment_intent'
 const COOKIE_EXPIRES_HOURS = 2
 
 export const useCartStore = defineStore('cart', () => {
   // Initialize cart from cookie
   const inventoryStore = useInventoryStore()
+  const {  fetch: refreshSession } = useUserSession()
 
   const cartCookie = useCookie<CartItem[]>(CART_COOKIE_NAME, {
     default: () => [],
@@ -17,12 +21,58 @@ export const useCartStore = defineStore('cart', () => {
     sameSite: 'lax',
   })
 
-  const cart = ref<CartItem[]>(cartCookie.value)
+  // payment intent cookie only stores id of the payment intent.
+  const paymentIntentId = useCookie<string | null>(CART_PAYMENT_INTENT_COOKIE_NAME, {
+    default: () => null,
+    maxAge: COOKIE_EXPIRES_HOURS * 60 * 60, // seconds
+    sameSite: 'lax',
+  })
 
-  // Persist cart to cookie whenever it changes
-  watch(cart, (newCart) => {
-    cartCookie.value = newCart
+
+  const cart = ref<CartItem[]>(cartCookie.value)
+  
+  // Add payment intent state
+  const paymentIntent = ref<PaymentIntent | null>(null);
+
+  async function init() {
+    if (paymentIntentId.value) {
+      const { data } = await useFetch<PaymentIntent | null>(`/api/stripe/payment-intent/${paymentIntentId.value}`,  { default: () => null })
+      if (data ) {
+        paymentIntent.value = data.value
+      }
+    }
+  }
+
+
+  // 1. Watch and persist cart to cookie, and update Stripe intent
+  watch(cart, async (newCart) => {
+    cartCookie.value = newCart;
+    refreshCookie(CART_COOKIE_NAME);
+    await nextTick();
+    await updatePaymentIntent();
   }, { deep: true })
+
+  // If cart cookie has changed , because user updated the cart in a different tab - resulting in cart cookie update , update the cart also.
+  watch(cartCookie, async (newCartCookie) => {
+    // Only update cart if the cookie value is actually different from current cart , to avoid circular updates
+    if (JSON.stringify(newCartCookie) !== JSON.stringify(cart.value)) {
+      cart.value = newCartCookie;
+    }
+  })
+
+  // If payment intent id has changed because signed out in a different tab - resulting in payment intent cookie update , update the payment intent also.
+  watch(paymentIntentId, async (newPaymentIntentId) => {
+    if(newPaymentIntentId && newPaymentIntentId!== paymentIntent.value?.id) {
+      // This will only happen when user signs out a different tab.
+      await refreshSession();
+      await init();
+    }
+  })
+
+  // 2. Watch and persist paymentIntent ID to cookie
+  watch(paymentIntent, (newPaymentIntent) => {
+    paymentIntentId.value = newPaymentIntent ? newPaymentIntent.id: null;
+  })
 
   // Actions
   async function addItem(product: CartItem['product'], quantity = 1) {
@@ -63,7 +113,6 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
-
   function removeItem(productId: number) {
     cart.value = cart.value.filter(item => item.product.id !== productId)
   }
@@ -93,14 +142,16 @@ export const useCartStore = defineStore('cart', () => {
     itemFromCart.quantity = Math.max(1, Math.min(updatedProduct.available_quantity, originalCartQuantity - 1))
   }
 
-  function clearCart() {
-    cart.value = []
-  }
-
   function getTotalPrice(): string {
     return cart.value.reduce((total, item) => {
       return total + item.product.price * item.quantity
     }, 0).toFixed(2)
+  }
+
+  function getTotalStripePrice(): number {
+    return cart.value.reduce((total, item) => {
+      return total + item.product.price * item.quantity
+    }, 0) * 100
   }
 
   function getQuantityInCart(productId?: number): number {
@@ -111,14 +162,90 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
+
+
+
+  async function createPaymentIntent(): Promise<PaymentIntent> {
+    try {
+      paymentIntent.value = await $fetch<PaymentIntent>('/api/stripe/payment-intent/create', {
+        method: 'POST',
+      });
+      paymentIntentId.value = paymentIntent.value?.id;
+      return paymentIntent.value;
+    } catch (error: any) {
+      throw error;
+    }
+  }
+
+  async function updatePaymentIntent(): Promise<void> {
+    if (paymentIntent.value?.id || paymentIntentId.value) {
+      try {
+        paymentIntent.value = await $fetch<PaymentIntent>('/api/stripe/payment-intent/update', {
+          method: 'POST',
+        });
+      } catch (error: any) {
+        if(error.data?.statusMessage == "CART_EMPTY") {
+          await cancelPaymentIntent(false);
+        }
+        throw error;
+      }
+    }
+  }
+
+  async function cancelPaymentIntent(autoRecreate=true): Promise<void> {
+
+      try {
+        const pi = paymentIntentId.value || paymentIntent.value?.id;
+        if (!pi) {
+          return;
+        }
+        await $fetch('/api/stripe/payment-intent/cancel', {
+          method: 'POST',
+          body: {
+            paymentIntentId: pi
+          }
+        });
+        // Clear local state after successful cancellation
+        paymentIntent.value = null;
+        paymentIntentId.value = null;
+        if(autoRecreate) {
+          await createPaymentIntent();
+        }
+
+      } catch (error: any) {
+        if(error.data?.statusMessage == "payment_intent_unexpected_state") {
+          paymentIntent.value = null;
+          paymentIntentId.value = null;
+        }
+        console.error('Failed to cancel payment intent:', error);
+        // You might want to handle this error more gracefully
+      }
+  }
+
+
+
+  // Add function to set payment intent
+  function setPaymentIntent(intent: PaymentIntent) {
+    paymentIntent.value = intent;
+  }
+
+
   return {
     cart,
+    cartCookie,
     addItem,
     removeItem,
     incrementQuantity,
     decrementQuantity,
-    clearCart,
     getTotalPrice,
-    getQuantityInCart
+    getTotalStripePrice,
+    getQuantityInCart,
+    paymentIntent,
+    paymentIntentId,
+    setPaymentIntent,
+    createPaymentIntent,
+    updatePaymentIntent,
+    cancelPaymentIntent,
+    init
   }
 })

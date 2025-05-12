@@ -1,98 +1,356 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { CreditCard, Trash2, Plus, X } from 'lucide-vue-next';
+import { computed, onMounted, ref } from 'vue';
+import { vMaska } from "maska/vue"
+import {
+  loadStripe,
+  type PaymentIntent,
+  type StripeElements,
+  type StripeExpressCheckoutElement,
+  type Stripe,
+  type StripePaymentElement,
+  type StripePaymentElementOptions,
+  type StripeExpressCheckoutElementOptions
+} from '@stripe/stripe-js';
+import { useCartStore } from '~/stores/cart';
+import { PencilIcon } from '@heroicons/vue/24/outline';
 
-interface SavedCard {
-  id: string;
-  last4: string;
-  brand: string;
-  expMonth: number;
-  expYear: number;
-  isDefault: boolean;
+const config = useRuntimeConfig();
+const cartStore = useCartStore();
+
+// Stripe state
+const stripe = ref<Stripe | null >(null);
+const elements = ref<StripeElements | null>(null);
+const paymentElement = ref<StripePaymentElement| null | undefined >(null);
+const expressCheckoutElement = ref<StripeExpressCheckoutElement| null>(null);
+
+
+// UI state
+const errorMessage = ref('');
+const errorMessageContactInfo = ref('');
+const processing = ref(false);
+const name = ref('');
+const email = ref('');
+const phone = ref('');
+const showCardPayment = ref(false);
+const contactFormSubmitted = ref(false);
+
+// Use user session to prefill email if logged in
+const { loggedIn, user } = useUserSession();
+
+if (loggedIn.value && user.value?.email) {
+  email.value = user.value.email;
+  name.value = user.value.name || '';
+  phone.value = user.value.phone || '';
 }
 
-interface CardFormData {
-  number: string;
-  exp: string;
-  cvc: string;
-  name: string;
-}
-
-const savedCards = ref<SavedCard[]>([
-  {
-    id: '1',
-    last4: '4242',
-    brand: 'Visa',
-    expMonth: 12,
-    expYear: 2025,
-    isDefault: true
-  },
-  {
-    id: '2',
-    last4: '5555',
-    brand: 'Mastercard',
-    expMonth: 8,
-    expYear: 2024,
-    isDefault: false
-  }
-]);
-
-const showEditCard = ref(false);
-const showAddCard = ref(false);
-const selectedCardId = ref<string | null>(savedCards.value[0].id);
-const useNewCard = ref(false);
-const saveNewCard = ref(false);
-
-const editingCard = ref<CardFormData>({
-  number: '',
-  exp: '',
-  cvc: '',
-  name: ''
-});
-
-const newCardData = ref<CardFormData>({
-  number: '',
-  exp: '',
-  cvc: '',
-  name: ''
-});
-
-const currentlyEditingCard = ref<SavedCard | null>(null);
-
-const openEditCard = (card: SavedCard) => {
-  currentlyEditingCard.value = card;
-  editingCard.value = {
-    number: `**** **** **** ${card.last4}`,
-    exp: `${card.expMonth.toString().padStart(2, '0')}/${card.expYear}`,
-    cvc: '***',
-    name: 'John Doe' // In a real app, this would come from the saved card data
+// Cart items and total from payment intent metadata
+const cartItems = computed(() => {
+  // This workaround is because the `paymentIntent` object type is missing  `metadata` property in the js Stripe type definitions.
+  const paymentIntent = cartStore.paymentIntent as PaymentIntent & {
+      metadata?: { [key: string]: string }
   };
-  showEditCard.value = true;
-};
 
-const deleteCard = (cardId: string) => {
-  savedCards.value = savedCards.value.filter(card => card.id !== cardId);
-  if (selectedCardId.value === cardId) {
-    selectedCardId.value = savedCards.value[0]?.id || null;
+  if (!paymentIntent?.metadata?.cartItems) {
+    return [];
+  }
+
+  try {
+    const paymentIntentItems = JSON.parse(paymentIntent.metadata.cartItems);
+
+    // Merge with cart store items to get product details (name, image, size)
+    return paymentIntentItems.map((piItem: any) => {
+      const cartItem = cartStore.cart.find(item => item.product.id === piItem.productId);
+
+      if (cartItem) {
+        return {
+          product: {
+            ...cartItem.product,
+            price: piItem.price // Use price from payment intent
+          },
+          quantity: piItem.quantity // Use quantity from payment intent
+        };
+      }
+
+      // Fallback if cart item not found (shouldn't happen in normal flow)
+      return {
+        product: {
+          id: piItem.productId,
+          name: `Product ${piItem.productId}`,
+          image: '',
+          size: '',
+          price: piItem.price
+        },
+        quantity: piItem.quantity
+      };
+    });
+  } catch (error) {
+    console.error('Error parsing payment intent cart items:', error);
+    return [];
+  }
+});
+
+const totalAmount = computed(() => {
+  if (cartStore.paymentIntent?.amount) {
+    return (cartStore.paymentIntent.amount / 100).toFixed(2);
+  }
+  return '0.00';
+});
+
+// Add a ref to track if email input is focused
+const emailInputFocused = ref(false)
+const isValidEmail = (email: string) => {
+  // Only validate if the input is not focused (user is not actively typing)
+  if (emailInputFocused.value) return true
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  return emailRegex.test(email)
+}
+const CART_COOKIE_NAME = 'dandy_breeze_shopping_cart'
+
+// Extract Stripe elements initialization into a separate function
+const initializeStripeElements = async () => {
+  if (!stripe.value || !cartStore.paymentIntent?.client_secret) {
+    return;
+  }
+
+  try {
+    // Clean up existing elements if they exist
+    if (expressCheckoutElement.value) {
+      expressCheckoutElement.value.unmount();
+      expressCheckoutElement.value = null;
+    }
+    if (paymentElement.value) {
+      paymentElement.value.unmount();
+      paymentElement.value = null;
+    }
+
+    // Add a small delay to ensure cleanup is complete
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    // Create Elements instance with client secret
+    elements.value = stripe.value.elements({
+      clientSecret: cartStore.paymentIntent.client_secret,
+      appearance: {
+        theme: 'stripe',
+        variables: {
+          colorPrimary: '#3B82F6',
+          colorBackground: '#ffffff',
+          colorText: '#1F2937',
+          colorDanger: '#EF4444',
+          fontFamily: 'system-ui, sans-serif',
+          spacingUnit: '4px',
+          borderRadius: '8px'
+        }
+      }
+    });
+
+    // Create Express Checkout Element for Apple Pay and Google Pay only
+    expressCheckoutElement.value = elements.value.create('expressCheckout', {
+      business: { name: 'Dandy Breeze Creamery' },
+      buttonTheme: {
+        applePay: 'black',
+        googlePay: 'white',
+      },
+      billingAddressRequired: true,
+      emailRequired: true,
+      phoneNumberRequired: true,
+      nameRequired: true,
+      paymentMethods: {
+        applePay: 'always',
+        googlePay: 'always',
+        link: 'never',
+      },
+    } as StripeExpressCheckoutElementOptions);
+
+    // Wait for the element to be ready before mounting
+     expressCheckoutElement.value.on('ready', () => {
+      console.log('Express checkout element is ready');
+    });
+
+
+    expressCheckoutElement.value.on('confirm', (event: any) => handleSubmit(event));
+    expressCheckoutElement.value.mount('#express-checkout-element');
+
+    // Re-initialize payment element if contact form was already submitted
+    if (contactFormSubmitted.value) {
+      await initializePaymentElement();
+    }
+  } catch (error: any) {
+    errorMessage.value = error.message || 'Failed to initialize Stripe elements';
   }
 };
 
-const formatCardNumber = (value: string) => {
-  const v = value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
-  const matches = v.match(/\d{4,16}/g);
-  const match = (matches && matches[0]) || '';
-  const parts = [];
+// If payment intent client secret or amount has changed -- if user signed out in a different browser tab or cart was updated , then re-initialize payment element
+watch(
+  () => ({
+    clientSecret: cartStore.paymentIntent?.client_secret,
+    amount: cartStore.paymentIntent?.amount
+  }),
+  async (newValues) => {
+    if (newValues.clientSecret) {
+      await initializeStripeElements();
+    }
+  }
+);
 
-  for (let i = 0, len = match.length; i < len; i += 4) {
-    parts.push(match.substring(i, i + 4));
+// Watch for cart changes and redirect if cart becomes empty
+watch(
+  () => cartStore.cartCookie,
+  async (newCartCookie) => {
+    if (newCartCookie && newCartCookie.length === 0) {
+      await navigateTo('/order');
+    }
+  },
+  { deep: true }
+);
+
+
+
+
+// Initialize Stripe on mount
+onMounted(async () => {
+  try {
+    // Load Stripe
+    stripe.value = await loadStripe(config.public.stripePublishableKey as string );
+
+    // If there is an existing payment intent, update payment intent if:
+    // User is not logged in but payment intent has a customer attached
+    if( cartStore.paymentIntentId && !loggedIn.value && cartStore.paymentIntent?.customer
+    ) {
+      await cartStore.cancelPaymentIntent();
+    }
+
+    // If there is an existing payment intent, update payment intent if:
+    // 1. Payment intent amount does not match cart total
+    // 2. User is logged in but customer in payment intent is null
+    // All these conditions should be met before updating the payment intent
+    if( cartStore.paymentIntentId && (
+      cartStore.paymentIntent?.amount !== cartStore.getTotalStripePrice() ||
+      loggedIn.value && !cartStore.paymentIntent?.customer
+    )) {
+      // This is to trigger the watcher for cart , so that the payment intent is updated
+      cartStore.cartCookie = cartStore.cart;
+      refreshCookie(CART_COOKIE_NAME);
+      await nextTick();
+      await cartStore.updatePaymentIntent();
+    }
+
+
+    if (!cartStore.paymentIntent) {
+      const paymentIntent = await cartStore.createPaymentIntent();
+      if (!paymentIntent.client_secret) throw new Error('No client secret returned from server');
+      cartStore.setPaymentIntent(paymentIntent);
+    }
+
+    // Initialize Stripe elements
+    await initializeStripeElements();
+
+  } catch (error: any) {
+    if(error.data?.statusMessage == "CART_EMPTY") {
+      await navigateTo('/order');
+    }
+    errorMessage.value = error.message || 'Failed to initialize payment system';
+  }
+});
+
+
+// Handle contact form submission for card payment
+const handleContactSubmit = async () => {
+  emailInputFocused.value = false
+  errorMessageContactInfo.value = '';
+
+  if (!email.value || !phone.value || !name.value || !isValidEmail(email.value)) {
+    errorMessageContactInfo.value = 'Please provide name, email and phone number.';
+    return;
   }
 
-  if (parts.length) {
-    return parts.join(' ');
-  } else {
-    return value;
+  try {
+    // Initialize payment element
+    contactFormSubmitted.value = true;
+    await initializePaymentElement();
+  } catch (error: any) {
+    if (error.data?.message) {
+      errorMessage.value = error.data.message;
+    } else {
+      errorMessage.value = error.message || 'Failed to initialize payment. Please try again.';
+    }
   }
 };
+
+
+
+// Initialize payment element
+const initializePaymentElement = async () => {
+  try {
+    // Do not create payment element if it's already created
+    if( paymentElement.value) return;
+
+    paymentElement.value = elements.value?.create('payment', {
+      paymentMethodOrder: ['card'],
+      layout: {
+        type: 'tabs',
+        defaultCollapsed: false
+      },
+      fields: {
+        billingDetails: {
+          name: 'never',
+          email: 'never',
+          phone: 'never',
+          address: 'auto'
+        }
+      },
+      terms: {
+        card: 'never'
+      }
+    } as  StripePaymentElementOptions);
+
+    paymentElement.value?.mount('#payment-element');
+  } catch (error: any) {
+    if (error.data?.message) {
+      errorMessage.value = error.data.message;
+    } else {
+      errorMessage.value = error.message || 'Failed to initialize payment. Please try again.';
+    }
+  }
+};
+
+// Handle payment submission
+async function handleSubmit(event: any) {
+  if (processing.value) return;
+
+  processing.value = true;
+  errorMessage.value = '';
+
+  try {
+    if(stripe.value && elements.value) {
+      let confirmParams: any = {
+        return_url: `${window.location.origin}/payment-success`,
+      };
+      // Add name, email and phone to the payment method data object only if the event type is 'card' and not 'expressCheckout'
+      if (event.elementType !== 'expressCheckout' && event.target.id == 'submit-card-payment-button') {
+        confirmParams.payment_method_data = {
+          billing_details: {
+            name: name.value,
+            email: email.value,
+            phone: phone.value
+          }
+        };
+      }
+      let result = await stripe.value.confirmPayment({
+        elements: elements.value,
+        confirmParams
+      });
+      if (result.error) {
+        errorMessage.value = result.error.message || 'Payment failed. Please try again.';
+      }
+    }
+
+  } catch (error: any) {
+    errorMessage.value = error.message || 'Payment failed';
+  } finally {
+    processing.value = false;
+  }
+}
+
 </script>
 
 <template>
@@ -104,242 +362,155 @@ const formatCardNumber = (value: string) => {
       <div class="bg-gray-50 rounded-2xl p-6 mb-8">
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-2xl font-bold">Order Summary</h2>
-          <button
-            @click="$emit('openCart')"
-            class="text-blue-600 hover:text-blue-700 font-medium"
-          >
-            Change Cart Items
-          </button>
         </div>
-        <!-- Cart items summary here - passed through props -->
+
+        <!-- Cart Items -->
+        <div class="space-y-4">
+          <div v-for="item in cartItems" :key="item.product.id" class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+              <img :src="item.product.image" :alt="item.product.name" class="w-16 h-16 object-contain">
+              <div>
+                <h3 class="font-medium">{{ item.product.name }}</h3>
+                <p class="text-sm text-gray-500">{{ item.product.size }}</p>
+                <p class="text-sm text-gray-500">Quantity: {{ item.quantity }}</p>
+              </div>
+            </div>
+            <p class="font-medium">${{ (item.product.price * item.quantity).toFixed(2) }}</p>
+          </div>
+        </div>
+
+        <!-- Total -->
+        <div class="mt-6 pt-6 border-t border-gray-200">
+          <div class="flex justify-between items-center">
+            <span class="text-lg font-medium">Total</span>
+            <span class="text-2xl font-bold">${{ totalAmount }}</span>
+          </div>
+        </div>
       </div>
 
-      <!-- Payment Method -->
+      <!-- Payment Section -->
       <div class="bg-white rounded-2xl p-6 mb-8 border border-gray-200">
         <h2 class="text-2xl font-bold mb-6">Payment Method</h2>
 
-        <!-- Express Payment Methods -->
-        <div class="grid grid-cols-2 gap-4 mb-8">
-          <!-- Apple Pay -->
-          <button class="flex items-center justify-center">
-            <img src="@/assets/svg/Apple_Pay_Mark_RGB_041619.svg" alt="Apple Pay" class="h-12 w-auto">
-          </button>
-
-          <!-- Google Pay -->
-          <button class="flex items-center justify-center">
-            <img src="@/assets/svg/google-pay-mark_800.svg" alt="Google Pay" class="h-12 w-auto scale-150">
-          </button>
+        <!-- Error Message -->
+        <div v-if="errorMessage" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg">
+          {{ errorMessage }}
         </div>
 
-        <div class="relative flex items-center mb-8">
+        <!-- Express Checkout -->
+        <div id="express-checkout-element" class="mb-8"></div>
+
+        <div class="relative flex items-center mb-8" v-if="!showCardPayment">
           <div class="flex-grow border-t border-gray-300"></div>
           <span class="flex-shrink-0 mx-4 text-gray-500">or pay with card</span>
           <div class="flex-grow border-t border-gray-300"></div>
         </div>
 
-        <!-- Saved Cards -->
-        <div v-if="!useNewCard" class="space-y-4 mb-6">
-          <div
-            v-for="card in savedCards"
-            :key="card.id"
-            class="flex items-center justify-between p-4 border rounded-xl"
-            :class="selectedCardId === card.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200'"
-          >
-            <div class="flex items-center">
-              <input
-                type="radio"
-                :id="card.id"
-                name="saved-card"
-                :value="card.id"
-                v-model="selectedCardId"
-                class="mr-4"
-              >
-              <label :for="card.id" class="flex items-center cursor-pointer">
-                <CreditCard class="w-6 h-6 mr-3 text-gray-600" />
-                <div>
-                  <p class="font-medium">{{ card.brand }} •••• {{ card.last4 }}</p>
-                  <p class="text-sm text-gray-500">Expires {{ card.expMonth }}/{{ card.expYear }}</p>
-                </div>
-              </label>
-            </div>
-            <div class="flex items-center space-x-2">
-              <button
-                @click="openEditCard(card)"
-                class="text-gray-500 hover:text-blue-600 transition-colors p-2"
-              >
-                Edit
-              </button>
-              <button
-                @click="deleteCard(card.id)"
-                class="text-gray-500 hover:text-red-600 transition-colors p-2"
-              >
-                <Trash2 class="w-5 h-5" />
-              </button>
-            </div>
-          </div>
+        <!-- Show Card Payment Button if not already showing -->
+        <button
+          v-if="!showCardPayment"
+          @click="showCardPayment = true"
+          class="w-full bg-gray-100 text-gray-800 py-4 rounded-full font-bold text-lg hover:bg-gray-200 transition-colors"
+        >
+          Pay with Card
+        </button>
 
-          <button
-            @click="useNewCard = true"
-            class="flex items-center text-blue-600 hover:text-blue-700 font-medium"
-          >
-            <Plus class="w-5 h-5 mr-2" />
-            Use a new card
-          </button>
-        </div>
-
-        <!-- New Card Form -->
-        <div v-else class="space-y-4">
-          <div class="space-y-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                Card number
-              </label>
-              <input
-                type="text"
-                v-model="newCardData.number"
-                @input="newCardData.number = formatCardNumber($event.target.value)"
-                maxlength="19"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="1234 5678 9012 3456"
-              >
-            </div>
-            <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">
-                  Expiration date
-                </label>
-                <input
-                  type="text"
-                  v-model="newCardData.exp"
-                  maxlength="5"
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="MM/YY"
-                >
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">
-                  CVC
-                </label>
-                <input
-                  type="text"
-                  v-model="newCardData.cvc"
-                  maxlength="3"
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="123"
-                >
-              </div>
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                Name on card
-              </label>
-              <input
-                type="text"
-                v-model="newCardData.name"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="John Doe"
-              >
-            </div>
-          </div>
-
-          <div class="flex items-center">
-            <input
-              type="checkbox"
-              id="save-card"
-              v-model="saveNewCard"
-              class="mr-2"
-            >
-            <label for="save-card" class="text-sm text-gray-700">
-              Save this card for future purchases
-            </label>
-          </div>
-
-          <button
-            @click="useNewCard = false"
-            class="text-blue-600 hover:text-blue-700 font-medium"
-          >
-            Use a saved card instead
-          </button>
-        </div>
       </div>
+      <div class="bg-white rounded-2xl p-6 mb-8 border border-gray-200" v-if="showCardPayment">
 
-      <!-- Place Order Button -->
-      <button class="w-full bg-blue-600 text-white py-4 rounded-full font-bold text-lg hover:bg-blue-700 transition-colors">
-        Place Order
-      </button>
-    </div>
-
-    <!-- Edit Card Modal -->
-    <div v-if="showEditCard" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4">
-        <div class="flex justify-between items-center mb-6">
-          <h3 class="text-xl font-bold">Edit Card</h3>
-          <button @click="showEditCard = false">
-            <X class="w-6 h-6 text-gray-500 hover:text-gray-700" />
-          </button>
-        </div>
-
-        <div class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">
-              Card number
-            </label>
-            <input
-              type="text"
-              v-model="editingCard.number"
-              disabled
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100"
-            >
-          </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                Expiration date
-              </label>
-              <input
-                type="text"
-                v-model="editingCard.exp"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="MM/YY"
-              >
+        <!-- Card Payment Section -->
+        <div>
+          <!-- Contact Information for Card Payment -->
+          <div class="mb-8">
+            <div class="flex items-center justify-between">
+            <h3 class="text-lg font-semibold mb-4">Contact Information </h3>
+              <span v-if="contactFormSubmitted" @click="contactFormSubmitted = false;"><PencilIcon style="width: 20px;"/></span>
             </div>
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                CVC
-              </label>
-              <input
-                type="text"
-                v-model="editingCard.cvc"
-                disabled
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100"
+            <div v-if="errorMessageContactInfo" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg">
+              {{ errorMessageContactInfo }}
+            </div>
+            <div class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                  Name
+                </label>
+                <input
+                  type="text"
+                  v-model="name"
+                  :disabled="contactFormSubmitted"
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="John Doe"
+                  required
+                >
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  v-model="email"
+                  @focus="emailInputFocused = true"
+                  @blur="emailInputFocused = false"
+                  :class="[
+                    'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500',
+                    email && !isValidEmail(email) ? 'border-red-300' : 'border-gray-300'
+                  ]"
+                  :disabled="contactFormSubmitted"
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="your@email.com"
+                  required
+                >
+                <p v-if="email && !isValidEmail(email)" class="text-red-500 text-xs mt-1">
+                  Please enter a valid email address
+                </p>
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                  Phone Number
+                </label>
+                <input
+                  type="tel"
+                  :disabled="contactFormSubmitted"
+                  v-maska="'(###) ###-####'"
+                  v-model="phone"
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="(123) 456-7890"
+                  required
+                >
+              </div>
+
+              <button
+                @click="handleContactSubmit"
+                class="w-full bg-blue-600 text-white py-4 rounded-full font-bold text-lg hover:bg-blue-700 transition-colors"
+                v-if="!contactFormSubmitted"
               >
+                Continue to Payment
+              </button>
+
+
             </div>
           </div>
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">
-              Name on card
-            </label>
-            <input
-              type="text"
-              v-model="editingCard.name"
-              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            >
-          </div>
+
+          <!-- Payment Element -->
+          <hr v-if="contactFormSubmitted" class="h-px my-8  mt-4 border-t border-gray-30">
+          <h3 v-if="contactFormSubmitted" class="text-lg font-semibold mb-4">Card Details </h3>
+          <div id="payment-element" class="mb-8" v-show="contactFormSubmitted"></div>
+
+          <!-- Place Order Button -->
+          <button
+            @click="handleSubmit"
+            id="submit-card-payment-button"
+            v-if="contactFormSubmitted"
+            :disabled="processing"
+            class="w-full bg-blue-600 text-white py-4 rounded-full font-bold text-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {{ processing ? 'Processing...' : `Pay $${totalAmount}` }}
+          </button>
         </div>
 
-        <div class="mt-6 flex justify-end space-x-4">
-          <button
-            @click="showEditCard = false"
-            class="px-4 py-2 text-gray-700 hover:text-gray-900"
-          >
-            Cancel
-          </button>
-          <button
-            class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            Save Changes
-          </button>
-        </div>
+
       </div>
     </div>
   </div>

@@ -1,0 +1,67 @@
+import Stripe from 'stripe';
+import { z } from 'zod';
+
+const config = useRuntimeConfig();
+const stripe = new Stripe(config.stripeSecretKey, {
+  apiVersion: '2025-06-30.basil'
+});
+
+const CART_PAYMENT_INTENT_COOKIE_NAME = 'dandy_breeze_payment_intent';
+
+// Validate request body
+const cancelPaymentIntentSchema = z.object({
+  paymentIntentId: z.string().optional(),
+});
+
+export default defineEventHandler(async (event) => {
+  try {
+    const body = await readBody(event);
+    const { paymentIntentId: bodyPaymentIntentId } = cancelPaymentIntentSchema.parse(body);
+
+    // Try to get paymentIntentId from body or cookie
+    let paymentIntentId = bodyPaymentIntentId;
+    if (!paymentIntentId) {
+      paymentIntentId = getCookie(event, CART_PAYMENT_INTENT_COOKIE_NAME);
+    }
+
+    if (!paymentIntentId) {
+      throw createError({
+        statusCode: 400,
+        message: 'No payment intent ID found in request body or cookie',
+      });
+    }
+
+    // Cancel the payment intent
+    const canceledPaymentIntent = await stripe.paymentIntents.cancel(paymentIntentId);
+
+    // Clear the payment intent cookie
+    setCookie(event, CART_PAYMENT_INTENT_COOKIE_NAME, '', {
+      maxAge: 0,
+      path: '/',
+    });
+
+    return {
+      success: true,
+      canceledPaymentIntent,
+    };
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      throw createError({
+        statusCode: 400,
+        message: `Validation failed: ${error.errors.map(err => `${err.path.join('.')}: ${err.message}`).join(', ')}`,
+        cause: error.errors
+      });
+    }
+    if (error instanceof Stripe.errors.StripeError) {
+      throw createError({
+        statusCode: error.statusCode || 500,
+        statusMessage: error.code,
+        message: error.message,
+      });
+    }
+    throw createError({
+      statusCode: 500,
+      message: 'Failed to cancel payment intent: ' + (error instanceof Error ? error.message : 'Unknown error'),
+    });
+  }
+});

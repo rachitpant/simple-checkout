@@ -17,7 +17,6 @@ export type UserRow = typeof users.$inferSelect;
 
 export class ProductUnavailableError extends Error {
   // Explicitly declare the name property to match Error's type
-  name: string = 'ProductUnavailableError';
 
   constructor(message: string) { // Use lowercase 'string' type, not 'String'
     super(message);
@@ -26,8 +25,8 @@ export class ProductUnavailableError extends Error {
     Object.setPrototypeOf(this, ProductUnavailableError.prototype);
 
     // Maintains proper stack trace (only available on V8)
-    if (Error.captureStackTrace) {
-      Error.captureStackTrace(this, this.constructor);
-    }
+    // if (Error.captureStackTrace) {
+    //   Error.captureStackTrace(this, this.constructor);
+    // }
   }
 }

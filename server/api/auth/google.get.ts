@@ -1,4 +1,5 @@
 import { normalizeGoogleUser } from '~~/server/utils/auth';
+import { getStripeCustomer } from '~~/server/utils/stripeUtils';
 import { useDB } from '~~/server/database';
 import { users } from '~~/server/database/schema';
 import { sql } from 'drizzle-orm';
@@ -29,6 +30,7 @@ export default defineOAuthGoogleEventHandler({
       });
     // very rare that google says email is not verified , but its still possible.
     if( normalizedUser.emailVerified || result.emailVerified) {
+      normalizedUser.stripeCustomerId = await getStripeCustomer(user.email);
       await setUserSession(event, { user: normalizedUser })
       const query = getQuery(event)
       const redirect = query.state ? decodeURIComponent(query.state as string) : '/order'

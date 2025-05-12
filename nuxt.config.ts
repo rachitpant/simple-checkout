@@ -49,4 +49,11 @@ export default defineNuxtConfig({
       autoprefixer: {},
     },
   },
+  devServer: {
+    host: 'local.ncaa.org',
+    https: {
+      key: process.env.NCAA_KEY,
+      cert: process.env.NCAA_CERT
+    }
+  },
 })

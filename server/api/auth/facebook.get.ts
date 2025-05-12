@@ -1,4 +1,5 @@
 import { normalizeFacebookUser } from '~~/server/utils/auth';
+import { getStripeCustomer } from '~~/server/utils/stripeUtils';
 import { users } from '~~/server/database/schema';
 import { useDB } from '~~/server/database';
 
@@ -28,6 +29,7 @@ export default defineOAuthFacebookEventHandler({
         }
       });
     // facebook's email is always verified, so no need to check it.
+    normalizedUser.stripeCustomerId = await getStripeCustomer(user.email); // Set customer ID for future payments
     await setUserSession(event, { user: normalizedUser })
     const query = getQuery(event)
     const redirect = query.redirect ? decodeURIComponent(query.redirect as string) : '/order'
