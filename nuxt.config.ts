@@ -15,6 +15,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // Secret keys (server-side only)
     stripeSecretKey: process.env.STRIPE_SECRET_KEY,
+    stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
 
     // Public keys that will be exposed to the client
     public: {
@@ -24,7 +25,10 @@ export default defineNuxtConfig({
   css: ["~/assets/css/tailwind.css"],
   hub: {
     blob: true,
-    database: true
+    database: true,
+    // Configure hub for custom domain
+    url: process.env.NODE_ENV === 'development' ? 'https://local.ncaa.org:3000' : undefined
+
   },
   nitro: {
     experimental: {

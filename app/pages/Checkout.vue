@@ -323,7 +323,7 @@ async function handleSubmit(event: any) {
   try {
     if(stripe.value && elements.value) {
       let confirmParams: any = {
-        return_url: `${window.location.origin}/payment-success`,
+        return_url: `${window.location.origin}/order-status`,
       };
       // Add name, email and phone to the payment method data object only if the event type is 'card' and not 'expressCheckout'
       if (event.elementType !== 'expressCheckout' && event.target.id == 'submit-card-payment-button') {

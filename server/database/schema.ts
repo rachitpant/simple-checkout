@@ -127,12 +127,15 @@ export const subscriptionAccounts = sqliteTable('subscription_accounts', {
 // New table for orders
 export const orders = sqliteTable('orders', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  userId: integer('user_id').notNull().references(() => users.id),
-  weekId: integer('week_id').notNull().references(() => weeks.id),
+  userId: integer('user_id').references(() => users.id),
+  weekId: integer('week_id').references(() => weeks.id),
   status: text('status').notNull(), // 'pending', 'completed', 'cancelled'
   orderTotal: real('order_total').notNull(),
   orderType: text('order_type').notNull(), // 'subscription', 'online', onsite
   phoneNumber: text('phone_number'),
+  email: text('email').notNull(),
+  name: text('name').notNull(),
+  paymentIntentId: text('payment_intent_id').unique(),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
@@ -143,7 +146,10 @@ export const orders = sqliteTable('orders', {
   check: check('valid_order', sql`
     ${table.status} IN ('pending', 'completed', 'cancelled') AND
     ${table.orderType} IN ('subscription', 'online', 'onsite') AND
-    ${table.orderTotal} >= 0
+    ${table.orderTotal} >= 0 AND
+    ${table.email} != '' AND
+    ${table.name} != '' AND
+    ${table.phoneNumber}!= ''
   `)
 }));
 

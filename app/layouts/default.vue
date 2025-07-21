@@ -52,7 +52,7 @@ const cartStore = useCartStore();
 
 // Watch for changes in loggedIn status
 watch(loggedIn, async (newLoggedInValue) => {
-  if (newLoggedInValue && user.value) {
+  if (newLoggedInValue && user.value && route.path !== '/order-status') {
     // User just logged in, update payment intent to associate with user
     await cartStore.updatePaymentIntent();
   }

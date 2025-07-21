@@ -49,7 +49,12 @@ export const useCartStore = defineStore('cart', () => {
     cartCookie.value = newCart;
     refreshCookie(CART_COOKIE_NAME);
     await nextTick();
-    await updatePaymentIntent();
+    if(newCart?.length > 0) {
+      await updatePaymentIntent();
+    } else {
+      await cancelPaymentIntent(false);
+    }
+
   }, { deep: true })
 
   // If cart cookie has changed , because user updated the cart in a different tab - resulting in cart cookie update , update the cart also.

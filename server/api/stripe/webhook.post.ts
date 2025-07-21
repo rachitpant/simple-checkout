@@ -1,0 +1,215 @@
+import Stripe from 'stripe';
+import { eq, and } from 'drizzle-orm';
+import { useDB } from '~~/server/database';
+import { orders, orderItems, products, users, weeks } from '~~/server/database/schema';
+import { BatchItem } from 'drizzle-orm/batch';
+
+const config = useRuntimeConfig();
+const stripe = new Stripe(config.stripeSecretKey, {
+  apiVersion: '2025-06-30.basil'
+});
+
+export default defineEventHandler(async (event) => {
+  const sig = getHeader(event, 'stripe-signature');
+  const rawBody = await readRawBody(event, false);
+
+  if (!sig || !rawBody) {
+    throw createError({
+      statusCode: 400,
+      message: 'Missing signature or body'
+    });
+  }
+
+  let stripeEvent: Stripe.Event;
+
+  try {
+    stripeEvent = stripe.webhooks.constructEvent(
+      rawBody,
+      sig,
+      config.stripeWebhookSecret
+    );
+  } catch (err: any) {
+    console.error('Webhook signature verification failed:', err.message);
+    throw createError({
+      statusCode: 400,
+      message: 'Webhook signature verification failed'
+    });
+  }
+
+  console.log(`Received webhook event: ${stripeEvent.type}`);
+
+  switch (stripeEvent.type) {
+    case 'payment_intent.succeeded':
+      const paymentIntent = stripeEvent.data.object as Stripe.PaymentIntent;
+      await handlePaymentSuccess(paymentIntent);
+      break;
+
+    case 'payment_intent.payment_failed':
+      const failedIntent = stripeEvent.data.object as Stripe.PaymentIntent;
+      console.warn('❌ Payment failed', failedIntent.last_payment_error?.message);
+      break;
+
+    default:
+      console.log(`Unhandled event type: ${stripeEvent.type}`);
+  }
+
+  return { received: true };
+});
+
+async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
+  const db = useDB();
+  
+  try {
+    console.log('💰 PaymentIntent was successful!', paymentIntent.id);
+
+    // Parse cart items from metadata
+    const cartItemsJson = paymentIntent.metadata?.cartItems;
+    if (!cartItemsJson) {
+      throw new Error('No cart items found in payment intent metadata');
+    }
+
+    const cartItems = JSON.parse(cartItemsJson) as Array<{
+      productId: number;
+      price: number;
+      quantity: number;
+    }>;
+
+    if (!cartItems || cartItems.length === 0) {
+      throw new Error('Cart items are empty');
+    }
+
+    // Get customer information
+    let customerId: string | null = null;
+    if (typeof paymentIntent.customer === 'string') {
+      customerId = paymentIntent.customer;
+    }
+    let user = null
+    if (customerId) {
+      // Find user by Stripe customer ID
+       user = await db.query.users.findFirst({
+        where: eq(users.stripeCustomerId, customerId)
+      });
+
+      if (!user) {
+        console.log(`User not found for Stripe customer ID: ${customerId}`);
+      }
+    }
+
+    // Get currently active week
+    const activeWeek = await db.query.weeks.findFirst({
+      where: eq(weeks.status, 'active'),
+      orderBy: (weeks, { desc }) => [desc(weeks.endDate)]
+    });
+
+    if (!activeWeek) {
+      console.log('No active week found');
+    }
+
+    // Get billing details from payment method
+    let customerName = '';
+    let customerEmail = '';
+    let customerPhone = '';
+
+    if (paymentIntent.payment_method) {
+      let paymentMethod: Stripe.PaymentMethod;
+      
+      if (typeof paymentIntent.payment_method === 'string') {
+        paymentMethod = await stripe.paymentMethods.retrieve(paymentIntent.payment_method);
+      } else {
+        paymentMethod = paymentIntent.payment_method;
+      }
+
+      customerName = paymentMethod.billing_details?.name || user?.name || '';
+      customerEmail = paymentMethod.billing_details?.email || user?.email || '';
+      customerPhone = paymentMethod.billing_details?.phone || user?.phone || '';
+    }
+
+    const currentProducts = await db.select()
+      .from(products)
+      .where(and(
+        eq(products.available, true),
+        eq(products.hidden, false)
+      )).all();
+    const productMap = new Map(currentProducts.map(p => [p.id, p]));
+
+
+
+    // Calculate total amount (should match payment intent amount)
+    const calculatedTotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const paymentTotal = paymentIntent.amount / 100; // Convert from cents
+
+    if (Math.abs(calculatedTotal - paymentTotal) > 0.01) {
+      throw new Error(`Total amount mismatch. Calculated: ${calculatedTotal}, Payment: ${paymentTotal}`);
+    }
+
+    // Create order first
+    const [newOrder] = await db.insert(orders).values({
+      userId: user?.id,
+      weekId: activeWeek?.id,
+      status: 'pending',
+      orderTotal: paymentIntent.amount / 100,
+      orderType: 'online',
+      phoneNumber: customerPhone,
+      email: customerEmail,
+      name: customerName,
+      paymentIntentId: paymentIntent.id
+    }).returning();
+
+    // Prepare order items and product updates for batch execution
+    const orderItemsInserts: BatchItem<'sqlite'>[] = [];
+    const productUpdates: BatchItem<'sqlite'>[] = [];
+
+
+    for (const cartItem of cartItems) {
+      const product = productMap.get(cartItem.productId)!;
+
+      // Prepare order item insert
+      orderItemsInserts.push(
+        db.insert(orderItems).values({
+          orderId: newOrder.id,
+          productId: cartItem.productId,
+          image: product.image,
+          quantity: cartItem.quantity,
+          price: cartItem.price
+        }) as BatchItem<'sqlite'>
+      );
+
+      // Prepare product quantity update
+      productUpdates.push(
+        db.update(products)
+          .set({
+            available_quantity: product.available_quantity - cartItem.quantity,
+            updatedAt: new Date()
+          })
+          .where(eq(products.id, cartItem.productId)) as BatchItem<'sqlite'>
+      );
+    }
+
+    // Execute all order items and product updates in batch
+    await db.batch([orderItemsInserts[0],...orderItemsInserts.slice(1), ...productUpdates]);
+
+    // Update payment intent metadata with order ID
+    try {
+      await stripe.paymentIntents.update(paymentIntent.id, {
+        metadata: {
+          ...paymentIntent.metadata,
+          orderId: newOrder.id.toString()
+        }
+      });
+    } catch (stripeError) {
+      console.error('Failed to update payment intent metadata:', stripeError);
+      // Don't throw here as the order was successfully created
+    }
+
+    console.log(`✅ Order ${newOrder.id} created successfully for payment intent ${paymentIntent.id}`);
+    
+    return newOrder;
+
+  } catch (error: any) {
+    console.error('Error processing payment success:', error);
+    
+    // You might want to implement retry logic or dead letter queue here
+    // For now, we'll just log the error and continue
+    throw error;
+  }
+}
