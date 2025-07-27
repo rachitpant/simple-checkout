@@ -3,6 +3,7 @@ import { eq, and } from 'drizzle-orm';
 import { useDB } from '~~/server/database';
 import { orders, orderItems, products, users, weeks } from '~~/server/database/schema';
 import { BatchItem } from 'drizzle-orm/batch';
+import { sendOrderConfirmationEmail, prepareCartItems } from '~~/server/services/orderEmail';
 
 const config = useRuntimeConfig();
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -132,8 +133,6 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
       )).all();
     const productMap = new Map(currentProducts.map(p => [p.id, p]));
 
-
-
     // Calculate total amount (should match payment intent amount)
     const calculatedTotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
     const paymentTotal = paymentIntent.amount / 100; // Convert from cents
@@ -142,66 +141,115 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
       throw new Error(`Total amount mismatch. Calculated: ${calculatedTotal}, Payment: ${paymentTotal}`);
     }
 
-    // Create order first
-    const [newOrder] = await db.insert(orders).values({
-      userId: user?.id,
-      weekId: activeWeek?.id,
-      status: 'pending',
-      orderTotal: paymentIntent.amount / 100,
-      orderType: 'online',
-      phoneNumber: customerPhone,
-      email: customerEmail,
-      name: customerName,
-      paymentIntentId: paymentIntent.id
-    }).returning();
+    // Prepare email cart items with product details
+    const emailCartItems = cartItems.map(cartItem => {
+      const product = productMap.get(cartItem.productId);
+      return {
+        product: {
+          id: cartItem.productId,
+          name: product?.name || 'Unknown Product',
+          size: product?.size || '',
+          price: cartItem.price,
+          image: product?.image || ''
+        },
+        quantity: cartItem.quantity
+      };
+    });
 
-    // Prepare order items and product updates for batch execution
-    const orderItemsInserts: BatchItem<'sqlite'>[] = [];
-    const productUpdates: BatchItem<'sqlite'>[] = [];
+    let newOrder = null;
+    let orderCreationError = null;
 
-
-    for (const cartItem of cartItems) {
-      const product = productMap.get(cartItem.productId)!;
-
-      // Prepare order item insert
-      orderItemsInserts.push(
-        db.insert(orderItems).values({
-          orderId: newOrder.id,
-          productId: cartItem.productId,
-          image: product.image,
-          quantity: cartItem.quantity,
-          price: cartItem.price
-        }) as BatchItem<'sqlite'>
-      );
-
-      // Prepare product quantity update
-      productUpdates.push(
-        db.update(products)
-          .set({
-            available_quantity: product.available_quantity - cartItem.quantity,
-            updatedAt: new Date()
-          })
-          .where(eq(products.id, cartItem.productId)) as BatchItem<'sqlite'>
-      );
-    }
-
-    // Execute all order items and product updates in batch
-    await db.batch([orderItemsInserts[0],...orderItemsInserts.slice(1), ...productUpdates]);
-
-    // Update payment intent metadata with order ID
     try {
-      await stripe.paymentIntents.update(paymentIntent.id, {
-        metadata: {
-          ...paymentIntent.metadata,
-          orderId: newOrder.id.toString()
-        }
-      });
-    } catch (stripeError) {
-      console.error('Failed to update payment intent metadata:', stripeError);
-      // Don't throw here as the order was successfully created
+      // Create order first
+      [newOrder] = await db.insert(orders).values({
+        userId: user?.id,
+        weekId: activeWeek?.id,
+        status: 'pending',
+        orderTotal: paymentIntent.amount / 100,
+        orderType: 'online',
+        phoneNumber: customerPhone,
+        email: customerEmail,
+        name: customerName,
+        paymentIntentId: paymentIntent.id
+      }).returning();
+
+      // Prepare order items and product updates for batch execution
+      const orderItemsInserts: BatchItem<'sqlite'>[] = [];
+      const productUpdates: BatchItem<'sqlite'>[] = [];
+
+      for (const cartItem of cartItems) {
+        const product = productMap.get(cartItem.productId)!;
+
+        // Prepare order item insert
+        orderItemsInserts.push(
+          db.insert(orderItems).values({
+            orderId: newOrder.id,
+            productId: cartItem.productId,
+            image: product.image,
+            quantity: cartItem.quantity,
+            price: cartItem.price
+          }) as BatchItem<'sqlite'>
+        );
+
+        // Prepare product quantity update
+        productUpdates.push(
+          db.update(products)
+            .set({
+              available_quantity: product.available_quantity - cartItem.quantity,
+              updatedAt: new Date()
+            })
+            .where(eq(products.id, cartItem.productId)) as BatchItem<'sqlite'>
+        );
+      }
+
+      // Execute all order items and product updates in batch
+      await db.batch([orderItemsInserts[0],...orderItemsInserts.slice(1), ...productUpdates]);
+
+      // Update payment intent metadata with order ID
+      try {
+        await stripe.paymentIntents.update(paymentIntent.id, {
+          metadata: {
+            ...paymentIntent.metadata,
+            orderId: newOrder.id.toString()
+          }
+        });
+      } catch (stripeError) {
+        console.error('Failed to update payment intent metadata:', stripeError);
+        // Don't throw here as the order was successfully created
+      }
+
+      console.log(`✅ Order ${newOrder.id} created successfully for payment intent ${paymentIntent.id}`);
+    } catch (error) {
+      console.error('Error creating order:', error);
+      orderCreationError = error;
+      // Continue to send email even if order creation failed
     }
 
-    console.log(`✅ Order ${newOrder.id} created successfully for payment intent ${paymentIntent.id}`);
+    // Send order confirmation email
+    try {
+      if (customerEmail) {
+        const emailData = {
+          customerName: customerName || 'Valued Customer',
+          customerEmail: customerEmail,
+          orderId: newOrder?.id?.toString(),
+          cartItems: prepareCartItems(emailCartItems),
+          totalAmount: (paymentIntent.amount / 100).toFixed(2)
+        };
+
+        await sendOrderConfirmationEmail(emailData);
+        console.log(`📧 Order confirmation email sent to ${customerEmail}`);
+      } else {
+        console.warn('No customer email available for order confirmation');
+      }
+    } catch (emailError) {
+      console.error('Failed to send order confirmation email:', emailError);
+      // Don't throw here as the payment was successful
+    }
+
+    // If order creation failed, throw the error after attempting to send email
+    if (orderCreationError) {
+      throw orderCreationError;
+    }
     
     return newOrder;
 
