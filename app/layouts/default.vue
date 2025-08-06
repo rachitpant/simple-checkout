@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import {  ShoppingCart, X, Plus, Minus, Trash2, Mail , Lock , AlertCircle, ChevronDown, LogOut } from 'lucide-vue-next';
-import { ref, computed } from 'vue';
+import { ShoppingCart, X, Plus, Minus, Trash2, Mail, Lock, AlertCircle, ChevronDown, LogOut } from 'lucide-vue-next';
+import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { type CartItem, ProductUnavailableError } from '~~/types';
+import Toastify from 'toastify-js';
+import 'toastify-js/src/toastify.css';
 
 const route = useRoute();
 
@@ -13,6 +15,52 @@ const { loggedIn, user, clear, fetch: refreshSession } = useUserSession()
 const isUserMenuOpen = ref(false);
 const profileMenuRef = ref(null);
 
+// Handle verification status on mount
+onMounted(() => {
+  const verified = route.query.verified as string;
+
+  if (verified === 'success') {
+    Toastify({
+      text: "🎉 Email verified successfully! Welcome to Dandy Breeze!",
+      duration: 5000,
+      gravity: "top",
+      position: "right",
+      style: {
+        background: "linear-gradient(to right, #10B981, #059669)",
+        borderRadius: "8px",
+        fontSize: "16px",
+        fontWeight: "500"
+      },
+      onClick: function() {
+        // Close toast when clicked
+      }
+    }).showToast();
+
+    // Clean up URL by removing the query parameter
+    const newUrl = new URL(window.location.href);
+    newUrl.searchParams.delete('verified');
+    window.history.replaceState({}, '', newUrl.toString());
+  } else if (verified === 'already') {
+    Toastify({
+      text: "ℹ️ Your email is already verified!",
+      duration: 3000,
+      gravity: "top",
+      position: "right",
+      style: {
+        background: "linear-gradient(to right, #3B82F6, #2563EB)",
+        borderRadius: "8px",
+        fontSize: "16px",
+        fontWeight: "500"
+      }
+    }).showToast();
+
+    // Clean up URL
+    const newUrl = new URL(window.location.href);
+    newUrl.searchParams.delete('verified');
+    window.history.replaceState({}, '', newUrl.toString());
+  }
+});
+
 const toggleUserMenu = () => {
   isUserMenuOpen.value = !isUserMenuOpen.value;
 };
@@ -21,7 +69,7 @@ const handleLogout = async () => {
   await clear();
   isUserMenuOpen.value = false;
   await refreshSession();
-  // cancel the  payment intent if any to detach the user from the payment intent
+  // cancel the payment intent if any to detach the user from the payment intent
   await cartStore.cancelPaymentIntent()
   // You might want to redirect the user or perform other actions after logout
 };
@@ -32,7 +80,6 @@ onClickOutside(profileMenuRef, () => {
 });
 
 const router = useRouter();
-
 
 const showAuthModal = ref(false);
 const isSignUp = ref(false);
@@ -101,7 +148,6 @@ const reduceQuantity = async (cartItem: CartItem) => {
   }
 }
 
-
 const proceedToCheckout = () => {
   isCartOpen.value = false;
   router.push('/checkout');
@@ -157,6 +203,7 @@ const handleSubmit = async () => {
           email: authForm.value.email,
           password: authForm.value.password,
           name: authForm.value.name,
+          redirectUrl: window.location.toString(),
         },
       });
       // Show success message and switch to login
@@ -199,7 +246,6 @@ const handlePasswordReset = () => {
   // Implement password reset logic here
 };
 </script>
-
 
 <template>
   <div class="min-h-screen bg-white">
@@ -450,7 +496,6 @@ const handlePasswordReset = () => {
         >
           <X class="w-6 h-6" />
         </button>
-
 
         <!-- Forgot Password Form -->
         <div v-if="showForgotPassword">

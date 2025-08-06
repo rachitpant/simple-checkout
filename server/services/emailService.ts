@@ -32,15 +32,6 @@ class EmailService {
 
     this.fromEmail = config.fromEmail as string
     this.fromName = config.fromName as string
-
-    console.log('EmailService initialized')
-    console.log('Environment variables:', {
-      AWS_REGION: config.awsRegion,
-      AWS_ACCESS_KEY_ID: config.awsAccessKeyId,
-      AWS_SECRET_ACCESS_KEY: config.awsSecretAccessKey,
-      FROM_EMAIL: config.fromEmail,
-      FROM_NAME: config.fromName,
-    })
   }
 
   /**

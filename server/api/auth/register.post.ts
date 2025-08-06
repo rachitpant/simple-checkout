@@ -1,15 +1,17 @@
-
 import { useDB } from '~~/server/database';
 import { users } from '~~/server/database/schema';
+import { generateVerificationToken, generateVerificationUrl } from '~~/server/utils/emailVerification';
+import { sendVerifyUserEmail } from '~~/server/services/verifyUserEmail';
 
 const unableToRegisterError = createError({
   statusCode: 409,
   // This message is intentionally vague to prevent user enumeration attacks.
   message: 'Unable to register.',
-})
+});
+
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);
-  const { email, password, name } = body;
+  const { email, password, name, redirectUrl } = body;
   const lowercaseEmail = email.toLowerCase();
   const hashedPassword = await hashPassword(password);
   type NewUser = typeof users.$inferInsert;
@@ -23,13 +25,16 @@ export default defineEventHandler(async (event) => {
   if (existingUser) {
     throw unableToRegisterError;
   }
-  //  If no existing user with password , proceed with insert or update
+  // TODO , change the screen to have a change password flow
+  // change password flow , when user is logged in. Just ask for new password and confirm it -- work on after release.
+  // work on reset password flow before release , which will be a password reset link to the user's email.
+  // TODO Check the on update below , this is probably needed to set password field for an existing oauth user.
+  // If no existing user with password, proceed with insert or update
   let user = await useDB().insert(users)
     .values({
       email: lowercaseEmail,
       name,
       hashedPassword,
-      // If this is a new registration set localAccountEmailVerified to false as they'll need to verify
       localAccountEmailVerified: false,
     } as NewUser)
     .onConflictDoUpdate({
@@ -37,7 +42,6 @@ export default defineEventHandler(async (event) => {
       set: {
         hashedPassword,
         name,
-        // Keep other fields you want to update when adding a password to an OAuth account
         localAccountEmailVerified: false
       }
     });
@@ -45,6 +49,23 @@ export default defineEventHandler(async (event) => {
   if (user.meta.changes == 0) {
     throw unableToRegisterError;
   }
-  // TODO trigger email verification email
-  return setResponseStatus(event, 201)
+
+  // Generate verification token and send email
+  try {
+    const baseUrl = getHeader(event, 'origin') || process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    const verificationToken = await generateVerificationToken(lowercaseEmail, 'local', redirectUrl);
+    const verificationUrl = generateVerificationUrl(baseUrl, verificationToken);
+
+    await sendVerifyUserEmail({
+      customerName: name,
+      customerEmail: lowercaseEmail,
+      verificationUrl
+    });
+
+    console.log('Verification email sent for user:', lowercaseEmail);
+  } catch (error) {
+    console.error('Failed to send verification email:', error);
+  }
+
+  return setResponseStatus(event, 201);
 });
