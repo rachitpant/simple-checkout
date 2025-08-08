@@ -18,6 +18,8 @@ const profileMenuRef = ref(null);
 // Handle verification status on mount
 onMounted(() => {
   const verified = route.query.verified as string;
+  const resetError = route.query.resetError as string;
+  const action = route.query.action as string;
 
   if (verified === 'success') {
     Toastify({
@@ -59,6 +61,44 @@ onMounted(() => {
     newUrl.searchParams.delete('verified');
     window.history.replaceState({}, '', newUrl.toString());
   }
+
+  if (resetError === 'invalid') {
+    Toastify({
+      text: "���️ Password reset failed! Please try again.",
+      duration: 3000,
+      gravity: "top",
+      position: "right",
+      style: {
+        background: "linear-gradient(to right, #FF5B77, #FF3F5C)",
+        borderRadius: "8px",
+        fontSize: "16px",
+        fontWeight: "500"
+      }
+    }).showToast();
+  }
+
+  if (action === 'resetPassword') {
+    const email = route.query.email as string;
+    const token = route.query.token as string;
+
+    if (email && token) {
+      showResetPasswordModal.value = true;
+    } else {
+      // Invalid reset link
+      Toastify({
+        text: "❌ Invalid password reset link. Please request a new one.",
+        duration: 5000,
+        gravity: "top",
+        position: "right",
+        style: {
+          background: "linear-gradient(to right, #EF4444, #DC2626)",
+          borderRadius: "8px",
+          fontSize: "16px",
+          fontWeight: "500"
+        }
+      }).showToast();
+    }
+  }
 });
 
 const toggleUserMenu = () => {
@@ -85,6 +125,10 @@ const showAuthModal = ref(false);
 const isSignUp = ref(false);
 const rememberMe = ref(false);
 const showForgotPassword = ref(false);
+const showResetPasswordModal = ref(false);
+// This one is on the form to set new password.
+const resetPasswordError = ref('');
+const isResettingPassword = ref(false);
 
 const authForm = ref({
   email: '',
@@ -93,7 +137,14 @@ const authForm = ref({
   name: ''
 });
 
+const resetPasswordForm = ref({
+  password: '',
+  confirmPassword: ''
+});
+
 const authError = ref('');
+// This one is on the form to trigger password reset
+const passwordResetError = ref('');
 const unavailableError = ref('');
 const cartStore = useCartStore();
 
@@ -106,11 +157,90 @@ watch(loggedIn, async (newLoggedInValue) => {
 }, { immediate: false });
 
 const addMoreError = ref<{ [key: number]: string }>({});
-const removeError = ref<{ [key: number]: string }>({});
 const isCartOpen = ref(false);
 
 const toggleCart = () => {
   isCartOpen.value = !isCartOpen.value;
+};
+
+const closeResetPasswordModal = () => {
+  showResetPasswordModal.value = false;
+  resetPasswordForm.value = {
+    password: '',
+    confirmPassword: ''
+  };
+  resetPasswordError.value = '';
+
+  // Clean up URL parameters
+  const newUrl = new URL(window.location.href);
+  newUrl.searchParams.delete('action');
+  newUrl.searchParams.delete('email');
+  newUrl.searchParams.delete('token');
+  window.history.replaceState({}, '', newUrl.toString());
+};
+
+const handleNewPasswordSubmit = async () => {
+  // Validate passwords
+  if (!resetPasswordForm.value.password || !resetPasswordForm.value.confirmPassword) {
+    resetPasswordError.value = 'Please fill in all fields';
+    return;
+  }
+
+  if (resetPasswordForm.value.password !== resetPasswordForm.value.confirmPassword) {
+    resetPasswordError.value = 'Passwords do not match';
+    return;
+  }
+
+  if (resetPasswordForm.value.password.length < 6) {
+    resetPasswordError.value = 'Password must be at least 6 characters long';
+    return;
+  }
+
+  const email = route.query.email as string;
+  const token = route.query.token as string;
+
+  if (!email || !token) {
+    resetPasswordError.value = 'Invalid reset link. Please request a new password reset.';
+    return;
+  }
+
+  isResettingPassword.value = true;
+  resetPasswordError.value = '';
+
+  try {
+    await $fetch('/api/auth/set-new-password', {
+      method: 'POST',
+      body: {
+        email,
+        token,
+        password: resetPasswordForm.value.password
+      }
+    });
+
+    // Show success toast
+    Toastify({
+      text: "🎉 Password updated successfully and you are now logged in!",
+      duration: 5000,
+      gravity: "top",
+      position: "right",
+      style: {
+        background: "linear-gradient(to right, #10B981, #059669)",
+        borderRadius: "8px",
+        fontSize: "16px",
+        fontWeight: "500"
+      }
+    }).showToast();
+
+    // Close modal and open sign in
+    closeResetPasswordModal();
+    await refreshSession();
+
+  } catch (error: any) {
+    console.error('Password reset error:', error);
+    resetPasswordError.value = error.data?.message || error.message || 'Failed to update password. Please try again.';
+  } finally {
+    isResettingPassword.value = false;
+  }
 };
 
 const addMoreToCart = async (cartItem: CartItem) => {
@@ -164,6 +294,7 @@ const closeAuthModal = () => {
   showAuthModal.value = false;
   showForgotPassword.value = false;
   authError.value = '';
+  passwordResetError.value = '';
   resetAuthForm();
 };
 
@@ -182,6 +313,8 @@ const resetAuthForm = () => {
   };
 };
 
+
+
 const handleSubmit = async () => {
   // Validate form
   if (!authForm.value.email || !authForm.value.password) {
@@ -191,6 +324,11 @@ const handleSubmit = async () => {
 
   if (isSignUp.value && authForm.value.password !== authForm.value.confirmPassword) {
     authError.value = 'Passwords do not match';
+    return;
+  }
+
+  if (isSignUp.value && authForm.value.password.length < 6) {
+    authError.value = 'Password must be at least 6 characters long';
     return;
   }
 
@@ -237,13 +375,64 @@ const handleForgotPassword = () => {
   showForgotPassword.value = true;
 };
 
-const handlePasswordReset = () => {
+const handlePasswordReset = async () => {
   if (!authForm.value.email) {
-    authError.value = 'Please enter your email address';
+    passwordResetError.value = 'Please enter the email address associated with your account.';
     return;
   }
-  console.log('Password reset requested for:', authForm.value.email);
-  // Implement password reset logic here
+
+  try {
+    await $fetch('/api/auth/forgot-password', {
+      method: 'POST',
+      body: {
+        email: authForm.value.email,
+        redirectUrl: window.location.toString(),
+      },
+    });
+
+    // Show success toast
+    Toastify({
+      text: "📧 Password reset instructions sent! Check your email.",
+      duration: 5000,
+      gravity: "top",
+      position: "right",
+      style: {
+        background: "linear-gradient(to right, #10B981, #059669)",
+        borderRadius: "8px",
+        fontSize: "16px",
+        fontWeight: "500"
+      },
+      onClick: function() {
+        // Close toast when clicked
+      }
+    }).showToast();
+
+    // Close the forgot password form and go back to sign in
+    showForgotPassword.value = false;
+    passwordResetError.value = '';
+
+  } catch (error: any) {
+    console.error('Password reset error:', error);
+
+    // Show error toast
+    Toastify({
+      text: "❌ Failed to send reset email. Please try again.",
+      duration: 5000,
+      gravity: "top",
+      position: "right",
+      style: {
+        background: "linear-gradient(to right, #EF4444, #DC2626)",
+        borderRadius: "8px",
+        fontSize: "16px",
+        fontWeight: "500"
+      },
+      onClick: function() {
+        // Close toast when clicked
+      }
+    }).showToast();
+
+    passwordResetError.value = error.data?.message || error.message || 'Failed to send password reset email';
+  }
 };
 </script>
 
@@ -500,6 +689,10 @@ const handlePasswordReset = () => {
         <!-- Forgot Password Form -->
         <div v-if="showForgotPassword">
           <h2 class="text-2xl font-bold mb-6">Reset Password</h2>
+          <div v-if="passwordResetError" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start">
+            <AlertCircle class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
+            <p>{{ passwordResetError }}</p>
+          </div>
           <p class="text-gray-600 mb-6">Enter your email address and we'll send you instructions to reset your password.</p>
 
           <div class="space-y-4">
@@ -661,6 +854,68 @@ const handlePasswordReset = () => {
             </button>
           </p>
         </div>
+      </div>
+    </div>
+    <!-- Reset Password Modal -->
+    <div v-if="showResetPasswordModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+      <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 relative">
+        <button
+          @click="closeResetPasswordModal"
+          class="absolute top-4 right-4 text-gray-500 hover:text-gray-700"
+        >
+          <X class="w-6 h-6" />
+        </button>
+
+        <h2 class="text-2xl font-bold mb-6">Set New Password</h2>
+
+        <div v-if="resetPasswordError" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start">
+          <AlertCircle class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
+          <p>{{ resetPasswordError }}</p>
+        </div>
+
+        <p class="text-gray-600 mb-6">Enter your new password below.</p>
+
+        <form @submit.prevent="handleNewPasswordSubmit" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              New Password
+            </label>
+            <div class="relative">
+              <Lock class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="password"
+                v-model="resetPasswordForm.password"
+                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Enter new password"
+                required
+              >
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              Confirm New Password
+            </label>
+            <div class="relative">
+              <Lock class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="password"
+                v-model="resetPasswordForm.confirmPassword"
+                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Confirm new password"
+                required
+              >
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            :disabled="isResettingPassword"
+            class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+          >
+            {{ isResettingPassword ? 'Updating Password...' : 'Update Password' }}
+          </button>
+        </form>
       </div>
     </div>
   </div>

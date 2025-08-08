@@ -2,11 +2,12 @@ import jwt from '@tsndr/cloudflare-worker-jwt'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key'
 const VERIFICATION_TOKEN_EXPIRY = 24 * 60 * 60 // 24 hours in seconds
+const PASSWORD_RESET_TOKEN_EXPIRY = 15 * 60 // 15 minutes
 
 interface VerificationTokenPayload {
   email: string
-  type: 'email_verification'
-  verificationType: 'local' | 'oauth'
+  type: 'email_verification' | 'forgot_password'
+  verificationType?: 'local' | 'oauth'
   redirectUrl?: string
   exp: number
   iat: number
@@ -37,6 +38,19 @@ export const generateVerificationToken = async (email: string, verificationType:
   return await jwt.sign(payload, JWT_SECRET)
 }
 
+export const generatePasswordResetToken = async (email: string, redirectUrl?: string): Promise<string> => {
+  const now = Math.floor(Date.now() / 1000)
+  const payload: VerificationTokenPayload = {
+    email: email.toLowerCase(),
+    type: 'forgot_password',
+    redirectUrl,
+    iat: now,
+    exp: now + PASSWORD_RESET_TOKEN_EXPIRY
+  }
+  
+  return await jwt.sign(payload, JWT_SECRET)
+}
+
 export const verifyEmailToken = async (token: string): Promise<VerificationTokenPayload | null> => {
   try {
     const isValid = await jwt.verify(token, JWT_SECRET)
@@ -47,7 +61,7 @@ export const verifyEmailToken = async (token: string): Promise<VerificationToken
     
     const decoded = jwt.decode(token) as DecodedJWT
     
-    if (!decoded.payload || decoded.payload.type !== 'email_verification') {
+    if (!decoded.payload || !['email_verification', 'forgot_password'].includes(decoded.payload.type)) {
       return null
     }
     
@@ -60,4 +74,8 @@ export const verifyEmailToken = async (token: string): Promise<VerificationToken
 
 export const generateVerificationUrl = (baseUrl: string, token: string): string => {
   return `${baseUrl}/api/auth/verify-email?token=${encodeURIComponent(token)}`
+}
+
+export const generatePasswordResetUrl = (baseUrl: string, token: string): string => {
+  return `${baseUrl}/api/auth/reset-password?token=${encodeURIComponent(token)}`
 }
