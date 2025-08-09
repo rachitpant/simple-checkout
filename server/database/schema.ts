@@ -220,3 +220,53 @@ export const refunds = sqliteTable('refunds', {
     ${table.amount} > 0
   `)
 }));
+
+
+
+// coupon table. One Coupons can be applied to each order.
+export const coupons = sqliteTable('coupons', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  code: text('code').notNull().unique(),
+  discountType: text('discount_type').notNull().default('percentage'), // 'percentage', 'flat'
+  percentageDiscount: real('percentage_discount'), // Used when discount_type is 'percentage'
+  maxDiscountAmount: real('max_discount_amount'), // Optional: Used when discount_type is 'percentage'
+  flatDiscountAmount: real('flat_discount_amount'), // Used when discount_type is 'flat'
+  minimumAmount: real('minimum_amount'), // Optional minimum cart amount
+  validUntil: integer('valid_until', { mode: 'timestamp' }), // Optional expiration date
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+  usageLimit: integer('usage_limit'), // Optional: max number of times coupon can be used
+  usageCount: integer('usage_count').notNull().default(0), // Track how many times it's been used
+  aggregatedDiscountTracker: real('aggregated_discount_tracker').default(0), // Track total usage across all orders
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, (table) => [
+  check('valid_coupon_fields', sql`
+    ${table.code} != '' AND
+    ${table.discountType} IN ('percentage', 'flat') AND
+    (
+      (${table.discountType} = 'percentage' AND 
+       ${table.percentageDiscount} IS NOT NULL AND 
+       ${table.percentageDiscount} > 0 AND 
+       ${table.percentageDiscount} <= 100 AND
+       (${table.maxDiscountAmount} IS NULL OR ${table.maxDiscountAmount} > 0) AND
+       ${table.flatDiscountAmount} IS NULL
+      ) OR
+      (${table.discountType} = 'flat' AND 
+       ${table.flatDiscountAmount} IS NOT NULL AND 
+       ${table.flatDiscountAmount} > 0 AND
+       ${table.percentageDiscount} IS NULL AND
+       ${table.maxDiscountAmount} IS NULL
+      )
+    ) AND
+    (${table.minimumAmount} IS NULL OR ${table.minimumAmount} > 0) AND
+    (${table.validUntil} IS NULL OR ${table.validUntil} > ${table.createdAt}) AND
+    (${table.usageLimit} IS NULL OR ${table.usageLimit} > 0) AND
+    ${table.aggregatedDiscountTracker} >=0 AND
+    ${table.usageCount} >= 0 AND
+    (${table.isActive} IN (0, 1))
+  `)
+]);
