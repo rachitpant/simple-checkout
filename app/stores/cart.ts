@@ -49,6 +49,9 @@ export const useCartStore = defineStore('cart', () => {
     cartCookie.value = newCart;
     refreshCookie(CART_COOKIE_NAME);
     await nextTick();
+    if(paymentIntent && paymentIntent.value?.status == 'succeeded') {
+      return;
+    }
     if(newCart?.length > 0) {
       await updatePaymentIntent();
     } else {

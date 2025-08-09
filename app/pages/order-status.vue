@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useCartStore } from '~/stores/cart';
 import { useInventoryStore } from '~/stores/inventoryStore';
 import { Loader, CheckCircle, AlertTriangle, MapPin, Clock, NotebookPen } from 'lucide-vue-next';
+import type { PaymentIntent } from '@stripe/stripe-js';
 
 const route = useRoute();
 const cartStore = useCartStore();
@@ -83,7 +84,9 @@ onMounted(async () => {
     }
 
     // Fetch payment intent from server API
-    const data = await $fetch(`/api/stripe/payment-intent/${paymentIntentId.value}`);
+    const data: PaymentIntent  & {
+      metadata?: { [key: string]: string }
+    } = await $fetch<PaymentIntent>(`/api/stripe/payment-intent/${paymentIntentId.value}`);
 
     if (!data) {
       throw new Error('Payment intent not found');

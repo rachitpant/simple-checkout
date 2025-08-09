@@ -30,6 +30,13 @@ export default defineEventHandler(async (event) => {
         message: 'No payment intent ID found in request body or cookie',
       });
     }
+    if(getHeader(event, 'referer')?.includes('order-status')){
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'INVALID_STATE',
+        message: 'Payment intent cannot be cancelled from the order status page',
+      });
+    }
 
     // Cancel the payment intent
     const canceledPaymentIntent = await stripe.paymentIntents.cancel(paymentIntentId);

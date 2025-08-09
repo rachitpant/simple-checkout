@@ -12,7 +12,14 @@ const CART_COOKIE_NAME = 'dandy_breeze_shopping_cart';
 export default defineEventHandler(async (event) => {
     const cartCookie = getCookie(event, CART_COOKIE_NAME);
     const cartItems = cartCookie ? (JSON.parse(cartCookie) || []) as CartItem[] : [];
-
+    if(getHeader(event, 'referer')?.includes('order-status')){
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'INVALID_STATE',
+        message: 'Payment intent cannot be updated from the order status page',
+      });
+    }
+    // Ensure cart is not empty
     if (cartItems.length === 0) {
       throw createError({
         statusCode: 400,
