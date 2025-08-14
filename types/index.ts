@@ -1,4 +1,4 @@
-import { products, users } from '~~/server/database/schema';
+import { coupons, products, users } from '~~/server/database/schema';
 
 export interface Image {
   url: string;
@@ -11,6 +11,28 @@ export type CartItem = {
   quantity: number
 }
 export type UserRow = typeof users.$inferSelect;
+
+export type Coupon = typeof coupons.$inferSelect;
+
+
+export type DiscountType = 'percentage' | 'flat';
+
+export interface CreateCouponData {
+  code: string
+  discountType: DiscountType
+  percentageDiscount?: number
+  maxDiscountAmount?: number
+  flatDiscountAmount?: number
+  minimumAmount?: number
+  usageLimit?: number
+  validUntil?: string
+  isActive: boolean
+}
+
+export interface UpdateCouponData {
+  validUntil?: string
+  isActive: boolean
+}
 
 
 /*Errors*/
