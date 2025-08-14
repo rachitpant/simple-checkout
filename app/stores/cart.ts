@@ -7,6 +7,7 @@ import { type Stripe, type PaymentIntent } from '@stripe/stripe-js';
 import type { User } from '#auth-utils'
 
 const CART_COOKIE_NAME = 'dandy_breeze_shopping_cart'
+const CART_COUPON_CODE_COOKIE_NAME = 'dandy_breeze_cart_coupon_code'
 const CART_PAYMENT_INTENT_COOKIE_NAME = 'dandy_breeze_payment_intent'
 const COOKIE_EXPIRES_HOURS = 2
 
@@ -17,6 +18,12 @@ export const useCartStore = defineStore('cart', () => {
 
   const cartCookie = useCookie<CartItem[]>(CART_COOKIE_NAME, {
     default: () => [],
+    maxAge: COOKIE_EXPIRES_HOURS * 60 * 60, // seconds
+    sameSite: 'lax',
+  })
+
+  const cartCouponCode = useCookie<string>(CART_COUPON_CODE_COOKIE_NAME, {
+    default: () => '',
     maxAge: COOKIE_EXPIRES_HOURS * 60 * 60, // seconds
     sameSite: 'lax',
   })
@@ -32,7 +39,10 @@ export const useCartStore = defineStore('cart', () => {
   const cart = ref<CartItem[]>(cartCookie.value)
   
   // Add payment intent state
-  const paymentIntent = ref<PaymentIntent | null>(null);
+  const paymentIntent = ref<(PaymentIntent & {
+      metadata?: { [key: string]: string },
+      customer?: string | null
+  }) | null>(null);
 
   async function init() {
     if (paymentIntentId.value) {
@@ -60,6 +70,7 @@ export const useCartStore = defineStore('cart', () => {
 
   }, { deep: true })
 
+
   // If cart cookie has changed , because user updated the cart in a different tab - resulting in cart cookie update , update the cart also.
   watch(cartCookie, async (newCartCookie) => {
     // Only update cart if the cookie value is actually different from current cart , to avoid circular updates
@@ -81,6 +92,28 @@ export const useCartStore = defineStore('cart', () => {
   watch(paymentIntent, (newPaymentIntent) => {
     paymentIntentId.value = newPaymentIntent ? newPaymentIntent.id: null;
   })
+
+
+  async function applyCoupon() {
+    try {
+      const couponCode = cartCouponCode.value;
+      if (!couponCode || couponCode == '') return;
+      paymentIntent.value = await $fetch<PaymentIntent>('/api/stripe/apply-coupon', {
+        method: 'POST',
+        body: { couponCode }
+      });
+
+    } catch (error) {
+      cartCouponCode.value = '';
+      throw error;
+    }
+  }
+
+  async function removeCoupon() {
+    cartCouponCode.value = '';
+    await refreshSession();
+    await updatePaymentIntent();
+  }
 
   // Actions
   async function addItem(product: CartItem['product'], quantity = 1) {
@@ -216,6 +249,7 @@ export const useCartStore = defineStore('cart', () => {
         // Clear local state after successful cancellation
         paymentIntent.value = null;
         paymentIntentId.value = null;
+        cartCouponCode.value = '';
         if(autoRecreate) {
           await createPaymentIntent();
         }
@@ -241,6 +275,9 @@ export const useCartStore = defineStore('cart', () => {
   return {
     cart,
     cartCookie,
+    cartCouponCode,
+    applyCoupon,
+    removeCoupon,
     addItem,
     removeItem,
     incrementQuantity,

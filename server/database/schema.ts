@@ -131,6 +131,9 @@ export const orders = sqliteTable('orders', {
   weekId: integer('week_id').references(() => weeks.id),
   status: text('status').notNull(), // 'pending', 'completed', 'cancelled'
   orderTotal: real('order_total').notNull(),
+  originalAmount: real('original_amount'), // Amount before coupon discount
+  couponCode: text('coupon_code'), // Applied coupon code
+  couponDiscountAmount: real('coupon_discount_amount').default(0), // Discount amount applied
   orderType: text('order_type').notNull(), // 'subscription', 'online', onsite
   phoneNumber: text('phone_number'),
   email: text('email').notNull(),
@@ -147,6 +150,9 @@ export const orders = sqliteTable('orders', {
     ${table.status} IN ('pending', 'completed', 'cancelled') AND
     ${table.orderType} IN ('subscription', 'online', 'onsite') AND
     ${table.orderTotal} >= 0 AND
+    (${table.originalAmount} IS NULL OR ${table.originalAmount} >= 0) AND
+    (${table.couponDiscountAmount} IS NULL OR ${table.couponDiscountAmount} >= 0) AND
+    (${table.originalAmount} IS NULL OR ${table.couponDiscountAmount} IS NULL OR ${table.originalAmount} >= ${table.couponDiscountAmount}) AND
     ${table.email} != '' AND
     ${table.name} != '' AND
     ${table.phoneNumber}!= ''

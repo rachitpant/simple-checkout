@@ -33,6 +33,9 @@ const email = ref('');
 const phone = ref('');
 const showCardPayment = ref(false);
 const contactFormSubmitted = ref(false);
+const couponErrorMessage = ref('');
+const applyingCoupon = ref(false);
+const haveCoupons = ref(false);
 
 // Use user session to prefill email if logged in
 const { loggedIn, user } = useUserSession();
@@ -95,6 +98,40 @@ const totalAmount = computed(() => {
   }
   return '0.00';
 });
+
+const originalAmount = computed(() => {
+  return cartStore.paymentIntent?.metadata?.originalAmount;
+});
+
+const discountAmount = computed(() => {
+  return cartStore.paymentIntent?.metadata?.couponDiscountAmount;
+})
+
+
+const hasDiscount = computed(() => {
+  if(cartStore.paymentIntent?.metadata?.couponDiscountAmount)
+  return parseFloat(cartStore.paymentIntent?.metadata?.couponDiscountAmount) > 0;
+});
+
+const handleApplyCoupon = async () => {
+  if (!cartStore.cartCouponCode || applyingCoupon.value) return;
+
+  applyingCoupon.value = true;
+  couponErrorMessage.value = '';
+
+  try {
+    await cartStore.applyCoupon();
+  } catch (error: any) {
+    couponErrorMessage.value = error.data?.message || error.message || 'Invalid coupon code';
+  } finally {
+    applyingCoupon.value = false;
+  }
+};
+
+const handleRemoveCoupon = async () => {
+  couponErrorMessage.value = '';
+  await cartStore.removeCoupon();
+};
 
 // Add a ref to track if email input is focused
 const emailInputFocused = ref(false)
@@ -220,12 +257,14 @@ onMounted(async () => {
     }
 
     // If there is an existing payment intent, update payment intent if:
-    // 1. Payment intent amount does not match cart total
-    // 2. User is logged in but customer in payment intent is null
+    // 1. Payment intent original amount does not match cart total
+    // 2. Coupon code in payment intent does not match cart coupon code
+    // 3. User is logged in but customer in payment intent is null
     // All these conditions should be met before updating the payment intent
     if( cartStore.paymentIntentId && (
-      cartStore.paymentIntent?.amount !== cartStore.getTotalStripePrice() ||
-      loggedIn.value && !cartStore.paymentIntent?.customer
+      cartStore.paymentIntent?.metadata?.originalAmount !== cartStore.getTotalPrice() ||
+      (cartStore.paymentIntent?.metadata?.couponCode || '') !== cartStore.cartCouponCode ||
+      (loggedIn.value && !cartStore.paymentIntent?.customer)
     )) {
       // This is to trigger the watcher for cart , so that the payment intent is updated
       cartStore.cartCookie = cartStore.cart;
@@ -362,6 +401,7 @@ async function handleSubmit(event: any) {
       <div class="bg-gray-50 rounded-2xl p-6 mb-8">
         <div class="flex justify-between items-center mb-4">
           <h2 class="text-2xl font-bold">Order Summary</h2>
+          <p class="font-medium text-gray-500 hover:underline cursor-pointer" @click="haveCoupons=true;">Have Coupons? </p>
         </div>
 
         <!-- Cart Items -->
@@ -379,11 +419,63 @@ async function handleSubmit(event: any) {
           </div>
         </div>
 
+        <!-- Coupon Code -->
+        <div class="border-t pt-6 mt-3" v-if="haveCoupons || hasDiscount">
+          <h3 class="text-lg font-medium mb-3">Coupon Code</h3>
+
+          <!-- Show applied coupon if exists -->
+          <div v-if="cartStore.cartCouponCode && hasDiscount" class="mb-3 p-3 bg-green-50 border border-green-200 rounded-lg flex justify-between items-center">
+            <div>
+              <span class="text-green-800 font-medium">{{ cartStore.cartCouponCode }}</span>
+              <span class="text-green-600 text-sm ml-2">Applied successfully!</span>
+            </div>
+            <button
+              @click="handleRemoveCoupon"
+              class="text-red-600 hover:text-red-800 text-sm font-medium"
+            >
+              Remove
+            </button>
+          </div>
+
+          <!-- Coupon input form -->
+          <div v-else class="flex gap-2">
+            <input
+              v-model="cartStore.cartCouponCode"
+              type="text"
+              placeholder="Enter coupon code"
+              class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              @keyup.enter="handleApplyCoupon"
+            >
+            <button
+              @click="handleApplyCoupon"
+              :disabled="!cartStore.cartCouponCode || applyingCoupon"
+              class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {{ applyingCoupon ? 'Applying...' : 'Apply' }}
+            </button>
+          </div>
+
+          <!-- Error message -->
+          <div v-if="couponErrorMessage" class="mt-2 text-red-600 text-sm">
+            {{ couponErrorMessage }}
+          </div>
+        </div>
+
         <!-- Total -->
-        <div class="mt-6 pt-6 border-t border-gray-200">
-          <div class="flex justify-between items-center">
-            <span class="text-lg font-medium">Total</span>
-            <span class="text-2xl font-bold">${{ totalAmount }}</span>
+        <div class="border-t pt-6 mt-3">
+          <div v-if="hasDiscount" class="space-y-2 mb-2">
+            <div class="flex justify-between text-gray-600">
+              <span>Subtotal:</span>
+              <span>${{ originalAmount }}</span>
+            </div>
+            <div class="flex justify-between text-green-600">
+              <span>Discount:</span>
+              <span>-${{ discountAmount }}</span>
+            </div>
+          </div>
+          <div class="flex justify-between items-center text-xl font-bold">
+            <span>Total:</span>
+            <span>${{ totalAmount }}</span>
           </div>
         </div>
       </div>

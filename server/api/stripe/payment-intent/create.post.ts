@@ -7,9 +7,15 @@ const stripe = new Stripe(config.stripeSecretKey, {
 });
 
 const CART_COOKIE_NAME = 'dandy_breeze_shopping_cart';
-
+const CART_COUPON_CODE_COOKIE_NAME = 'dandy_breeze_cart_coupon_code';
 export default defineEventHandler(async (event) => {
     const stripeCustomerId = await getUserSession(event).then(session => session.user?.stripeCustomerId) || undefined;
+    // make sure coupon is removed.
+    // Remove coupon code from cookies if its invalid.
+    setCookie(event, CART_COUPON_CODE_COOKIE_NAME, '', {
+      maxAge: 0,
+      path: '/',
+    });
     const cartCookie = getCookie(event, CART_COOKIE_NAME);
     if (cartCookie) {
       const cartItems = (JSON.parse(cartCookie) || []) as CartItem[];
@@ -52,6 +58,9 @@ export default defineEventHandler(async (event) => {
         payment_method_types: ['card'],
         metadata: {
           cartItems: JSON.stringify(simplifiedCartItems),
+          couponCode: '',
+          couponDiscountAmount: "0.00",
+          originalAmount: amount.toFixed(2),
         },
       });
     } else {

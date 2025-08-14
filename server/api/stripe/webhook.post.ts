@@ -4,6 +4,7 @@ import { useDB } from '~~/server/database';
 import { orders, orderItems, products, users, weeks } from '~~/server/database/schema';
 import { BatchItem } from 'drizzle-orm/batch';
 import { sendOrderConfirmationEmail, prepareCartItems } from '~~/server/services/orderEmail';
+import { incrementCouponUsage } from '~~/server/utils/couponUtils';
 
 const config = useRuntimeConfig();
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -79,6 +80,11 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
       throw new Error('Cart items are empty');
     }
 
+    const originalAmountStr = paymentIntent.metadata?.originalAmount;
+    const couponCode = paymentIntent.metadata?.couponCode || '';
+    const couponDiscountAmountStr = paymentIntent.metadata?.couponDiscountAmount || '0.00';
+
+
     // Get customer information
     let customerId: string | null = null;
     if (typeof paymentIntent.customer === 'string') {
@@ -134,11 +140,29 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
     const productMap = new Map(currentProducts.map(p => [p.id, p]));
 
     // Calculate total amount (should match payment intent amount)
-    const calculatedTotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    const paymentTotal = paymentIntent.amount / 100; // Convert from cents
+    const calculatedOriginalTotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const metadataOriginalAmount = parseFloat(originalAmountStr);
+    if (Math.abs(calculatedOriginalTotal - metadataOriginalAmount) > 0.01) {
+      throw new Error(
+        `Original amount mismatch. Calculated: $${calculatedOriginalTotal}, ` +
+        `Metadata: $${metadataOriginalAmount}`
+      );
+    }
 
-    if (Math.abs(calculatedTotal - paymentTotal) > 0.01) {
-      throw new Error(`Total amount mismatch. Calculated: ${calculatedTotal}, Payment: ${paymentTotal}`);
+    let discountAmount = 0;
+    if (couponCode && couponDiscountAmountStr) {
+      discountAmount = parseFloat(couponDiscountAmountStr);
+
+    }
+    const expectedFinalAmount = Math.max(0, calculatedOriginalTotal - discountAmount);
+    const actualPaymentAmount = paymentIntent.amount / 100; // Convert from cents
+
+    if (Math.abs(expectedFinalAmount - actualPaymentAmount) > 0.60) {
+      throw new Error(
+        `Payment amount mismatch. Expected: $${expectedFinalAmount}, ` +
+        `Actual: $${actualPaymentAmount}, Original: $${calculatedOriginalTotal}, ` +
+        `Discount: $${discountAmount}`
+      );
     }
 
     // Prepare email cart items with product details
@@ -158,7 +182,7 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
 
     let newOrder = null;
     let orderCreationError = null;
-
+// TODO test this.
     try {
       // Create order first
       [newOrder] = await db.insert(orders).values({
@@ -166,12 +190,19 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
         weekId: activeWeek?.id,
         status: 'pending',
         orderTotal: paymentIntent.amount / 100,
+        originalAmount: metadataOriginalAmount,
+        couponCode: couponCode || null,
+        couponDiscountAmount: discountAmount,
         orderType: 'online',
         phoneNumber: customerPhone,
         email: customerEmail,
         name: customerName,
         paymentIntentId: paymentIntent.id
       }).returning();
+
+      if (couponCode && couponCode.length > 0 && discountAmount > 0) {
+        await incrementCouponUsage(couponCode, discountAmount);
+      }
 
       // Prepare order items and product updates for batch execution
       const orderItemsInserts: BatchItem<'sqlite'>[] = [];

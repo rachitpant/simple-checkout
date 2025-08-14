@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 import { CartItem, Product } from '~~/types';
+import { calculateCouponDiscount } from '~~/server/utils/couponUtils';
 
 const config = useRuntimeConfig();
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -8,10 +9,13 @@ const stripe = new Stripe(config.stripeSecretKey, {
 
 const CART_PAYMENT_INTENT_COOKIE_NAME = 'dandy_breeze_payment_intent';
 const CART_COOKIE_NAME = 'dandy_breeze_shopping_cart';
+const CART_COUPON_CODE_COOKIE_NAME = 'dandy_breeze_cart_coupon_code';
 
 export default defineEventHandler(async (event) => {
     const cartCookie = getCookie(event, CART_COOKIE_NAME);
     const cartItems = cartCookie ? (JSON.parse(cartCookie) || []) as CartItem[] : [];
+    const couponCode = getCookie(event, CART_COUPON_CODE_COOKIE_NAME);
+
     if(getHeader(event, 'referer')?.includes('order-status')){
       throw createError({
         statusCode: 400,
@@ -61,13 +65,32 @@ export default defineEventHandler(async (event) => {
       });
     }
 
-    amount = Math.round(amount * 100); // Convert to cents
+    let amountInCents = Math.round(amount * 100); // Convert to cents
+    let couponResult: CouponCalculationResult= {} as CouponCalculationResult;
+    if( couponCode && couponCode.length > 0){
+      couponResult = await calculateCouponDiscount(couponCode, amount);
+      if (couponResult.isValid){
+        const finalAmount = Math.max(0, amount - couponResult.discountAmount);
+        amountInCents = Math.round(finalAmount * 100);
+      } else {
+        // Remove coupon code from cookies if its invalid.
+        setCookie(event, CART_COUPON_CODE_COOKIE_NAME, '', {
+          maxAge: 0,
+          path: '/',
+        });
+      }
 
-  return await stripe.paymentIntents.update(paymentIntentId, {
-      amount,
+    }
+
+
+    return await stripe.paymentIntents.update(paymentIntentId, {
+      amount: amountInCents,
       customer: stripeCustomerId,
       metadata: {
         cartItems: JSON.stringify(simplifiedCartItems),
+        couponCode: couponCode || '',
+        couponDiscountAmount:  couponResult?.discountAmount?.toFixed(2) || "0.00",
+        originalAmount: amount.toFixed(2),
       },
     });
 });
