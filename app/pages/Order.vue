@@ -8,6 +8,7 @@ const inventoryStore = useInventoryStore();
 const cart = useCartStore();
 // Fetch inventory data
 await useAsyncData('inventory', () => inventoryStore.fetchInventory());
+await cart.updateCartFromInventory();
 
 // Get visible items (assuming you have this getter in your store)
 const products = computed(() => inventoryStore.getVisibleItems);

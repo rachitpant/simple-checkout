@@ -37,6 +37,7 @@ export const useCartStore = defineStore('cart', () => {
 
 
   const cart = ref<CartItem[]>(cartCookie.value)
+  const cartUpdated = ref(false)
   
   // Add payment intent state
   const paymentIntent = ref<(PaymentIntent & {
@@ -113,6 +114,28 @@ export const useCartStore = defineStore('cart', () => {
     cartCouponCode.value = '';
     await refreshSession();
     await updatePaymentIntent();
+  }
+
+  async function updateCartFromInventory() {
+    const updatedCartItems: CartItem[] = [];
+    for (const cartItem of cart.value) {
+      // Find the current product in inventory
+      const currentProduct = inventoryStore.getVisibleAndAvailableItems.find(p => p.id === cartItem.product.id);
+
+      if (currentProduct && currentProduct.available_quantity > 0) {
+        // Product is no longer available, remove from cart
+        const newQuantity = Math.min(cartItem.quantity, currentProduct.available_quantity);
+        updatedCartItems.push({
+          product: currentProduct,
+          quantity: newQuantity
+        });
+      }
+    }
+    if (JSON.stringify(updatedCartItems) !== JSON.stringify(cart.value)) {
+      cart.value = updatedCartItems;
+      cartUpdated.value = true;
+    }
+    return;
   }
 
   // Actions
@@ -291,6 +314,8 @@ export const useCartStore = defineStore('cart', () => {
     createPaymentIntent,
     updatePaymentIntent,
     cancelPaymentIntent,
+    updateCartFromInventory,
+    cartUpdated,
     init
   }
 })

@@ -60,7 +60,7 @@ export default defineEventHandler(async (event) => {
           cartItems: JSON.stringify(simplifiedCartItems),
           couponCode: '',
           couponDiscountAmount: "0.00",
-          originalAmount: amount.toFixed(2),
+          originalAmount: (amount/100).toFixed(2),
         },
       });
     } else {

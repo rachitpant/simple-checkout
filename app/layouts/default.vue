@@ -147,6 +147,7 @@ const authError = ref('');
 const passwordResetError = ref('');
 const unavailableError = ref('');
 const cartStore = useCartStore();
+const inventoryStore = useInventoryStore();
 
 // Watch for changes in loggedIn status
 watch(loggedIn, async (newLoggedInValue) => {
@@ -160,6 +161,10 @@ const addMoreError = ref<{ [key: number]: string }>({});
 const isCartOpen = ref(false);
 
 const toggleCart = () => {
+  // Everytime we open the side panel, we should update inventory and cart
+  if (!isCartOpen.value) {
+    inventoryStore.fetchInventory().then(() => {cartStore.updateCartFromInventory();});
+  }
   isCartOpen.value = !isCartOpen.value;
 };
 
@@ -591,6 +596,18 @@ const handlePasswordReset = async () => {
 
         <!-- Cart Items -->
         <div class="flex-1 overflow-y-auto p-6">
+
+          <div v-if="cartStore.cartUpdated" class="mt-2 text-red-600 flex bg-orange-200 p-4 rounded-xl mb-2">
+
+            <AlertCircle/> &nbsp;
+            Your cart has been updated to reflect the latest available stock.
+            <button
+              @click="cartStore.cartUpdated = false"
+              class="text-gray-500 hover:text-gray-700 transition-colors"
+            >
+              <X class="w-4 h-4" />
+            </button>
+          </div>
           <div v-if="cartStore.cart.length === 0" class="text-center text-gray-500 mt-8">
             Your cart is empty
           </div>

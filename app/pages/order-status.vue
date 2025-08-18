@@ -111,6 +111,7 @@ onMounted(async () => {
     loading.value = false;
 
     // Clear cart and payment intent from store regardless of result
+    cartStore.paymentIntentId = null;
     cartStore.paymentIntent = null;
     cartStore.cart = [];
   }

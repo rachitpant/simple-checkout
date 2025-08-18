@@ -13,9 +13,12 @@ import {
 } from '@stripe/stripe-js';
 import { useCartStore } from '~/stores/cart';
 import { PencilIcon } from '@heroicons/vue/24/outline';
+import { AlertCircle, X } from 'lucide-vue-next';
+import Toastify from 'toastify-js';
 
 const config = useRuntimeConfig();
 const cartStore = useCartStore();
+const inventoryStore = useInventoryStore();
 
 // Stripe state
 const stripe = ref<Stripe | null >(null);
@@ -205,6 +208,31 @@ const initializeStripeElements = async () => {
 
 
     expressCheckoutElement.value.on('confirm', (event: any) => handleSubmit(event));
+    expressCheckoutElement.value.on('cancel', () => {
+      if (cartStore.cartUpdated){
+        // if cart has been updated , show the message to the user.
+        // the payment intent should be automatically updated with the new cart total , but still do not process and wait for user to confirm.
+        if(cartStore.getQuantityInCart() == 0){
+          Toastify({
+            text: "❌ Failed to place the order. We might have run out of stock for some items. Please try again.",
+            duration: 5000,
+            gravity: "top",
+            position: "right",
+            style: {
+              background: "linear-gradient(to right, #EF4444, #DC2626)",
+              borderRadius: "8px",
+              fontSize: "16px",
+              fontWeight: "500"
+            },
+            onClick: function() {
+              // Close toast when clicked
+            }
+          }).showToast();
+        }
+        navigateTo('/order');
+      }
+
+    })
     expressCheckoutElement.value.mount('#express-checkout-element');
 
     // Re-initialize payment element if contact form was already submitted
@@ -233,7 +261,7 @@ watch(
 watch(
   () => cartStore.cartCookie,
   async (newCartCookie) => {
-    if (newCartCookie && newCartCookie.length === 0) {
+    if (newCartCookie && newCartCookie.length === 0 && !processing) {
       await navigateTo('/order');
     }
   },
@@ -248,6 +276,9 @@ onMounted(async () => {
   try {
     // Load Stripe
     stripe.value = await loadStripe(config.public.stripePublishableKey as string );
+    // First ensure that cart items are available and update the cart if needed.
+    cartStore.cartUpdated = false;
+    await inventoryStore.fetchInventory().then(() => {cartStore.updateCartFromInventory();});
 
     // If there is an existing payment intent, update payment intent if:
     // User is not logged in but payment intent has a customer attached
@@ -287,7 +318,7 @@ onMounted(async () => {
     if(error.data?.statusMessage == "CART_EMPTY") {
       await navigateTo('/order');
     }
-    errorMessage.value = error.message || 'Failed to initialize payment system';
+    errorMessage.value = error.data?.message || error.message || 'Failed to initialize payment system';
   }
 });
 
@@ -360,7 +391,19 @@ async function handleSubmit(event: any) {
   errorMessage.value = '';
 
   try {
+    // Update payment intent with customer information
+    cartStore.cartUpdated = false;
+    await inventoryStore.fetchInventory().then(() => {cartStore.updateCartFromInventory();});
+
+    // Cancel the payment processing if cart got updated.
+    if (cartStore.cartUpdated){
+      // if cart has been updated , show the message to the user.
+      // the payment intent should be automatically updated with the new cart total , but still do not process and wait for user to confirm.
+      return;
+    }
+
     if(stripe.value && elements.value) {
+
       let confirmParams: any = {
         return_url: `${window.location.origin}/order-status`,
       };
@@ -396,7 +439,17 @@ async function handleSubmit(event: any) {
   <div class="pt-40 pb-20">
     <div class="max-w-3xl mx-auto px-4">
       <h1 class="text-4xl font-bold mb-8">Checkout</h1>
+      <div v-if="cartStore.cartUpdated" class="mt-2 text-red-600 flex bg-orange-200 p-6 rounded-2xl mb-2">
 
+        <AlertCircle/> &nbsp;
+        Your cart has been updated to reflect the latest available stock. You haven't been charged yet.
+        <button
+          @click="cartStore.cartUpdated = false"
+          class="text-gray-500 hover:text-gray-700 transition-colors"
+        >
+          <X class="w-4 h-4" />
+        </button>
+      </div>
       <!-- Order Summary -->
       <div class="bg-gray-50 rounded-2xl p-6 mb-8">
         <div class="flex justify-between items-center mb-4">
