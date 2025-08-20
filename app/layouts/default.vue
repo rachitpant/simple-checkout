@@ -3,8 +3,7 @@ import { ShoppingCart, X, Plus, Minus, Trash2, Mail, Lock, AlertCircle, ChevronD
 import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { type CartItem, ProductUnavailableError } from '~~/types';
-import Toastify from 'toastify-js';
-import 'toastify-js/src/toastify.css';
+import { showSuccessToast, showErrorToast, showInfoToast, showWarningToast } from '~/utils/toast';
 
 const route = useRoute();
 
@@ -22,39 +21,14 @@ onMounted(() => {
   const action = route.query.action as string;
 
   if (verified === 'success') {
-    Toastify({
-      text: "🎉 Email verified successfully! Welcome to Dandy Breeze!",
-      duration: 5000,
-      gravity: "top",
-      position: "right",
-      style: {
-        background: "linear-gradient(to right, #10B981, #059669)",
-        borderRadius: "8px",
-        fontSize: "16px",
-        fontWeight: "500"
-      },
-      onClick: function() {
-        // Close toast when clicked
-      }
-    }).showToast();
+    showSuccessToast("🎉 Email verified successfully! Welcome to Dandy Breeze!");
 
     // Clean up URL by removing the query parameter
     const newUrl = new URL(window.location.href);
     newUrl.searchParams.delete('verified');
     window.history.replaceState({}, '', newUrl.toString());
   } else if (verified === 'already') {
-    Toastify({
-      text: "ℹ️ Your email is already verified!",
-      duration: 3000,
-      gravity: "top",
-      position: "right",
-      style: {
-        background: "linear-gradient(to right, #3B82F6, #2563EB)",
-        borderRadius: "8px",
-        fontSize: "16px",
-        fontWeight: "500"
-      }
-    }).showToast();
+    showInfoToast("ℹ️ Your email is already verified!", { duration: 3000 });
 
     // Clean up URL
     const newUrl = new URL(window.location.href);
@@ -63,18 +37,7 @@ onMounted(() => {
   }
 
   if (resetError === 'invalid') {
-    Toastify({
-      text: "���️ Password reset failed! Please try again.",
-      duration: 3000,
-      gravity: "top",
-      position: "right",
-      style: {
-        background: "linear-gradient(to right, #FF5B77, #FF3F5C)",
-        borderRadius: "8px",
-        fontSize: "16px",
-        fontWeight: "500"
-      }
-    }).showToast();
+    showWarningToast("⚠️ Password reset failed! Please try again.", { duration: 3000 });
   }
 
   if (action === 'resetPassword') {
@@ -85,18 +48,7 @@ onMounted(() => {
       showResetPasswordModal.value = true;
     } else {
       // Invalid reset link
-      Toastify({
-        text: "❌ Invalid password reset link. Please request a new one.",
-        duration: 5000,
-        gravity: "top",
-        position: "right",
-        style: {
-          background: "linear-gradient(to right, #EF4444, #DC2626)",
-          borderRadius: "8px",
-          fontSize: "16px",
-          fontWeight: "500"
-        }
-      }).showToast();
+      showErrorToast("❌ Invalid password reset link. Please request a new one.");
     }
   }
 });
@@ -223,18 +175,7 @@ const handleNewPasswordSubmit = async () => {
     });
 
     // Show success toast
-    Toastify({
-      text: "🎉 Password updated successfully and you are now logged in!",
-      duration: 5000,
-      gravity: "top",
-      position: "right",
-      style: {
-        background: "linear-gradient(to right, #10B981, #059669)",
-        borderRadius: "8px",
-        fontSize: "16px",
-        fontWeight: "500"
-      }
-    }).showToast();
+    showSuccessToast("🎉 Password updated successfully and you are now logged in!");
 
     // Close modal and open sign in
     closeResetPasswordModal();
@@ -396,21 +337,7 @@ const handlePasswordReset = async () => {
     });
 
     // Show success toast
-    Toastify({
-      text: "📧 Password reset instructions sent! Check your email.",
-      duration: 5000,
-      gravity: "top",
-      position: "right",
-      style: {
-        background: "linear-gradient(to right, #10B981, #059669)",
-        borderRadius: "8px",
-        fontSize: "16px",
-        fontWeight: "500"
-      },
-      onClick: function() {
-        // Close toast when clicked
-      }
-    }).showToast();
+    showSuccessToast("📧 Password reset instructions sent! Check your email.");
 
     // Close the forgot password form and go back to sign in
     showForgotPassword.value = false;
@@ -420,21 +347,7 @@ const handlePasswordReset = async () => {
     console.error('Password reset error:', error);
 
     // Show error toast
-    Toastify({
-      text: "❌ Failed to send reset email. Please try again.",
-      duration: 5000,
-      gravity: "top",
-      position: "right",
-      style: {
-        background: "linear-gradient(to right, #EF4444, #DC2626)",
-        borderRadius: "8px",
-        fontSize: "16px",
-        fontWeight: "500"
-      },
-      onClick: function() {
-        // Close toast when clicked
-      }
-    }).showToast();
+    showErrorToast("❌ Failed to send reset email. Please try again.");
 
     passwordResetError.value = error.data?.message || error.message || 'Failed to send password reset email';
   }

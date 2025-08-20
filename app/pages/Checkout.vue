@@ -12,9 +12,9 @@ import {
   type StripeExpressCheckoutElementOptions
 } from '@stripe/stripe-js';
 import { useCartStore } from '~/stores/cart';
+import { showErrorToast } from  '~/utils/toast';
 import { PencilIcon } from '@heroicons/vue/24/outline';
 import { AlertCircle, X } from 'lucide-vue-next';
-import Toastify from 'toastify-js';
 
 const config = useRuntimeConfig();
 const cartStore = useCartStore();
@@ -305,21 +305,7 @@ const handleNoCartItemAvailable = () => {
     // if cart has been updated , show the message to the user.
     // the payment intent should be automatically updated with the new cart total , but still do not process and wait for user to confirm.
     if(cartStore.getQuantityInCart() == 0){
-      Toastify({
-        text: "❌ Failed to place the order. We might have run out of stock for some items. Please try again.",
-        duration: 5000,
-        gravity: "top",
-        position: "right",
-        style: {
-          background: "linear-gradient(to right, #EF4444, #DC2626)",
-          borderRadius: "8px",
-          fontSize: "16px",
-          fontWeight: "500"
-        },
-        onClick: function() {
-          // Close toast when clicked
-        }
-      }).showToast();
+      showErrorToast("❌ Failed to place the order. We might have run out of stock for some items. Please try again.");
       navigateTo('/order');
     }
 
