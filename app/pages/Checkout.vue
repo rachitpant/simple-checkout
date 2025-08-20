@@ -209,29 +209,7 @@ const initializeStripeElements = async () => {
 
     expressCheckoutElement.value.on('confirm', (event: any) => handleSubmit(event));
     expressCheckoutElement.value.on('cancel', () => {
-      if (cartStore.cartUpdated){
-        // if cart has been updated , show the message to the user.
-        // the payment intent should be automatically updated with the new cart total , but still do not process and wait for user to confirm.
-        if(cartStore.getQuantityInCart() == 0){
-          Toastify({
-            text: "❌ Failed to place the order. We might have run out of stock for some items. Please try again.",
-            duration: 5000,
-            gravity: "top",
-            position: "right",
-            style: {
-              background: "linear-gradient(to right, #EF4444, #DC2626)",
-              borderRadius: "8px",
-              fontSize: "16px",
-              fontWeight: "500"
-            },
-            onClick: function() {
-              // Close toast when clicked
-            }
-          }).showToast();
-        }
-        navigateTo('/order');
-      }
-
+      handleNoCartItemAvailable();
     })
     expressCheckoutElement.value.mount('#express-checkout-element');
 
@@ -322,6 +300,32 @@ onMounted(async () => {
   }
 });
 
+const handleNoCartItemAvailable = () => {
+  if (cartStore.cartUpdated){
+    // if cart has been updated , show the message to the user.
+    // the payment intent should be automatically updated with the new cart total , but still do not process and wait for user to confirm.
+    if(cartStore.getQuantityInCart() == 0){
+      Toastify({
+        text: "❌ Failed to place the order. We might have run out of stock for some items. Please try again.",
+        duration: 5000,
+        gravity: "top",
+        position: "right",
+        style: {
+          background: "linear-gradient(to right, #EF4444, #DC2626)",
+          borderRadius: "8px",
+          fontSize: "16px",
+          fontWeight: "500"
+        },
+        onClick: function() {
+          // Close toast when clicked
+        }
+      }).showToast();
+      navigateTo('/order');
+    }
+
+  }
+}
+
 
 // Handle contact form submission for card payment
 const handleContactSubmit = async () => {
@@ -386,7 +390,6 @@ const initializePaymentElement = async () => {
 // Handle payment submission
 async function handleSubmit(event: any) {
   if (processing.value) return;
-
   processing.value = true;
   errorMessage.value = '';
 
@@ -399,6 +402,13 @@ async function handleSubmit(event: any) {
     if (cartStore.cartUpdated){
       // if cart has been updated , show the message to the user.
       // the payment intent should be automatically updated with the new cart total , but still do not process and wait for user to confirm.
+      if(event.elementType !== 'expressCheckout' && event.target.id == 'submit-card-payment-button') {
+        // if cart has been updated when making regular CC payment, call this method which will check if cart is empty and redirect.
+        handleNoCartItemAvailable();
+      } else if(cartStore.getQuantityInCart() == 0 && event.expressPaymentType == 'google_pay'){
+        // if cart got updated when making google pay Express Checkout payment, close the express payment window.
+       // closing is not possible through due to browsers security restrictions
+      }
       return;
     }
 
