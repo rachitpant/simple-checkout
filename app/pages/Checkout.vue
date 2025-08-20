@@ -528,15 +528,14 @@ async function handleSubmit(event: any) {
           </div>
         </div>
       </div>
+      <!-- Error Message -->
+      <div v-if="errorMessage" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg">
+        {{ errorMessage }}
+      </div>
 
       <!-- Payment Section -->
       <div class="bg-white rounded-2xl p-6 mb-8 border border-gray-200">
         <h2 class="text-2xl font-bold mb-6">Payment Method</h2>
-
-        <!-- Error Message -->
-        <div v-if="errorMessage" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg">
-          {{ errorMessage }}
-        </div>
 
         <!-- Express Checkout -->
         <div id="express-checkout-element" class="mb-8"></div>
