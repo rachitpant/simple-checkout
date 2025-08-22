@@ -83,6 +83,7 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
     const originalAmountStr = paymentIntent.metadata?.originalAmount;
     const couponCode = paymentIntent.metadata?.couponCode || '';
     const couponDiscountAmountStr = paymentIntent.metadata?.couponDiscountAmount || '0.00';
+    let errorMessage: string  = '';
 
 
     // Get customer information
@@ -117,6 +118,7 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
     let customerEmail = '';
     let customerPhone = '';
 
+
     if (paymentIntent.payment_method) {
       let paymentMethod: Stripe.PaymentMethod;
       
@@ -143,10 +145,10 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
     const calculatedOriginalTotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
     const metadataOriginalAmount = parseFloat(originalAmountStr);
     if (Math.abs(calculatedOriginalTotal - metadataOriginalAmount) > 0.01) {
-      throw new Error(
+      errorMessage =
         `Original amount mismatch. Calculated: $${calculatedOriginalTotal}, ` +
-        `Metadata: $${metadataOriginalAmount}`
-      );
+        `Metadata: $${metadataOriginalAmount}`;
+
     }
 
     let discountAmount = 0;
@@ -158,11 +160,11 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
     const actualPaymentAmount = paymentIntent.amount / 100; // Convert from cents
 
     if (Math.abs(expectedFinalAmount - actualPaymentAmount) > 0.60) {
-      throw new Error(
+      errorMessage +=
         `Payment amount mismatch. Expected: $${expectedFinalAmount}, ` +
         `Actual: $${actualPaymentAmount}, Original: $${calculatedOriginalTotal}, ` +
         `Discount: $${discountAmount}`
-      );
+
     }
 
     // Prepare email cart items with product details
@@ -194,6 +196,7 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
         couponCode: couponCode || null,
         couponDiscountAmount: discountAmount,
         orderType: 'online',
+        errorMessage,
         phoneNumber: customerPhone,
         email: customerEmail,
         name: customerName,

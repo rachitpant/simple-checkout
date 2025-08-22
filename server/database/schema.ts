@@ -139,6 +139,7 @@ export const orders = sqliteTable('orders', {
   email: text('email').notNull(),
   name: text('name').notNull(),
   paymentIntentId: text('payment_intent_id').unique(),
+  errorMessage: text('error_message'), // Error message for order processing validation issues
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
