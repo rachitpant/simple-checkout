@@ -4,6 +4,7 @@ import { integer, sqliteTable, text, real, check, unique } from 'drizzle-orm/sql
 export const products = sqliteTable('products', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
+  shortName: text('short_name'),
   description: text('description'),
   price: real('price').notNull(),
   image: text('image').notNull(),

@@ -37,6 +37,7 @@ const openEditModal = (item: Product | null) => {
     selectedItem.value = null
     editedItem.value = {
       name: '',
+      shortName: '',
       size: '',
       price: 0,
       image: undefined,
@@ -261,6 +262,11 @@ definePageMeta({
             <div>
               <label class="label">Name</label>
               <input type="text" v-model="editedItem.name" class="input">
+            </div>
+
+            <div>
+              <label class="label">Short Name</label>
+              <input type="text" v-model="editedItem.shortName" class="input">
             </div>
 
             <div>
