@@ -5,6 +5,7 @@ import type { Product } from '~~/types'
 import { AlertCircle } from 'lucide-vue-next';
 
 const inventoryStore = useInventoryStore()
+const orderStore = useOrderStore()
 
 // Fetch inventory using useAsyncData
 await useAsyncData(
@@ -12,9 +13,20 @@ await useAsyncData(
   () =>  inventoryStore.fetchInventory(),
   { server: true, lazy: false }
 )
+await useAsyncData(
+  'weeks',
+  () => orderStore.fetchWeeks(),
+  { server: true, lazy: false }
+)
 
 // Get all items
 const items = computed(() => inventoryStore.getAllItems)
+const canOpenNewWeek = computed(() => {
+  if (!orderStore.activeWeek) return false
+  const now = new Date()
+  const weekEndDate = new Date(orderStore.activeWeek.endDate)
+  return now > weekEndDate
+})
 const errorMessage = ref('')
 
 // Modal states
@@ -177,12 +189,14 @@ definePageMeta({
       <h1 class="text-2xl font-bold text-gray-900">Inventory</h1>
       <div class="mt-3 sm:mt-0 space-x-4">
         <button
+          v-if="canOpenNewWeek"
           @click="openNewWeekModal"
           class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors"
         >
           Open New Week
         </button>
         <button
+          v-if="!canOpenNewWeek"
           @click="openAddInventoryModal"
           class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors"
         >
@@ -341,12 +355,12 @@ definePageMeta({
           <div>
             <h3 class="text-lg font-medium leading-6 text-gray-900 mb-4">Open New Week</h3>
 
-            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4">
-              <p class="text-sm text-yellow-700">
-                Note: Available milk will be first reserved for subscription customers.
-                Remaining milk will be available for online sales.
-              </p>
-            </div>
+<!--            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4">-->
+<!--              <p class="text-sm text-yellow-700">-->
+<!--                Note: Available milk will be first reserved for subscription customers.-->
+<!--                Remaining milk will be available for online sales.-->
+<!--              </p>-->
+<!--            </div>-->
 
             <div class="space-y-4">
               <div v-for="item in items" :key="item.id" class="flex items-center space-x-4">

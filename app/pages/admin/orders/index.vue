@@ -35,13 +35,13 @@ const filteredOrders = computed(() => {
 const getStatusBadgeClass = (status: string) => {
   switch (status) {
     case 'pending':
-      return 'bg-yellow-100 text-yellow-800'
+      return 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800'
     case 'completed':
-      return 'bg-green-100 text-green-800'
+      return 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800'
     case 'cancelled':
-      return 'bg-red-100 text-red-800'
+      return 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800'
     default:
-      return 'bg-gray-100 text-gray-800'
+      return 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800'
   }
 }
 
@@ -66,7 +66,10 @@ definePageMeta({
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
       <h1 class="text-2xl font-bold text-gray-900">Orders</h1>
       <div class="mt-3 sm:mt-0">
-        <NuxtLink to="/admin" class="btn-secondary">
+        <NuxtLink
+          to="/admin"
+          class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+        >
           Back to Dashboard
         </NuxtLink>
       </div>
@@ -93,11 +96,11 @@ definePageMeta({
     <div class="bg-white shadow rounded-lg p-6 mb-6">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <label for="statusFilter" class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+          <label for="statusFilter" class="label">Status</label>
           <select
             id="statusFilter"
             v-model="statusFilter"
-            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md"
+            class="input"
           >
             <option value="all">All Statuses</option>
             <option value="pending">Pending</option>
@@ -107,28 +110,28 @@ definePageMeta({
         </div>
 
         <div>
-          <label for="dateRange" class="block text-sm font-medium text-gray-700 mb-1">Date Range</label>
+          <label for="dateRange" class="label">Date Range</label>
           <select
             id="dateRange"
             v-model="dateRangeFilter"
-            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md"
+            class="input"
           >
             <option value="all-time">All Time</option>
             <option v-for="week in orderStore.weeks" :key="week.id" :value="week.id">
-              Week ending on {{ orderStore.getFormattedDate(week.endDate) }}
+              Week ending on {{ orderStore.getFormattedDate(week.endDate) }} {{ week.status == 'active'? '( Active week) ' : '' }}
             </option>
             <option value="current">Current Week</option>
           </select>
         </div>
 
         <div>
-          <label for="searchOrder" class="block text-sm font-medium text-gray-700 mb-1">Search</label>
+          <label for="searchOrder" class="label">Search</label>
           <input
             id="searchOrder"
             type="text"
             v-model="searchQuery"
             placeholder="Search by ID, name, or email"
-            class="mt-1 focus:ring-primary focus:border-primary block w-full shadow-sm sm:text-sm border-gray-300 rounded-md"
+            class="input"
           >
         </div>
       </div>
@@ -139,54 +142,53 @@ definePageMeta({
       <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
           <thead class="bg-gray-50">
-            <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Items</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-            </tr>
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Items</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+          </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
-            <tr v-for="order in filteredOrders" :key="order.id" class="hover:bg-gray-50">
-              <td class="px-6 py-4 whitespace-nowrap">
-                <NuxtLink :to="`/admin/orders/${order.id}`" class="text-sm font-medium text-primary hover:text-primary-dark">
-                  #{{ order.id }}
-                </NuxtLink>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">{{ order.name }}</div>
-                <div class="text-sm text-gray-500">{{ order.email }}</div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm text-gray-900">{{ orderStore.getFormattedDate(order.createdAt) }}</div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm text-gray-900">{{ order.items.length }} items</div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">${{ order.orderTotal.toFixed(2) }}</div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <span :class="['px-2 inline-flex text-xs leading-5 font-semibold rounded-full', getStatusBadgeClass(order.status)]">
-                  {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
-                </span>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                <div class="flex space-x-2">
-                  <NuxtLink :to="`/admin/orders/${order.id}`" class="text-primary hover:text-primary-dark">
-                    View
-                  </NuxtLink>
-                </div>
-              </td>
-            </tr>
-            <tr v-if="filteredOrders.length === 0">
-              <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">
-                No orders found
-              </td>
-            </tr>
+          <tr v-for="order in filteredOrders" :key="order.id" class="hover:bg-gray-50">
+            <td class="px-6 py-4 whitespace-nowrap">
+              <NuxtLink :to="`/admin/orders/${order.id}`" class="text-sm font-medium text-primary hover:text-primary-dark">
+                #{{ order.id }}
+              </NuxtLink>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">
+              <div class="text-sm font-medium text-gray-900">{{ order.name }}</div>
+              <div class="text-sm text-gray-500">{{ order.email }}</div>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">
+              <div class="text-sm text-gray-900">{{ orderStore.getFormattedDate(order.createdAt) }}</div>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">
+              <div class="text-sm text-gray-900">{{ order.items.length }} items</div>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">
+              <div class="text-sm font-medium text-gray-900">${{ order.orderTotal.toFixed(2) }}</div>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">
+              <span :class="getStatusBadgeClass(order.status)">
+                {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
+              </span>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+              <NuxtLink :to="`/admin/orders/${order.id}`" class="text-blue-600 hover:text-blue-900">
+                View
+              </NuxtLink>
+            </td>
+          </tr>
+          <tr v-if="filteredOrders.length === 0">
+            <td colspan="7" class="px-6 py-4 text-center text-gray-500">
+              <div v-if="orderStore.loading">Loading orders...</div>
+              <div v-else>No orders found</div>
+            </td>
+          </tr>
           </tbody>
         </table>
       </div>
