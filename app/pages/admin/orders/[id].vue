@@ -1,21 +1,23 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useOrderStore } from '~/stores/orderStore'
 import { useCustomerStore } from '~/stores/customerStore'
 
 const route = useRoute()
-const orderId = route.params.id as string
+const orderId = parseInt(route.params.id as string)
 
 const orderStore = useOrderStore()
+const inventoryStore = useInventoryStore()
 const customerStore = useCustomerStore()
+customerStore.fetchCustomers()
 
 // Get order
 const order = computed(() => orderStore.getOrderById(orderId))
 
 // Get customer
 const customer = computed(() => {
-  if (!order.value) return null
-  return customerStore.getCustomerById(order.value.customerId)
+  if (!order.value || !order.value.userId) return null
+  return customerStore.getCustomerById(order.value.userId)
 })
 
 // Modal states
@@ -97,6 +99,14 @@ const getStatusBadgeClass = computed(() => {
   }
 })
 
+// Load data on mount
+onMounted(async () => {
+  // If order is not in store, fetch all orders
+  if (!order.value) {
+    await orderStore.fetchOrders()
+  }
+})
+
 definePageMeta({
   layout: 'dashboard'
 })
@@ -112,7 +122,7 @@ definePageMeta({
             {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
           </span>
         </div>
-        <p class="text-gray-500">{{ orderStore.getFormattedDate(order.orderDate) }}</p>
+        <p class="text-gray-500">{{ orderStore.getFormattedDate(order.createdAt) }}</p>
       </div>
 
       <div class="mt-4 sm:mt-0 flex flex-wrap gap-2">
@@ -162,10 +172,10 @@ definePageMeta({
               <td class="px-4 py-4">
                 <div class="flex items-center">
                   <div class="h-10 w-10 flex-shrink-0 mr-3">
-                    <img :src="item.image" :alt="item.productName" class="h-10 w-10 object-contain">
+                    <img :src="item.image" :alt="inventoryStore.getItemById(item.id)?.name" class="h-10 w-10 object-contain">
                   </div>
                   <div>
-                    <div class="text-sm font-medium text-gray-900">{{ item.productName }}</div>
+                    <div class="text-sm font-medium text-gray-900">{{ inventoryStore.getItemById(item.id)?.name }}</div>
                   </div>
                 </div>
               </td>
@@ -181,41 +191,42 @@ definePageMeta({
             </tr>
             </tbody>
             <tfoot>
+
+            <template v-if="order.couponDiscountAmount && order.couponDiscountAmount > 0">
+            <tr>
+              <td colspan="3" class="px-4 py-3 text-right font-medium text-gray-900">Total without discount:</td>
+              <td class="px-4 py-3 font-medium text-gray-900">${{ order.originalAmount }}</td>
+            </tr>
+            <tr>
+              <td colspan="3" class="px-4 py-3 text-right font-medium text-gray-900">Discount applied:</td>
+              <td class="px-4 py-3 font-medium text-gray-900">${{ order.couponDiscountAmount }}<br>
+                ${{ order.couponCode }}
+              </td>
+            </tr>
+            </template>
             <tr>
               <td colspan="3" class="px-4 py-3 text-right font-medium text-gray-900">Total:</td>
-              <td class="px-4 py-3 font-medium text-gray-900">${{ order.total.toFixed(2) }}</td>
+              <td class="px-4 py-3 font-medium text-gray-900">${{ order.orderTotal }}</td>
             </tr>
             </tfoot>
           </table>
         </div>
 
-        <div v-if="order.notes" class="mt-6 p-4 bg-gray-50 rounded-md">
-          <h3 class="text-sm font-medium text-gray-900 mb-2">Order Notes:</h3>
-          <p class="text-sm text-gray-600">{{ order.notes }}</p>
-        </div>
       </div>
 
       <!-- Customer Information -->
       <div class="bg-white shadow rounded-lg p-6">
         <h2 class="text-lg font-semibold text-gray-900 mb-4">Customer Information</h2>
-        <div v-if="customer">
+        <div >
           <p class="text-sm text-gray-600 mb-2">
-            <span class="font-medium text-gray-900">Name:</span> {{ customer.name }}
+            <span class="font-medium text-gray-900">Name:</span> {{ customer?.name || order.name }}
           </p>
           <p class="text-sm text-gray-600 mb-2">
-            <span class="font-medium text-gray-900">Email:</span> {{ customer.email }}
+            <span class="font-medium text-gray-900">Email:</span> {{ customer?.email || order.email }}
           </p>
           <p class="text-sm text-gray-600 mb-2">
-            <span class="font-medium text-gray-900">Phone:</span> {{ customer.phone }}
+            <span class="font-medium text-gray-900">Phone:</span> {{ customer?.phone || order.phoneNumber || 'N/A' }}
           </p>
-          <p class="text-sm text-gray-600 mb-2">
-            <span class="font-medium text-gray-900">Address:</span><br>
-            {{ customer.address.street }}<br>
-            {{ customer.address.city }}, {{ customer.address.state }} {{ customer.address.zip }}
-          </p>
-        </div>
-        <div v-else class="text-sm text-gray-600">
-          Customer information not available.
         </div>
       </div>
     </div>

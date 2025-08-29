@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useOrderStore } from '~/stores/orderStore'
 
 const orderStore = useOrderStore()
 
 // Filters
-const statusFilter = ref<'all' | 'pending' | 'fulfilled' | 'cancelled' | 'refunded'>('all')
-const dateRangeFilter = ref('current-week')
+const statusFilter = ref<'all' | 'pending' | 'completed' | 'cancelled'>('all')
+const dateRangeFilter = ref('all-time')
 const searchQuery = ref('')
 
 // Computed filtered orders
@@ -18,18 +18,13 @@ const filteredOrders = computed(() => {
     orders = orders.filter(order => order.status === statusFilter.value)
   }
 
-  // Filter by date range
-  if (dateRangeFilter.value === 'current-week') {
-    orders = orderStore.getCurrentWeekOrders
-  }
-
   // Filter by search query
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
     orders = orders.filter(order =>
-      order.id.toLowerCase().includes(query) ||
-      order.customerName.toLowerCase().includes(query) ||
-      order.customerEmail.toLowerCase().includes(query)
+      order.id.toString().includes(query) ||
+      order.name?.toLowerCase().includes(query) ||
+      order.email?.toLowerCase().includes(query)
     )
   }
 
@@ -41,16 +36,25 @@ const getStatusBadgeClass = (status: string) => {
   switch (status) {
     case 'pending':
       return 'bg-yellow-100 text-yellow-800'
-    case 'fulfilled':
+    case 'completed':
       return 'bg-green-100 text-green-800'
     case 'cancelled':
-      return 'bg-red-100 text-red-800'
-    case 'refunded':
       return 'bg-red-100 text-red-800'
     default:
       return 'bg-gray-100 text-gray-800'
   }
 }
+
+// Watch for date range filter changes
+watch(dateRangeFilter, (newValue) => {
+  orderStore.fetchOrders(newValue)
+})
+
+// Load data on mount
+onMounted(async () => {
+  await orderStore.fetchWeeks()
+  await orderStore.fetchOrders(dateRangeFilter.value)
+})
 
 definePageMeta({
   layout: 'dashboard'
@@ -68,6 +72,23 @@ definePageMeta({
       </div>
     </div>
 
+    <!-- Loading state -->
+    <div v-if="orderStore.loading" class="flex justify-center items-center py-8">
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+    </div>
+
+    <!-- Error state -->
+    <div v-else-if="orderStore.error" class="bg-red-50 border border-red-200 rounded-md p-4 mb-6">
+      <div class="flex">
+        <div class="ml-3">
+          <h3 class="text-sm font-medium text-red-800">Error loading orders</h3>
+          <div class="mt-2 text-sm text-red-700">
+            {{ orderStore.error }}
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Filters -->
     <div class="bg-white shadow rounded-lg p-6 mb-6">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -80,9 +101,8 @@ definePageMeta({
           >
             <option value="all">All Statuses</option>
             <option value="pending">Pending</option>
-            <option value="fulfilled">Fulfilled</option>
+            <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
-            <option value="refunded">Refunded</option>
           </select>
         </div>
 
@@ -93,8 +113,11 @@ definePageMeta({
             v-model="dateRangeFilter"
             class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md"
           >
-            <option value="current-week">Current Week</option>
             <option value="all-time">All Time</option>
+            <option v-for="week in orderStore.weeks" :key="week.id" :value="week.id">
+              Week ending on {{ orderStore.getFormattedDate(week.endDate) }}
+            </option>
+            <option value="current">Current Week</option>
           </select>
         </div>
 
@@ -134,17 +157,17 @@ definePageMeta({
                 </NuxtLink>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">{{ order.customerName }}</div>
-                <div class="text-sm text-gray-500">{{ order.customerEmail }}</div>
+                <div class="text-sm font-medium text-gray-900">{{ order.name }}</div>
+                <div class="text-sm text-gray-500">{{ order.email }}</div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm text-gray-900">{{ orderStore.getFormattedDate(order.orderDate) }}</div>
+                <div class="text-sm text-gray-900">{{ orderStore.getFormattedDate(order.createdAt) }}</div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="text-sm text-gray-900">{{ order.items.length }} items</div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">${{ order.total.toFixed(2) }}</div>
+                <div class="text-sm font-medium text-gray-900">${{ order.orderTotal.toFixed(2) }}</div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
                 <span :class="['px-2 inline-flex text-xs leading-5 font-semibold rounded-full', getStatusBadgeClass(order.status)]">

@@ -1,4 +1,4 @@
-import { coupons, products, users } from '~~/server/database/schema';
+import { coupons, products, users, orders, orderItems, weeks } from '~~/server/database/schema';
 
 export interface Image {
   url: string;
@@ -13,7 +13,21 @@ export type CartItem = {
 export type UserRow = typeof users.$inferSelect;
 
 export type Coupon = typeof coupons.$inferSelect;
+export type Order = typeof orders.$inferSelect;
+export type OrderItem = typeof orderItems.$inferSelect;
+export type Week = typeof weeks.$inferSelect;
 
+// Extended order type with related data
+export interface OrderWithItems extends Order {
+  items: OrderItem[]
+}
+
+// Week display type for dropdown
+export interface WeekOption {
+  value: string
+  label: string
+  weekId?: number
+}
 
 export type DiscountType = 'percentage' | 'flat';
 
@@ -33,7 +47,6 @@ export interface UpdateCouponData {
   validUntil?: string
   isActive: boolean
 }
-
 
 /*Errors*/
 
