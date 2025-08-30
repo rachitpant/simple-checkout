@@ -54,6 +54,7 @@ const openEditModal = (item: Product | null) => {
       price: 0,
       image: undefined,
       available: true,
+      hidden: false,
       available_quantity: 0,
       description: ''
     }
@@ -221,8 +222,13 @@ definePageMeta({
             <span v-else-if="item.available_quantity === 0" class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded">Out of Stock</span>
             <span v-else class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded">In Stock</span>
           </div>
-
-          <div class="h-48 w-full flex items-center justify-center bg-gray-50 rounded-md overflow-hidden">
+          <div
+            v-if="item.hidden"
+            class="h-48 w-full flex items-center justify-center bg-gray-50 rounded-md overflow-hidden"
+          >
+            Hidden. Won't be visible on website.
+         </div>
+          <div v-else class="h-48 w-full flex items-center justify-center bg-gray-50 rounded-md overflow-hidden">
             <img
               :src="item.image"
               :alt="item.name"
@@ -321,6 +327,19 @@ definePageMeta({
                 class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
               >
               <label class="ml-2 text-sm text-gray-700">Available for Sale</label>
+            </div>
+            <div class="flex items-center">
+              <input
+                type="checkbox"
+                v-model="editedItem.hidden"
+                class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
+              >
+              <label class="ml-2 text-sm text-gray-700">Hidden from customers</label>
+            </div>
+            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4">
+              <p class="text-sm text-yellow-700">
+                Items marked as "Hidden from customers" will not be visible on the website. Keep seasonal products hidden when not selling.
+              </p>
             </div>
           </div>
 
