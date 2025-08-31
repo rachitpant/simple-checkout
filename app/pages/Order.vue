@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ShoppingCart, Plus, Minus, Loader, Check, AlertCircle } from 'lucide-vue-next';
+import { ShoppingCart, Plus, Minus, Loader, Check, AlertCircle, Clock } from 'lucide-vue-next';
 import { useInventoryStore } from '~/stores/inventoryStore';
 import type { Product } from '~~/types';
 import { ref, computed } from 'vue';
@@ -8,6 +8,18 @@ const inventoryStore = useInventoryStore();
 const cart = useCartStore();
 // Fetch inventory data
 await useAsyncData('inventory', () => inventoryStore.fetchInventory());
+const { data: activeWeek, error: weekError } = await useAsyncData('activeWeek', () => $fetch('/api/weeks/active'));
+// Check if store is open
+const isStoreOpen = computed(() => {
+  if (!activeWeek.value) return false;
+
+  const now = new Date();
+  const startDate = new Date(activeWeek.value.startDate );
+  const endDate = new Date(activeWeek.value.endDate);
+
+  return now >= startDate && now <= endDate;
+});
+
 await cart.updateCartFromInventory();
 
 // Get visible items (assuming you have this getter in your store)
@@ -86,8 +98,30 @@ const getQuantity = (productId: number) => {
         </p>
       </div>
 
+
+      <div v-if="weekError || !isStoreOpen" class="w-full mb-12">
+        <img
+          src="/not taking orders.png"
+          width="100%"
+          alt="Store Closed"
+          class="w-full rounded-lg shadow-lg"
+        />
+      </div>
+
+      <div v-if="weekError || !isStoreOpen" class="bg-red-50 border-l-4 border-red-600 p-6 rounded-lg mb-12">
+        <div class="flex">
+          <Clock class="w-6 h-6 text-red-600 mt-1" />
+          <div class="ml-3">
+            <h3 class="text-lg font-medium text-red-800">Store Currently Closed</h3>
+            <div class="mt-2 text-red-700">
+              <p v-if="weekError || !isStoreOpen">The current ordering period has ended. Please check back for the next ordering window.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Subscription Alert -->
-      <div class="bg-blue-50 border-l-4 border-blue-600 p-6 rounded-lg mb-12">
+      <div v-if="isStoreOpen" class="bg-blue-50 border-l-4 border-blue-600 p-6 rounded-lg mb-12">
         <div class="flex">
           <div class="ml-3">
             <h3 class="text-lg font-medium text-blue-800">New !!! Never Miss Your Weekly Milk!</h3>
@@ -105,7 +139,7 @@ const getQuantity = (productId: number) => {
         </div>
       </div>
 
-      <div class="grid md:grid-cols-3 gap-8">
+      <div v-if="isStoreOpen" class="grid md:grid-cols-3 gap-8">
         <div v-for="product in products" :key="product.id" class="bg-white rounded-3xl shadow-xl overflow-hidden">
           <div class="relative">
             <img :src="product.image" :alt="product.name" class="w-full h-64 object-cover">
