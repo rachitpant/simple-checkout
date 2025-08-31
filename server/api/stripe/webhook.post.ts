@@ -1,7 +1,7 @@
 import Stripe from 'stripe';
 import { eq, and } from 'drizzle-orm';
 import { useDB } from '~~/server/database';
-import { orders, orderItems, products, users, weeks } from '~~/server/database/schema';
+import { orders, orderItems, products, users, weeks, refunds } from '~~/server/database/schema';
 import { BatchItem } from 'drizzle-orm/batch';
 import { sendOrderConfirmationEmail, prepareCartItems } from '~~/server/services/orderEmail';
 import { incrementCouponUsage } from '~~/server/utils/couponUtils';
@@ -49,6 +49,11 @@ export default defineEventHandler(async (event) => {
     case 'payment_intent.payment_failed':
       const failedIntent = stripeEvent.data.object as Stripe.PaymentIntent;
       console.warn('❌ Payment failed', failedIntent.last_payment_error?.message);
+      break;
+
+    case 'refund.created':
+      const refund = stripeEvent.data.object as Stripe.Refund;
+      await handleRefundCreated(refund);
       break;
 
     default:
@@ -292,6 +297,69 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
     
     // You might want to implement retry logic or dead letter queue here
     // For now, we'll just log the error and continue
+    throw error;
+  }
+}
+
+async function handleRefundCreated(refund: Stripe.Refund) {
+  const db = useDB();
+
+  try {
+    console.log('💰 Refund created:', refund.id);
+    if(refund.metadata?.reason == 'Order not picked up - week closed') {
+      console.log('💰 Not picked up order , skipping adding refund to table:', refund.id);
+      return; // Do not process refunds for week closed orders , entries are inserted from the endpoint.
+    }
+    // Get the order associated with this refund
+    const order = await db.query.orders.findFirst({
+      where: eq(orders.paymentIntentId, refund.payment_intent as string)
+    });
+
+    if (!order) {
+      console.warn(`No order found for refund ${refund.id}`);
+      return;
+    }
+
+    const existingRefunds = await db.query.refunds.findMany({
+      where: eq(refunds.orderId, order.id)
+    });
+
+    // Calculate total existing refund amount
+    const existingRefundAmount = existingRefunds.reduce((sum, r) => sum + r.amount, 0);
+
+    // Add current refund amount
+    const currentRefundAmount = refund.amount / 100; // Convert from cents
+    const totalRefundAmount = existingRefundAmount + currentRefundAmount;
+
+    // Determine new order status based on total refund amount
+    let newOrderStatus: 'cancelled' | 'refunded' | 'partly-refunded';
+
+    if (totalRefundAmount >= order.orderTotal) {
+      newOrderStatus = 'refunded';
+    } else {
+      newOrderStatus = 'partly-refunded';
+    }
+
+    // Update order status to cancelled
+    await db.update(orders)
+      .set({
+        status: newOrderStatus,
+        updatedAt: new Date()
+      })
+      .where(eq(orders.id, order.id));
+
+    // Insert refund record
+    await db.insert(refunds).values({
+      orderId: order.id,
+      amount: refund.amount / 100, // Convert from cents
+      reason: refund.metadata?.reason ||  refund.reason || 'other',
+      refundReference: refund.id,
+      refundInitiatedOn: new Date()
+    });
+
+    console.log(`✅ Refund processed for order ${order.id}`);
+  } catch (error) {
+    console.error('Error processing refund:', error);
     throw error;
   }
 }

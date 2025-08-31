@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useInventoryStore } from '~/stores/inventoryStore'
-import type { Product } from '~~/types'
+import type { OrderWithItems, Product } from '~~/types';
 import { AlertCircle } from 'lucide-vue-next';
 
 const inventoryStore = useInventoryStore()
@@ -22,18 +22,47 @@ await useAsyncData(
 // Get all items
 const items = computed(() => inventoryStore.getAllItems)
 const canOpenNewWeek = computed(() => {
-  if (!orderStore.activeWeek) return false
+  if (!orderStore.activeWeek) return true
   const now = new Date()
   const weekEndDate = new Date(orderStore.activeWeek.endDate)
   return now > weekEndDate
 })
+// if there is no active week , last week is closed.
+const lastWeekClosed = computed(() => {
+  return !orderStore.activeWeek;
+});
+const filteredOrders = computed(() => {
+  if (!orderSearchQuery.value.trim()) {
+    return currentWeekOrders.value
+  }
+
+  const query = orderSearchQuery.value.toLowerCase()
+  return currentWeekOrders.value.filter(order =>
+    order.name.toLowerCase().includes(query) ||
+    order.email.toLowerCase().includes(query) ||
+    order.id.toString().includes(query)
+  )
+})
+
 const errorMessage = ref('')
 
 // Modal states
 const showEditModal = ref(false)
 const showNewWeekModal = ref(false)
 const showAddInventoryModal = ref(false)
+const showCloseWeekModal = ref(false)
+// For query to search orders not picked up when closing week
+const orderSearchQuery = ref('')
 const selectedItem = ref<Product | null>(null)
+
+// Close week modal
+const currentWeekOrders = ref<OrderWithItems[]>([])
+const allUsersPickedUp = ref(true)
+const unpickedOrderIds = ref<number[]>([])
+const refundUnfulfilledOrders = ref(false)
+const closingWeek = ref(false)
+
+
 
 // Edit item modal
 const editedItem = ref<Partial<Product>>({})
@@ -90,6 +119,64 @@ const saveEditedItem = async () => {
   } finally {
     showEditModal.value = false;
     newImageUploaded.value = false;
+  }
+}
+
+const openCloseWeekModal = async () => {
+  try {
+    errorMessage.value = ''
+    closingWeek.value = false
+    // Reset search query
+    orderSearchQuery.value = ''
+
+    // Fetch current week orders
+    const { data } = await $fetch<{ data: OrderWithItems[] }>('/api/admin/orders', {
+      query: { week: 'current' }
+    })
+
+    currentWeekOrders.value = data.filter(order => order.status === 'pending')
+    allUsersPickedUp.value = true
+    unpickedOrderIds.value = []
+    refundUnfulfilledOrders.value = false
+    showCloseWeekModal.value = true
+  } catch (error: any) {
+    errorMessage.value = error.message || 'Failed to fetch current week orders'
+  }
+}
+
+const handleAllUsersPickedUpChange = () => {
+  if (allUsersPickedUp.value) {
+    unpickedOrderIds.value = []
+    refundUnfulfilledOrders.value = false
+  }
+}
+
+const closeWeek = async () => {
+  try {
+    errorMessage.value = ''
+    closingWeek.value = true
+
+    await $fetch('/api/admin/weeks/close', {
+      method: 'POST',
+      body: {
+        unpickedOrderIds: allUsersPickedUp.value ? [] : unpickedOrderIds.value,
+        refundUnfulfilledOrders: refundUnfulfilledOrders.value
+      }
+    })
+
+    console.log('Closing week with:', {
+      allUsersPickedUp: allUsersPickedUp.value,
+      unpickedOrderIds: unpickedOrderIds.value,
+      refundUnfulfilledOrders: refundUnfulfilledOrders.value
+    })
+
+    showCloseWeekModal.value = false
+    // Refresh data after closing week
+    await orderStore.fetchWeeks()
+  } catch (error: any) {
+    errorMessage.value = error.message || 'Failed to close week'
+  } finally {
+    closingWeek.value = false
   }
 }
 
@@ -190,9 +277,18 @@ definePageMeta({
       <h1 class="text-2xl font-bold text-gray-900">Inventory</h1>
       <div class="mt-3 sm:mt-0 space-x-4">
         <button
+          v-if="canOpenNewWeek && !lastWeekClosed"
+          @click="openCloseWeekModal"
+          class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition-colors"
+        >
+          Close Previous Week
+        </button>
+        <button
           v-if="canOpenNewWeek"
+          :disabled="!lastWeekClosed"
+          title="Please close the previous week."
           @click="openNewWeekModal"
-          class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors"
+          class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed"
         >
           Open New Week
         </button>
@@ -258,6 +354,123 @@ definePageMeta({
       >
         Add Another Product
       </button>
+    </div>
+
+    <!-- Close Week Modal -->
+    <div v-if="showCloseWeekModal" class="fixed inset-0 z-50 overflow-y-auto">
+      <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 transition-opacity">
+          <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+        </div>
+
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen"></span>&#8203;
+
+        <div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full sm:p-6">
+          <div class="space-y-4">
+            <h3 class="text-lg font-medium leading-6 text-gray-900 mb-4">
+              Close Previous Week
+              <span v-if="orderStore.activeWeek" class="text-sm font-normal text-gray-600">
+                - ended on {{ new Date(orderStore.activeWeek.endDate).toLocaleDateString() }} at {{ new Date(orderStore.activeWeek.endDate).toLocaleTimeString() }}
+              </span>
+            </h3>
+
+            <div v-if="errorMessage" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start">
+              <AlertCircle class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
+              <p>{{ errorMessage }}</p>
+            </div>
+
+            <div class="bg-blue-50 border-l-4 border-blue-400 p-4 mb-4">
+              <p class="text-sm text-blue-700">
+                Please review the orders from this week and mark any that were not picked up by customers.
+              </p>
+            </div>
+
+            <!-- All users picked up checkbox -->
+            <div class="flex items-center mb-4">
+              <input
+                type="checkbox"
+                v-model="allUsersPickedUp"
+                @change="handleAllUsersPickedUpChange"
+                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              >
+              <label class="ml-2 text-sm font-medium text-gray-700">All users picked up their milk</label>
+            </div>
+
+            <!-- Orders list (only shown when not all users picked up) -->
+            <div v-if="!allUsersPickedUp" class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  Search orders:
+                </label>
+                <input
+                  type="text"
+                  v-model="orderSearchQuery"
+                  placeholder="Search by order ID, name, or email..."
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                  Select orders that were NOT picked up:
+                </label>
+                <div class="max-h-60 overflow-y-auto border border-gray-300 rounded-md p-3 space-y-2">
+                  <div v-if="currentWeekOrders.length === 0" class="text-gray-500 text-sm">
+                    No orders found for current week
+                  </div>
+                  <div v-else v-for="order in filteredOrders" :key="order.id" class="flex items-center">
+                    <input
+                      type="checkbox"
+                      :value="order.id"
+                      v-model="unpickedOrderIds"
+                      class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    >
+                    <label class="ml-2 text-sm text-gray-700 flex-1">
+                      <span class="font-medium">Order #{{ order.id }}</span> -
+                      {{ order.name }} ({{ order.email }}) -
+                      ${{ order.orderTotal.toFixed(2) }} -
+                      {{ order.items.length }} item(s)
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Refund checkbox (only shown when there are unpicked orders selected) -->
+              <div v-if="unpickedOrderIds.length > 0" class="flex items-center">
+                <input
+                  type="checkbox"
+                  v-model="refundUnfulfilledOrders"
+                  class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                >
+                <label class="ml-2 text-sm font-medium text-gray-700">Refund unfulfilled orders</label>
+              </div>
+
+              <div v-if="unpickedOrderIds.length > 0" class="bg-yellow-50 border-l-4 border-yellow-400 p-4">
+                <p class="text-sm text-yellow-700">
+                  {{ unpickedOrderIds.length }} order(s) selected as not picked up.
+                  {{ refundUnfulfilledOrders ? 'These orders will be refunded.' : 'No refunds will be processed.' }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 sm:mt-6 sm:grid sm:grid-cols-2 sm:gap-3 sm:grid-flow-row-dense">
+            <button
+              @click="closeWeek"
+              :disabled="closingWeek"
+              class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:col-start-2 sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {{ closingWeek ? 'Closing Week...' : 'Close Week' }}
+            </button>
+            <button
+              @click="showCloseWeekModal = false"
+              :disabled="closingWeek"
+              class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:col-start-1 sm:text-sm disabled:opacity-50"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
     <!-- Edit Item Modal -->
     <div v-if="showEditModal" class="fixed inset-0 z-50 overflow-y-auto">

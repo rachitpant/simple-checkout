@@ -149,7 +149,7 @@ export const orders = sqliteTable('orders', {
     .default(sql`(cast(strftime('%s','now') as int))`)
 }, (table) => ({
   check: check('valid_order', sql`
-    ${table.status} IN ('pending', 'completed', 'cancelled') AND
+    ${table.status} IN ('pending', 'completed', 'cancelled', 'refunded', 'partly-refunded') AND
     ${table.orderType} IN ('subscription', 'online', 'onsite') AND
     ${table.orderTotal} >= 0 AND
     (${table.originalAmount} IS NULL OR ${table.originalAmount} >= 0) AND
