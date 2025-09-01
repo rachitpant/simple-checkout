@@ -44,7 +44,7 @@ const logout = () => {
             <NavItem to="/admin" icon="home">Dashboard</NavItem>
             <NavItem to="/admin/orders" icon="shopping-cart">Orders</NavItem>
             <NavItem to="/admin/inventory" icon="cube">Inventory</NavItem>
-            <NavItem to="/admin/subscriptions" icon="users">Subscriptions</NavItem>
+<!--            <NavItem to="/admin/subscriptions" icon="users">Subscriptions</NavItem>-->
             <NavItem to="/admin/coupons" icon="ticket">Coupons</NavItem>
           </nav>
         </div>
@@ -77,7 +77,7 @@ const logout = () => {
             <NavItem to="/admin" icon="home" @click="toggleMobileMenu">Dashboard</NavItem>
             <NavItem to="/admin/orders" icon="shopping-cart" @click="toggleMobileMenu">Orders</NavItem>
             <NavItem to="/admin/inventory" icon="cube" @click="toggleMobileMenu">Inventory</NavItem>
-            <NavItem to="/admin/subscriptions" icon="users" @click="toggleMobileMenu">Subscriptions</NavItem>
+<!--            <NavItem to="/admin/subscriptions" icon="users" @click="toggleMobileMenu">Subscriptions</NavItem>-->
             <NavItem to="/admin/coupons" icon="ticket" @click="toggleMobileMenu">Coupons</NavItem>
           </nav>
         </div>
