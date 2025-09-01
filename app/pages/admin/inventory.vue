@@ -21,6 +21,15 @@ await useAsyncData(
 
 // Get all items
 const items = computed(() => inventoryStore.getAllItems)
+const nextSaturdayEndDate = computed(() => {
+  const now = new Date()
+  const daysUntilSaturday = (6 - now.getDay()) % 7 || 7 // 0 = Sunday, 6 = Saturday
+  const nextSaturday = new Date(now)
+  nextSaturday.setDate(now.getDate() + daysUntilSaturday)
+  nextSaturday.setHours(9, 0, 0, 0) // Set to 9:00 AM
+  return nextSaturday
+})
+
 const canOpenNewWeek = computed(() => {
   if (!orderStore.activeWeek) return true
   const now = new Date()
@@ -232,9 +241,33 @@ const openNewWeekModal = () => {
   showNewWeekModal.value = true
 }
 
-const saveNewWeek = () => {
-  inventoryStore.updateAllStock(newWeekStock.value)
-  showNewWeekModal.value = false
+const saveNewWeek = async () => {
+  try {
+    errorMessage.value = ''
+
+    const startDate = new Date()
+    const endDate = nextSaturdayEndDate.value
+
+    // Create or activate the week and update inventory
+    await $fetch('/api/admin/weeks/open', {
+      method: 'POST',
+      body: {
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+        products: newWeekStock.value.filter(item => item.available_quantity > 0)
+      }
+    })
+
+    showNewWeekModal.value = false
+
+    // Refresh data after opening new week
+    await Promise.all([
+      inventoryStore.fetchInventory(),
+      orderStore.fetchWeeks()
+    ])
+  } catch (error: any) {
+    errorMessage.value = error.message || 'Failed to open new week'
+  }
 }
 
 // Add inventory modal
@@ -585,7 +618,9 @@ definePageMeta({
 
         <div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
           <div>
-            <h3 class="text-lg font-medium leading-6 text-gray-900 mb-4">Open New Week</h3>
+            <h3 class="text-lg font-medium leading-6 text-gray-900 mb-4">
+              Open New Week - ending {{ nextSaturdayEndDate.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) }}
+            </h3>
 
 <!--            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4">-->
 <!--              <p class="text-sm text-yellow-700">-->
@@ -593,9 +628,15 @@ definePageMeta({
 <!--                Remaining milk will be available for online sales.-->
 <!--              </p>-->
 <!--            </div>-->
+            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4">
+              <p class="text-sm text-yellow-700">
+                If you add non-zero quantity to any product , it will be automatically marked "available" for the new week.
+              </p>
+            </div>
+
 
             <div class="space-y-4">
-              <div v-for="item in items" :key="item.id" class="flex items-center space-x-4">
+              <div v-for="item in items.filter(item => !item.hidden)" :key="item.id" class="flex items-center space-x-4">
                 <img :src="item.image" :alt="item.name" class="h-10 w-10 object-contain">
                 <div class="flex-1">
                   <p class="text-sm font-medium text-gray-900">{{ item.name }} ({{ item.size }})</p>
