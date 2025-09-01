@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { useOrderStore } from '~/stores/orderStore'
+import * as XLSX from 'xlsx'
 
 const orderStore = useOrderStore()
+const inventoryStore = useInventoryStore()
 
 // Filters
 const statusFilter = ref<'all' | 'pending' | 'completed' | 'cancelled'>('all')
@@ -31,6 +33,94 @@ const filteredOrders = computed(() => {
   return orders
 })
 
+// Download functionality
+const downloadOrders = () => {
+  if (filteredOrders.value.length === 0) {
+    alert('No orders to download')
+    return
+  }
+
+  // Prepare data for Excel
+  const excelData = filteredOrders.value.map(order => {
+    // Format customer info with line breaks
+    const customerInfo = [
+      order.name,
+      order.email,
+      order.phoneNumber || ''
+    ].filter(info => info).join('\n')
+
+    // Format items with line breaks
+    const itemsInfo = order.items.map(item => {
+      const product = inventoryStore.getItemById(item.productId)
+      const productName = product?.shortName
+      return `${productName} : ${item.quantity}`
+    }).join('\n')
+
+    // Format pricing info
+    let pricingInfo = `$${order.orderTotal.toFixed(2)}`
+    if (order.couponDiscountAmount && order.couponDiscountAmount > 0) {
+      pricingInfo = [
+        `Original: $${order.originalAmount?.toFixed(2)}`,
+        `Discount: -$${order.couponDiscountAmount.toFixed(2)}`,
+        `Total: $${order.orderTotal.toFixed(2)}`
+      ].join('\n')
+    }
+
+    return {
+      'Order ID': order.id,
+      'Customer': customerInfo,
+      'Order Date': orderStore.getFormattedDate(order.createdAt),
+      'Status': order.status.charAt(0).toUpperCase() + order.status.slice(1),
+      'Items': itemsInfo,
+      'Total Items': order.items.length,
+      'Amount': pricingInfo,
+    }
+  })
+
+  // Create workbook and worksheet
+  const wb = XLSX.utils.book_new()
+  const ws = XLSX.utils.json_to_sheet(excelData)
+
+  // Auto-size columns
+  const colWidths = [
+    { wch: 10 }, // Order ID
+    { wch: 30 }, // Customer (wider for multi-line)
+    { wch: 20 }, // Order Date
+    { wch: 12 }, // Status
+    { wch: 40 }, // Items (wider for multi-line)
+    { wch: 12 }, // Total Items
+    { wch: 20 }, // Amount (wider for multi-line)
+  ]
+  ws['!cols'] = colWidths
+
+  // Add worksheet to workbook
+  XLSX.utils.book_append_sheet(wb, ws, 'Orders')
+
+  // Generate filename based on selected week
+  let filename = 'orders'
+  if (dateRangeFilter.value === 'current') {
+    filename += '_current_week'
+  } else if (dateRangeFilter.value === 'all-time') {
+    filename += '_all_time'
+  } else {
+    const selectedWeek = orderStore.weeks.find(w => w.id.toString() === dateRangeFilter.value)
+    if (selectedWeek) {
+      const weekEnd = orderStore.formatDate(selectedWeek.endDate)
+      filename += `_week_ending_${weekEnd.replace(/\s+/g, '_')}`
+    }
+  }
+
+  // Add status filter to filename if not 'all'
+  if (statusFilter.value !== 'all') {
+    filename += `_${statusFilter.value}`
+  }
+
+  filename += '.xlsx'
+
+  // Download file
+  XLSX.writeFile(wb, filename)
+}
+
 // Status badge class
 const getStatusBadgeClass = (status: string) => {
   switch (status) {
@@ -54,6 +144,7 @@ watch(dateRangeFilter, (newValue) => {
 onMounted(async () => {
   await orderStore.fetchWeeks()
   await orderStore.fetchOrders(dateRangeFilter.value)
+  await inventoryStore.fetchInventory()
 })
 
 definePageMeta({
@@ -65,7 +156,17 @@ definePageMeta({
   <div>
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
       <h1 class="text-2xl font-bold text-gray-900">Orders</h1>
-      <div class="mt-3 sm:mt-0">
+      <div class="mt-3 sm:mt-0 space-x-3">
+        <button
+          @click="downloadOrders"
+          :disabled="filteredOrders.length === 0"
+          class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:bg-gray-300 disabled:cursor-not-allowed"
+        >
+          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+          Download Excel
+        </button>
         <NuxtLink
           to="/admin"
           class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
