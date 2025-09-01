@@ -1,4 +1,4 @@
-import { coupons, products, users, orders, orderItems, weeks } from '~~/server/database/schema';
+import { coupons, products, users, orders, orderItems, weeks, refunds } from '~~/server/database/schema';
 
 export interface Image {
   url: string;
@@ -14,6 +14,7 @@ export type UserRow = typeof users.$inferSelect;
 
 export type Coupon = typeof coupons.$inferSelect;
 export type Order = typeof orders.$inferSelect;
+export type Refund = typeof refunds.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type Week = typeof weeks.$inferSelect;
 

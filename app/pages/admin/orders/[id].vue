@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useOrderStore } from '~/stores/orderStore'
+import type { Refund } from '~~/types'
 import { useCustomerStore } from '~/stores/customerStore'
 
 const route = useRoute()
@@ -8,6 +9,7 @@ const orderId = parseInt(route.params.id as string)
 
 const orderStore = useOrderStore()
 const inventoryStore = useInventoryStore()
+inventoryStore.fetchInventory()
 const customerStore = useCustomerStore()
 customerStore.fetchCustomers()
 
@@ -19,6 +21,46 @@ const customer = computed(() => {
   if (!order.value || !order.value.userId) return null
   return customerStore.getCustomerById(order.value.userId)
 })
+
+// Refunds data
+const refunds = ref<Refund[]>([])
+const refundsLoading = ref(false)
+
+// Fetch refunds for this order
+const fetchRefunds = async () => {
+  if (!order.value) return
+
+  try {
+    refundsLoading.value = true
+    refunds.value = await $fetch<Refund[]>(`/api/admin/orders/${order.value.id}/refunds`)
+  } catch (error) {
+    console.error('Error fetching refunds:', error)
+  } finally {
+    refundsLoading.value = false
+  }
+}
+
+// Computed properties for refund calculations
+const orderItemRefunds = computed(() => {
+  return refunds.value.reduce((acc, refund) => {
+    if (refund.orderItemId) {
+      acc[refund.orderItemId] = (acc[refund.orderItemId] || 0) + refund.amount
+    }
+    return acc
+  }, {} as Record<number, number>)
+})
+
+const totalOrderRefunds = computed(() => {
+  return refunds.value.reduce((sum, refund) => sum + refund.amount, 0)
+})
+
+const hasRefunds = computed(() => refunds.value && refunds.value.length > 0)
+const hasSomeItemRefunds = computed(() => orderItemRefunds.value && Object.values(orderItemRefunds.value).some(amount => amount > 0))
+
+// Get refund amount for specific order item
+const getItemRefundAmount = (itemId: number) => {
+  return orderItemRefunds.value[itemId] || 0
+}
 
 // Modal states
 const isConfirmModalOpen = ref(false)
@@ -94,16 +136,34 @@ const getStatusBadgeClass = computed(() => {
       return 'bg-red-100 text-red-800'
     case 'refunded':
       return 'bg-red-100 text-red-800'
+    case 'partly-refunded':
+      return 'bg-orange-100 text-orange-800'
     default:
       return 'bg-gray-100 text-gray-800'
   }
 })
+
+const getRefundedItemName = (orderItemId: number | null) => {
+  if (!order.value) return 'Unknown Item'
+
+  const orderItem = order.value.items.find(item => item.id === orderItemId)
+  if (!orderItem) return 'Unknown Item'
+
+  // Get the product name from inventory
+  const product = inventoryStore.getItemById(orderItem.productId)
+  return product?.name || 'Unknown Item'
+}
 
 // Load data on mount
 onMounted(async () => {
   // If order is not in store, fetch all orders
   if (!order.value) {
     await orderStore.fetchOrders()
+  }
+
+  // Fetch refunds after order is loaded
+  if (order.value) {
+    await fetchRefunds()
   }
 })
 
@@ -118,6 +178,19 @@ definePageMeta({
       <div>
         <div class="flex items-center mb-1">
           <h1 class="text-2xl font-bold text-gray-900 mr-3">Order #{{ order.id }}</h1>
+          <a
+            v-if="order.paymentIntentId"
+            :href="`https://dashboard.stripe.com/payments/${order.paymentIntentId}`"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center text-blue-600 hover:text-blue-800 transition-colors mr-3"
+            title="View in Stripe Dashboard"
+          >
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+            </svg>
+            Stripe
+          </a>
           <span :class="['px-2 inline-flex text-xs leading-5 font-semibold rounded-full', getStatusBadgeClass]">
             {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
           </span>
@@ -165,6 +238,7 @@ definePageMeta({
               <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
               <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantity</th>
               <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+              <th v-if="hasSomeItemRefunds" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Refunded</th>
             </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
@@ -172,10 +246,10 @@ definePageMeta({
               <td class="px-4 py-4">
                 <div class="flex items-center">
                   <div class="h-10 w-10 flex-shrink-0 mr-3">
-                    <img :src="item.image" :alt="inventoryStore.getItemById(item.id)?.name" class="h-10 w-10 object-contain">
+                    <img :src="item.image" :alt="inventoryStore.getItemById(item.productId)?.name" class="h-10 w-10 object-contain">
                   </div>
                   <div>
-                    <div class="text-sm font-medium text-gray-900">{{ inventoryStore.getItemById(item.id)?.name }}</div>
+                    <div class="text-sm font-medium text-gray-900">{{ inventoryStore.getItemById(item.productId)?.name }}</div>
                   </div>
                 </div>
               </td>
@@ -188,25 +262,37 @@ definePageMeta({
               <td class="px-4 py-4 whitespace-nowrap">
                 <div class="text-sm font-medium text-gray-900">${{ (item.price * item.quantity).toFixed(2) }}</div>
               </td>
+              <td v-if="hasSomeItemRefunds" class="px-4 py-4 whitespace-nowrap">
+                <div class="text-sm text-red-600">
+                  {{ getItemRefundAmount(item.id) > 0 ? `-$${getItemRefundAmount(item.id).toFixed(2)}` : '-' }}
+                </div>
+              </td>
             </tr>
             </tbody>
             <tfoot>
-
             <template v-if="order.couponDiscountAmount && order.couponDiscountAmount > 0">
             <tr>
-              <td colspan="3" class="px-4 py-3 text-right font-medium text-gray-900">Total without discount:</td>
+              <td :colspan="hasSomeItemRefunds ? 4 : 3" class="px-4 py-3 text-right font-medium text-gray-900">Total without discount:</td>
               <td class="px-4 py-3 font-medium text-gray-900">${{ order.originalAmount }}</td>
             </tr>
             <tr>
-              <td colspan="3" class="px-4 py-3 text-right font-medium text-gray-900">Discount applied:</td>
+              <td :colspan="hasSomeItemRefunds ? 4 : 3" class="px-4 py-3 text-right font-medium text-gray-900">Discount applied:</td>
               <td class="px-4 py-3 font-medium text-gray-900">${{ order.couponDiscountAmount }}<br>
-                ${{ order.couponCode }}
+                {{ order.couponCode }}
               </td>
             </tr>
             </template>
             <tr>
-              <td colspan="3" class="px-4 py-3 text-right font-medium text-gray-900">Total:</td>
+              <td :colspan="hasSomeItemRefunds ? 4 : 3" class="px-4 py-3 text-right font-medium text-gray-900">Total:</td>
               <td class="px-4 py-3 font-medium text-gray-900">${{ order.orderTotal }}</td>
+            </tr>
+            <tr v-if="hasRefunds">
+              <td :colspan="hasSomeItemRefunds ? 4 : 3" class="px-4 py-3 text-right font-medium text-gray-900">Total Refunded:</td>
+              <td class="px-4 py-3 font-medium text-red-600">${{ totalOrderRefunds.toFixed(2) }}</td>
+            </tr>
+            <tr v-if="hasRefunds">
+              <td :colspan="hasSomeItemRefunds ? 4 : 3" class="px-4 py-3 text-right font-medium text-gray-900 border-t border-gray-300">Net Total:</td>
+              <td class="px-4 py-3 font-medium text-gray-900 border-t border-gray-300">${{ (order.orderTotal - totalOrderRefunds).toFixed(2) }}</td>
             </tr>
             </tfoot>
           </table>
@@ -227,6 +313,62 @@ definePageMeta({
           <p class="text-sm text-gray-600 mb-2">
             <span class="font-medium text-gray-900">Phone:</span> {{ customer?.phone || order.phoneNumber || 'N/A' }}
           </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Refund History Section -->
+    <div v-if="hasRefunds" class="bg-white shadow rounded-lg p-6 mb-6">
+      <h2 class="text-lg font-semibold text-gray-900 mb-4">Refund History</h2>
+      <div v-if="refundsLoading" class="text-center py-4">
+        <p class="text-gray-500">Loading refunds...</p>
+      </div>
+      <div v-else-if="refunds && refunds.length === 0" class="text-center py-4">
+        <p class="text-gray-500">No refunds found for this order.</p>
+      </div>
+      <div v-else class="space-y-4">
+        <div
+          v-for="refund in refunds"
+          :key="refund.id"
+          class="border border-gray-200 rounded-lg p-4 bg-gray-50"
+        >
+          <div class="flex justify-between items-start mb-2">
+            <div>
+              <h3 class="text-sm font-medium text-gray-900">
+                Refund #{{ refund.id }}
+              </h3>
+              <p class="text-xs text-gray-500">
+                {{ new Date(refund.refundInitiatedOn).toLocaleDateString() }} at {{ new Date(refund.refundInitiatedOn).toLocaleTimeString() }}
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div>
+              <p class="text-gray-600">
+                <span class="font-medium">Type:</span>
+                {{ refund.orderItemId ? 'Item Refund' : 'Order Refund' }}
+              </p>
+              <p class="text-gray-600">
+                <span class="font-medium">Amount:</span>
+                ${{ refund.amount }}
+              </p>
+              <p v-if="refund.orderItemId" class="text-gray-600">
+                <span class="font-medium">Item:</span>
+                {{ getRefundedItemName(refund.orderItemId) }}
+              </p>
+              <p v-if="refund.refundReference" class="text-gray-600">
+                <span class="font-medium">Stripe ID:</span>
+                {{ refund.refundReference }}
+              </p>
+            </div>
+            <div>
+              <p v-if="refund.reason" class="text-gray-600">
+                <span class="font-medium">Reason:</span>
+                {{ refund.reason }}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
