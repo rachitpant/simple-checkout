@@ -2,13 +2,19 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useOrderStore } from '~/stores/orderStore'
 import * as XLSX from 'xlsx'
+import { useCookie } from '#app';
 
 const orderStore = useOrderStore()
 const inventoryStore = useInventoryStore()
 
 // Filters
 const statusFilter = ref<'all' | 'pending' | 'completed' | 'cancelled'>('all')
-const dateRangeFilter = ref('all-time')
+const dateRangeFilter = useCookie<string>('order-date-filter', {
+  default: () => 'current',
+  maxAge: 34560000, // seconds
+  sameSite: 'lax',
+})
+
 const searchQuery = ref('')
 
 // Computed filtered orders
@@ -217,11 +223,12 @@ definePageMeta({
             v-model="dateRangeFilter"
             class="input"
           >
-            <option value="all-time">All Time</option>
+            <option value="current">Current Week</option>
             <option v-for="week in orderStore.weeks" :key="week.id" :value="week.id">
               Week ending on {{ orderStore.getFormattedDate(week.endDate) }} {{ week.status == 'active'? '( Active week) ' : '' }}
             </option>
-            <option value="current">Current Week</option>
+            <option value="all-time">All Time</option>
+
           </select>
         </div>
 
