@@ -149,6 +149,14 @@ watch(dateRangeFilter, (newValue) => {
 // Load data on mount
 onMounted(async () => {
   await orderStore.fetchWeeks()
+
+  // Check for range query parameter
+  const route = useRoute()
+  const rangeParam = route.query.range as string
+
+  if (rangeParam && rangeParam === 'current') {
+    dateRangeFilter.value = 'current'
+  }
   await orderStore.fetchOrders(dateRangeFilter.value)
   await inventoryStore.fetchInventory()
 })

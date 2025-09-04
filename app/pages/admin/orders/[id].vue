@@ -6,6 +6,15 @@ import { useCustomerStore } from '~/stores/customerStore'
 
 const route = useRoute()
 const orderId = parseInt(route.params.id as string)
+const rangeParam = route.query.range as string
+if (rangeParam === 'current') {
+  const dateRangeFilter = useCookie<string>('order-date-filter', {
+    default: () => 'current',
+    maxAge: 34560000,
+    sameSite: 'lax',
+  })
+  dateRangeFilter.value = 'current'
+}
 
 const orderStore = useOrderStore()
 const inventoryStore = useInventoryStore()
