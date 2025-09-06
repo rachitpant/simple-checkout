@@ -49,6 +49,12 @@ export interface UpdateCouponData {
   isActive: boolean
 }
 
+export interface CancelOrderResponse {
+  success: boolean;
+  refundProcessed: boolean;
+  refundAmount: number;
+}
+
 /*Errors*/
 
 export class ProductUnavailableError extends Error {

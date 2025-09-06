@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useOrderStore } from '~/stores/orderStore'
-import type { Refund } from '~~/types'
+import type { CancelOrderResponse, Refund } from '~~/types';
 import { useCustomerStore } from '~/stores/customerStore'
+import { showInfoToast, showErrorToast } from '~/utils/toast'
+
 
 const route = useRoute()
 const orderId = parseInt(route.params.id as string)
@@ -34,6 +36,16 @@ const customer = computed(() => {
 // Refunds data
 const refunds = ref<Refund[]>([])
 const refundsLoading = ref(false)
+// used in confirmation modal when issuing refund manually
+const refundAmount = ref<number>(0)
+const refundFullBalance = ref(true)
+const refundReason = ref<string>('')
+
+// Computed property for remaining balance that can be refunded
+const remainingBalance = computed(() => {
+  if (!order.value) return 0
+  return order.value.orderTotal - totalOrderRefunds.value
+})
 
 // Fetch refunds for this order
 const fetchRefunds = async () => {
@@ -73,13 +85,26 @@ const getItemRefundAmount = (itemId: number) => {
 
 // Modal states
 const isConfirmModalOpen = ref(false)
-const actionType = ref<'fulfill' | 'cancel' | 'refund' | null>(null)
+const actionType = ref<'complete' | 'cancel' | 'refund' | null>(null)
 
 // Open confirm modal
-const openConfirmModal = (action: 'fulfill' | 'cancel' | 'refund') => {
+const openConfirmModal = (action: 'complete' | 'cancel' | 'refund') => {
   actionType.value = action
+  if (action === 'refund') {
+    refundFullBalance.value = true
+    refundAmount.value = remainingBalance.value
+    refundReason.value = ''
+  }
   isConfirmModalOpen.value = true
 }
+
+watch(refundFullBalance, (newValue) => {
+  if (newValue) {
+    refundAmount.value = remainingBalance.value
+  } else {
+    refundAmount.value = 0
+  }
+})
 
 // Close confirm modal
 const closeConfirmModal = () => {
@@ -87,27 +112,67 @@ const closeConfirmModal = () => {
   actionType.value = null
 }
 
-// Process action
-const processAction = () => {
+// Update the processAction function:
+const processAction = async () => {
   if (!order.value || !actionType.value) return
 
-  let newStatus: 'pending' | 'fulfilled' | 'cancelled' | 'refunded'
+  try {
+    let newStatus: 'completed' | 'cancelled' | 'refunded' | 'partly-refunded'
 
-  switch (actionType.value) {
-    case 'fulfill':
-      newStatus = 'fulfilled'
-      break
-    case 'cancel':
-      newStatus = 'cancelled'
-      break
-    case 'refund':
-      newStatus = 'refunded'
-      break
-    default:
-      return
+    switch (actionType.value) {
+      case 'complete':
+        await $fetch(`/api/admin/orders/${order.value.id}/fulfill`, {
+          method: 'POST'
+        })
+        newStatus = 'completed'
+        break
+      case 'cancel':
+        const cancelResponse = await $fetch<CancelOrderResponse>(`/api/admin/orders/${order.value.id}/cancel`, {
+          method: 'POST'
+        })
+        newStatus = 'cancelled'
+
+        // Show toast with refund information
+        if (cancelResponse.refundProcessed && cancelResponse.refundAmount > 0) {
+          showInfoToast(`Order cancelled and refunded $${cancelResponse.refundAmount.toFixed(2)}`)
+          // Refresh refunds data
+          await fetchRefunds()
+        } else {
+          showInfoToast('Order cancelled successfully.')
+        }
+        break
+      case 'refund':
+        const refundResponse = await $fetch(`/api/admin/orders/${order.value.id}/refund`, {
+          method: 'POST',
+          body: {
+            amount: refundAmount.value,
+            reason: refundReason.value || 'Manual refund by admin'
+          }
+        })
+
+        // Determine new status based on refund amount
+        const totalAfterRefund = totalOrderRefunds.value + refundAmount.value
+        if (totalAfterRefund >= order.value.orderTotal) {
+          newStatus = 'refunded'
+        } else {
+          newStatus = 'partly-refunded'
+        }
+
+        showInfoToast(`Refund of $${refundAmount.value.toFixed(2)} processed successfully`)
+
+        // Refresh refunds data
+        await fetchRefunds()
+        break
+      default:
+        return
+    }
+
+    orderStore.updateOrderStatus(order.value.id, newStatus)
+  } catch (error) {
+    console.error('Error processing action:', error)
+    // Handle error appropriately
   }
 
-  orderStore.updateOrderStatus(order.value.id, newStatus)
   closeConfirmModal()
 }
 
@@ -116,7 +181,7 @@ const getActionText = computed(() => {
   if (!actionType.value) return ''
 
   switch (actionType.value) {
-    case 'fulfill':
+    case 'complete':
       return 'fulfill this order'
     case 'cancel':
       return 'cancel this order'
@@ -128,9 +193,10 @@ const getActionText = computed(() => {
 })
 
 // Check if action is available
-const canFulfill = computed(() => order.value?.status === 'pending')
-const canCancel = computed(() => order.value?.status === 'pending')
-const canRefund = computed(() => order.value?.status === 'fulfilled')
+const canFulfill = computed(() => order.value?.status === 'pending' || order.value?.status === 'partly-refunded' || order.value?.status === 'refunded')
+const canCancel = computed(() => !(order.value?.status == 'cancelled' || order.value?.status == 'completed'))
+// always allow refund , unless its cancelled and remaining balance is 0
+const canRefund = computed(() => order.value?.status !== 'cancelled' || remainingBalance.value !== 0)
 
 // Get status badge class
 const getStatusBadgeClass = computed(() => {
@@ -210,7 +276,7 @@ definePageMeta({
       <div class="mt-4 sm:mt-0 flex flex-wrap gap-2">
         <button
           v-if="canFulfill"
-          @click="openConfirmModal('fulfill')"
+          @click="openConfirmModal('complete')"
           class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors"
         >
           Fulfill Order
@@ -390,11 +456,133 @@ definePageMeta({
         <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
           <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
             <div class="sm:flex sm:items-start">
-              <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+              <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
                 <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
                   Confirm Action
                 </h3>
-                <div class="mt-2">
+
+                <!-- Cancel Action Content -->
+                <div v-if="actionType === 'cancel'" class="mt-2">
+                  <p class="text-sm text-gray-500 mb-3">
+                    Are you sure you want to {{ getActionText }}?
+                  </p>
+                  <div class="bg-yellow-50 border border-yellow-200 rounded-md p-3">
+                    <div class="flex">
+                      <div class="flex-shrink-0">
+                        <svg class="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+                          <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                        </svg>
+                      </div>
+                      <div class="ml-3">
+                        <p class="text-sm text-yellow-700">
+                          <strong>All remaining balance will be refunded.</strong><br>
+                          Refund amount: ${{ remainingBalance.toFixed(2) }}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Refund Action Content -->
+                <div v-else-if="actionType === 'refund'" class="mt-2">
+                  <p class="text-sm text-gray-500 mb-4">
+                    Issue a refund for this order:
+                  </p>
+
+                  <!-- Show existing refunds if any -->
+                  <div v-if="hasRefunds" class="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
+                    <div class="flex">
+                      <div class="flex-shrink-0">
+                        <svg class="h-5 w-5 text-blue-400" viewBox="0 0 20 20" fill="currentColor">
+                          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                        </svg>
+                      </div>
+                      <div class="ml-3">
+                        <p class="text-sm text-blue-700">
+                          Total refunds of <strong>${{ totalOrderRefunds.toFixed(2) }}</strong> were already issued for this order.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Refund options -->
+                  <div class="space-y-4">
+                    <div>
+                      <label class="flex items-center">
+                        <input
+                          v-model="refundFullBalance"
+                          type="radio"
+                          :value="true"
+                          name="refundType"
+                          class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                        >
+                        <span class="ml-2 text-sm text-gray-700">
+                        Refund full remaining balance (${{ remainingBalance.toFixed(2) }})
+                      </span>
+                      </label>
+                    </div>
+
+                    <div>
+                      <label class="flex items-center">
+                        <input
+                          v-model="refundFullBalance"
+                          type="radio"
+                          :value="false"
+                          name="refundType"
+                          class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                        >
+                        <span class="ml-2 text-sm text-gray-700">
+                        Refund specific amount
+                      </span>
+                      </label>
+                    </div>
+
+                    <!-- Custom amount input -->
+                    <div v-if="!refundFullBalance" class="ml-6">
+                      <label for="refundAmount" class="block text-sm font-medium text-gray-700 mb-1">
+                        Refund Amount
+                      </label>
+                      <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                          <span class="text-gray-500 sm:text-sm">$</span>
+                        </div>
+                        <input
+                          id="refundAmount"
+                          v-model.number="refundAmount"
+                          type="number"
+                          step="0.01"
+                          :max="remainingBalance"
+                          min="0.01"
+                          class="block w-full pl-7 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                          placeholder="0.00"
+                        >
+                      </div>
+                      <p class="mt-1 text-xs text-gray-500">
+                        Maximum refundable: ${{ remainingBalance.toFixed(2) }}
+                      </p>
+                    </div>
+
+                    <!-- Refund reason input -->
+                    <div>
+                      <label for="refundReason" class="block text-sm font-medium text-gray-700 mb-1">
+                        Reason for refund (optional)
+                      </label>
+                      <textarea
+                        id="refundReason"
+                        v-model="refundReason"
+                        rows="3"
+                        class="block w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        placeholder="Enter reason for refund..."
+                      ></textarea>
+                      <p class="mt-1 text-xs text-gray-500">
+                        This will be recorded with the refund for future reference
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Default Action Content (for complete) -->
+                <div v-else class="mt-2">
                   <p class="text-sm text-gray-500">
                     Are you sure you want to {{ getActionText }}?
                   </p>
@@ -402,11 +590,26 @@ definePageMeta({
               </div>
             </div>
           </div>
+
           <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-            <button @click="processAction" type="button" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm">
+            <button
+              @click="processAction"
+              type="button"
+              :disabled="actionType === 'refund' && (!refundFullBalance && (refundAmount <= 0 || refundAmount > remainingBalance))"
+              :class="[
+              'w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm',
+              actionType === 'refund' && (!refundFullBalance && (refundAmount <= 0 || refundAmount > remainingBalance))
+                ? 'bg-gray-400 cursor-not-allowed'
+                : 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500'
+            ]"
+            >
               Confirm
             </button>
-            <button @click="closeConfirmModal" type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+            <button
+              @click="closeConfirmModal"
+              type="button"
+              class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+            >
               Cancel
             </button>
           </div>

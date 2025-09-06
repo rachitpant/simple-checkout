@@ -89,7 +89,7 @@ export default defineEventHandler(async (event) => {
               await db.insert(refunds).values({
                 orderId: order.id,
                 orderItemId: null, // Full order refund
-                amount: order.orderTotal,
+                amount: refund.amount / 100, // Convert from cents to dollars
                 refundReference: refund.id,
                 reason: 'Order not picked up - week closed',
                 refundInitiatedOn: new Date()

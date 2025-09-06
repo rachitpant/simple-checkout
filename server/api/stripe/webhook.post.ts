@@ -306,8 +306,11 @@ async function handleRefundCreated(refund: Stripe.Refund) {
 
   try {
     console.log('💰 Refund created:', refund.id);
-    if(refund.metadata?.reason == 'Order not picked up - week closed') {
-      console.log('💰 Not picked up order , skipping adding refund to table:', refund.id);
+    if(refund.metadata?.reason == 'Order not picked up - week closed' ||
+      refund.metadata?.reason == 'Order cancelled by admin' ||
+      refund.metadata?.reason.includes( 'Manual refund by admin')) {
+      console.log('💰 Skipping adding refund to table in webhook. Refund id:', refund.id);
+      console.log('💰 Skipped refund reason:', refund.metadata?.reason);
       return; // Do not process refunds for week closed orders , entries are inserted from the endpoint.
     }
     // Get the order associated with this refund

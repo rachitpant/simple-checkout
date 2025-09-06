@@ -122,25 +122,14 @@ export const useOrderStore = defineStore('order', () => {
   }
 
   const updateOrderStatus = async (orderId: number, status: string) => {
-    loading.value = true
-    error.value = null
-    
-    // try {
-    //   // TODO: Implement update order status API endpoint
-    //   const order = orders.value.find(order => order.id === orderId)
-    //   if (order) {
-    //     order.status = status
-    //     if (status === 'completed') {
-    //       order.updatedAt = Math.floor(Date.now() / 1000)
-    //     }
-    //   }
-    // } catch (err: any) {
-    //   error.value = err.message || 'Failed to update order status'
-    //   console.error('Error updating order status:', err)
-    //   throw err
-    // } finally {
-    //   loading.value = false
-    // }
+    // Find and update the order in the local state immediately
+    const order = orders.value.find(order => order.id === orderId)
+    if (order) {
+      order.status = status
+      if (status === 'completed') {
+        order.updatedAt = new Date();
+      }
+    }
   }
 
   return {
