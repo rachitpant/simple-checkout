@@ -27,6 +27,8 @@ export default defineEventHandler(async (event) => {
         
         if (activeWeek.length > 0) {
           whereConditions.push(eq(orders.weekId, activeWeek[0].id));
+        } else {
+          return { data: [] };
         }
       } else {
         // Specific week ID
