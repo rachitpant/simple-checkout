@@ -1,5 +1,29 @@
 <script setup lang="ts">
 import { Milk, DollarSign, CalendarCheck, PauseCircle, AlertCircle, CheckCircle2 } from 'lucide-vue-next';
+const { user, loggedIn } = useUserSession();
+const isNotificationRequested = ref(false);
+const isLoading = ref(false);
+
+const requestNotification = async () => {
+
+
+  isLoading.value = true;
+
+  try {
+    const { success } = await $fetch('/api/subscription/notify', {
+      method: 'POST'
+    });
+
+    if (success) {
+      isNotificationRequested.value = true;
+    }
+  } catch (error) {
+    console.error('Error requesting notification:', error);
+    // You could add a toast notification here for error handling
+  } finally {
+    isLoading.value = false;
+  }
+};
 </script>
 
 <template>
@@ -7,7 +31,11 @@ import { Milk, DollarSign, CalendarCheck, PauseCircle, AlertCircle, CheckCircle2
     <div class="max-w-7xl mx-auto px-4">
       <!-- Hero Section -->
       <div class="text-center mb-16">
-        <h1 class="text-5xl font-bold mb-6">Weekly Milk Subscription</h1>
+        <div class="flex items-center justify-center gap-4 mb-6">
+          <h1 class="text-5xl font-bold">Weekly Milk Subscription</h1>
+          <div class="text-2xl text-gray-400 italic font-light">Coming soon</div>
+        </div>
+
         <p class="text-xl text-gray-600 max-w-3xl mx-auto">
           Never run out of fresh milk again! Subscribe to our weekly pickup service and enjoy guaranteed availability of our premium Jersey milk.
         </p>
@@ -127,8 +155,34 @@ import { Milk, DollarSign, CalendarCheck, PauseCircle, AlertCircle, CheckCircle2
 
       <!-- CTA -->
       <div class="text-center">
-        <button class="bg-blue-600 text-white px-8 py-4 rounded-full text-xl font-bold hover:bg-blue-700 transition-all transform hover:scale-105">
-          Get Started with Subscription
+        <button
+          @click="requestNotification"
+          :disabled="!loggedIn || isLoading || isNotificationRequested"
+          :class="[
+            'px-8 py-4 rounded-full text-xl font-bold transition-all transform hover:scale-105 flex items-center justify-center gap-3 mx-auto',
+            isNotificationRequested
+              ? 'bg-green-600 text-white cursor-default'
+              : loggedIn
+                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                : 'bg-gray-400 text-gray-200 cursor-not-allowed'
+          ]"
+        >
+          <template v-if="isLoading">
+            <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-white"></div>
+            Processing...
+          </template>
+          <template v-else-if="isNotificationRequested">
+            <CheckCircle2 class="w-6 h-6" />
+            We will email you when available
+          </template>
+          <template v-else-if="loggedIn">
+            <AlertCircle class="w-6 h-6" />
+            Notify Me When Available
+          </template>
+          <template v-else>
+            <AlertCircle class="w-6 h-6" />
+            Login to Get Notified
+          </template>
         </button>
         <p class="mt-4 text-gray-600">
           Questions? Call us at 317-508-4978

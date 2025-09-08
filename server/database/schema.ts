@@ -42,6 +42,7 @@ export const users = sqliteTable('users', {
   picture: text('picture'),
   hashedPassword: text('hashed_password'),
   emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
+  notifyForSubscriptionFeature: integer('notify_for_subscription', { mode: 'boolean' }).notNull().default(false),
   localAccountEmailVerified: integer('local_account_email_verified', { mode: 'boolean' }).notNull().default(false),
   phone: text('phone'),
   stripeCustomerId: text('stripe_customer_id'),

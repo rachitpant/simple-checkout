@@ -99,6 +99,13 @@
       "when": 1756611189073,
       "tag": "0013_abandoned_professor_monster",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1757363821560,
+      "tag": "0014_loud_dreadnoughts",
+      "breakpoints": true
     }
   ]
 }
