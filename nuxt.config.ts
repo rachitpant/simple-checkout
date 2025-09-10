@@ -4,7 +4,17 @@ import { process } from 'std-env';
 export default defineNuxtConfig({
   compatibilityDate: '2025-04-02',
   future: { compatibilityVersion: 4 },
-
+  app: {
+    head: {
+      title: 'Dandy Breeze Creamery', // default fallback title
+      htmlAttrs: {
+        lang: 'en',
+      },
+      link: [
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+      ]
+    }
+  },
   modules: [
     '@nuxthub/core',
     '@nuxt/eslint',
@@ -26,6 +36,18 @@ export default defineNuxtConfig({
     public: {
       stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
     }
+  },
+  routeRules: {
+    // Permanent redirects
+    '/purchase': { redirect: { to: '/order', statusCode: 301 } },
+    '/purchase/': { redirect: { to: '/order', statusCode: 301 } },
+
+    '/who-we-are': { redirect: { to: '/story', statusCode: 301 } },
+    '/who-we-are/': { redirect: { to: '/story', statusCode: 301 } },
+
+    '/barn-cows': { redirect: { to: '/story', statusCode: 301 } },
+    '/barn-cows/': { redirect: { to: '/story', statusCode: 301 } },
+
   },
   css: ["~/assets/css/tailwind.css"],
   hub: {

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /barn-cows
+Disallow: /purchase
+Disallow: /who-we-are
+Disallow: /enjoy
+
+Sitemap: https://www.dandybreezedairy.com/sitemap.xml

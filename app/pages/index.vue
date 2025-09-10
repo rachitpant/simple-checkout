@@ -1,5 +1,26 @@
 <script setup lang="ts">
 import { Milk, Cog as Cow, ShoppingCart, Star, Users, Phone, Leaf, Award, History } from 'lucide-vue-next';
+useHead({
+  title: 'Dandy Breeze Creamery – Farm-Fresh Jersey Cow Milk',
+  meta: [
+    {
+      name: 'description',
+      content:
+        'Pasture-raised Jersey cows, family-owned dairy in Sheridan, IN. Our milk has more protein, calcium, and flavor – bottled fresh on the farm.',
+    },
+    { property: 'og:site_name', content: 'Dandy Breeze Creamery' },
+    { property: 'og:title', content: 'Dandy Breeze Creamery – Farm-Fresh Jersey Cow Milk' },
+    { property: 'og:description', content: 'Taste the difference in every bottle. Local, pasture-raised, fresh Jersey cow milk from our family farm.' },
+    { property: 'og:url', content: 'https://www.dandybreezedairy.com/' },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:image', content: 'https://www.dandybreezedairy.com/hero.jpeg' },
+    { name: 'twitter:card', content: 'summary_large_image' },
+    { name: 'twitter:title', content: 'Dandy Breeze Creamery – Farm-Fresh Jersey Cow Milk' },
+    { name: 'twitter:description', content: 'Farm-fresh milk from pasture-raised Jersey cows in Sheridan, IN.' },
+    { name: 'twitter:image', content: 'https://www.dandybreezedairy.com/hero.jpeg' },
+  ],
+  link: [{ rel: 'canonical', href: 'https://www.dandybreezedairy.com/' }],
+});
 const scrollToAbout = () => {
   const aboutSection = document.getElementById('about');
   if (aboutSection) {
@@ -15,7 +36,7 @@ const scrollToAbout = () => {
     <div
       class="h-screen bg-cover bg-center relative overflow-hidden pt-16"
       :style="{
-        backgroundImage: 'url(\'https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1593459361162-QBI3XM7GNARJYEOFAUGL/DSC_3746.jpeg\')',
+         backgroundImage: 'url(\'/hero.jpeg\')',
       }"
     >
       <div class="absolute inset-0 bg-gradient-to-r from-blue-900/80 to-black/50"></div>

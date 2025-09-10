@@ -1,4 +1,27 @@
 <script setup lang="ts">
+
+useHead({
+  title: 'Order Farm-Fresh Milk — Dandy Breeze Creamery',
+  meta: [
+    {
+      name: 'description',
+      content:
+        'Order white or chocolate whole milk from pasture-raised Jersey cows. Pickup fresh from our family farm in Sheridan, Indiana.',
+    },
+    { property: 'og:site_name', content: 'Dandy Breeze Creamery' },
+    { property: 'og:title', content: 'Order Farm-Fresh Milk — Dandy Breeze Creamery' },
+    { property: 'og:description', content: 'Shop Dandy Breeze Creamery milk online and pick up fresh at our farm. Pasture-raised Jersey cows, bottled with care.' },
+    { property: 'og:url', content: 'https://www.dandybreezedairy.com/order' },
+    { property: 'og:type', content: 'product.group' },
+    { property: 'og:image', content: 'https://www.dandybreezedairy.com/hero.jpeg' },
+    { name: 'twitter:card', content: 'summary_large_image' },
+    { name: 'twitter:title', content: 'Order Farm-Fresh Milk — Dandy Breeze Creamery' },
+    { name: 'twitter:description', content: 'Place your milk order online and enjoy farm-fresh dairy from our pasture-raised Jersey cows.' },
+    { name: 'twitter:image', content: 'https://www.dandybreezedairy.com/hero.jpeg' },
+  ],
+  link: [{ rel: 'canonical', href: 'https://www.dandybreezedairy.com/order' }],
+})
+
 import { ShoppingCart, Plus, Minus, Loader, Check, AlertCircle, Clock } from 'lucide-vue-next';
 import { useInventoryStore } from '~/stores/inventoryStore';
 import type { Product } from '~~/types';

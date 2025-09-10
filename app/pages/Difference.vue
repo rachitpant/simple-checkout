@@ -3,7 +3,27 @@ import { Milk, Star, Award, Leaf } from 'lucide-vue-next';
 import { onMounted, ref } from 'vue';
 
 const graphRef = ref<HTMLElement | null>(null);
-
+useHead({
+  title: 'The Dandy Breeze Difference — Better Milk from Jersey Cows',
+  meta: [
+    {
+      name: 'description',
+      content:
+        'Higher protein, more calcium, richer flavor. Discover why milk from pasture-raised Jersey cows at Dandy Breeze Creamery is different.',
+    },
+    { property: 'og:site_name', content: 'Dandy Breeze Creamery' },
+    { property: 'og:title', content: 'The Dandy Breeze Difference — Better Milk from Jersey Cows' },
+    { property: 'og:description', content: 'Non-homogenized, pasture-raised, nutrient-rich milk from Jersey cows. Taste the difference in every bottle.' },
+    { property: 'og:url', content: 'https://www.dandybreezedairy.com/difference' },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:image', content: 'https://www.dandybreezedairy.com/difference.jpg' },
+    { name: 'twitter:card', content: 'summary_large_image' },
+    { name: 'twitter:title', content: 'The Dandy Breeze Difference — Better Milk from Jersey Cows' },
+    { name: 'twitter:description', content: 'Learn why milk from Jersey cows is richer, healthier, and better tasting. The Dandy Breeze difference starts on the farm.' },
+    { name: 'twitter:image', content: 'https://www.dandybreezedairy.com/difference.jpg' },
+  ],
+  link: [{ rel: 'canonical', href: 'https://www.dandybreezedairy.com/difference' }],
+})
 onMounted(() => {
   const observer = new IntersectionObserver(
     (entries) => {
@@ -179,7 +199,7 @@ onMounted(() => {
       <div class="space-y-20">
         <div class="grid md:grid-cols-2 gap-12 items-center">
           <img
-            src="https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123749582-ICGW1WGMZ7RGHM1FHUBM/IMG_0001.JPG"
+            src="/difference.jpg"
             alt="Jersey Cow"
             class="rounded-3xl shadow-xl"
           />

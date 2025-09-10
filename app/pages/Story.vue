@@ -2,7 +2,27 @@
 import { ref } from 'vue';
 import { ChevronLeft, ChevronRight, X } from 'lucide-vue-next';
 import type { Image } from '~~/types';
-
+useHead({
+  title: 'Our Story & Jersey Herd — Dandy Breeze Creamery',
+  meta: [
+    {
+      name: 'description',
+      content:
+        'Learn the story of the Waitt family farm in Sheridan, IN. Meet our Jersey cows, raised on pasture with care, producing milk full of flavor and nutrition.',
+    },
+    { property: 'og:site_name', content: 'Dandy Breeze Creamery' },
+    { property: 'og:title', content: 'Our Story & Jersey Herd — Dandy Breeze Creamery' },
+    { property: 'og:description', content: 'Family-owned and operated since 2017. Discover our farm, our Jersey cows, and the story behind every bottle of milk.' },
+    { property: 'og:url', content: 'https://www.dandybreezedairy.com/story' },
+    { property: 'og:type', content: 'article' },
+    { property: 'og:image', content: 'https://www.dandybreezedairy.com/images/hero-story.jpg' },
+    { name: 'twitter:card', content: 'summary_large_image' },
+    { name: 'twitter:title', content: 'Our Story & Jersey Herd — Dandy Breeze Creamery' },
+    { name: 'twitter:description', content: 'The Waitt family dairy: raising Jersey cows on pasture and bottling fresh milk in Sheridan, Indiana.' },
+    { name: 'twitter:image', content: 'https://www.dandybreezedairy.com/images/hero-story.jpg' },
+  ],
+  link: [{ rel: 'canonical', href: 'https://www.dandybreezedairy.com/story' }],
+})
 const showGallery = ref(false);
 const currentImageIndex = ref(0);
 
