@@ -1,4 +1,5 @@
 import { getRequestHeaders } from 'h3'
+import { requireAdminSession } from '~~/server/utils/auth';
 
 function getPrefixFromReferer(referer: string): string {
   const pathParts = referer.split('/')
@@ -6,6 +7,7 @@ function getPrefixFromReferer(referer: string): string {
 }
 
 export default eventHandler(async (event) => {
+  await requireAdminSession(event);
   const headers = getRequestHeaders(event)
   const referer = headers.referer || ''
   

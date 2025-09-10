@@ -1,5 +1,7 @@
+import { requireAdminSession } from '~~/server/utils/auth';
 
 export default eventHandler(async (event) => {
+  await requireAdminSession(event);
   const blob = hubBlob()
   const images = [
     {

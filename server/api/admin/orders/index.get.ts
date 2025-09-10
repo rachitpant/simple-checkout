@@ -2,9 +2,10 @@
 import { useDB } from '~~/server/database';
 import { orders, orderItems, users, weeks } from '~~/server/database/schema';
 import { eq, desc, and, SQL } from 'drizzle-orm';
+import { requireAdminSession } from '~~/server/utils/auth';
 
 export default defineEventHandler(async (event) => {
-  // TODO: Add admin authentication check
+  await requireAdminSession(event);
   
   const query = getQuery(event);
   const weekFilter = query.week as string;

@@ -46,6 +46,7 @@ export default defineOAuthGoogleEventHandler({
 
     if (normalizedUser.emailVerified || finalUser?.emailVerified) {
       normalizedUser.stripeCustomerId = await getStripeCustomer(user.email)
+      normalizedUser.isAdmin = finalUser?.isAdmin || false;
       await setUserSession(event, { user: normalizedUser })
       
       // Send welcome email for new users

@@ -3,8 +3,10 @@ import { products } from '~~/server/database/schema';
 import type { Product } from '~~/types';
 import { eq } from 'drizzle-orm';
 import { BatchItem } from 'drizzle-orm/batch';
+import { requireAdminSession } from '~~/server/utils/auth';
 
 export default eventHandler(async (event) => {
+  await requireAdminSession(event);
   const stockUpdates = await readBody(event) as { id: number, available_quantity: number }[];
 
   const db = useDB();

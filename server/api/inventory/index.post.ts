@@ -1,6 +1,7 @@
 import { useDB } from '~~/server/database';
 import { products } from '~~/server/database/schema';
 import type { Product } from '~~/types';
+import { requireAdminSession } from '~~/server/utils/auth';
 
 const unableToAddProductError = createError({
   statusCode: 422,
@@ -9,6 +10,7 @@ const unableToAddProductError = createError({
 })
 
 export default eventHandler(async (event) => {
+  await requireAdminSession(event);
   type NewProduct = typeof products.$inferInsert;
   const newProduct: NewProduct = await readBody(event);
   try {

@@ -10,6 +10,7 @@ declare module '#auth-utils' {
     givenName?: string;
     familyName?: string;
     stripeCustomerId?: string;
+    isAdmin: boolean;
   }
 
   interface UserSession {

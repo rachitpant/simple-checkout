@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { eq, and, inArray } from 'drizzle-orm';
 import { useDB } from '~~/server/database';
 import { orders, weeks, refunds } from '~~/server/database/schema';
+import { requireAdminSession } from '~~/server/utils/auth';
 
 const config = useRuntimeConfig();
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -10,6 +11,7 @@ const stripe = new Stripe(config.stripeSecretKey, {
 });
 
 export default defineEventHandler(async (event) => {
+  await requireAdminSession(event);
   try {
     const body = await readBody(event);
     const { unpickedOrderIds = [], refundUnfulfilledOrders = false } = body;

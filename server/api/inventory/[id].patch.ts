@@ -2,6 +2,7 @@ import { useDB } from '~~/server/database';
 import { products } from '~~/server/database/schema';
 import type { Product } from '~~/types';
 import { eq } from 'drizzle-orm';
+import { requireAdminSession } from '~~/server/utils/auth';
 
 const unableToUpdateProductError = createError({
   statusCode: 422,
@@ -9,6 +10,7 @@ const unableToUpdateProductError = createError({
 })
 
 export default defineEventHandler(async (event) => {
+  await requireAdminSession(event);
   const id = parseInt(event.context.params!.id);
   const { createdAt, updatedAt, ...updatesWithoutTimeStamp } = await readBody(event);
 

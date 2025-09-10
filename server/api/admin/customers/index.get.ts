@@ -2,9 +2,10 @@
 import { useDB } from '~~/server/database';
 import { users } from '~~/server/database/schema';
 import { desc } from 'drizzle-orm';
+import { requireAdminSession } from '~~/server/utils/auth';
 
 export default defineEventHandler(async (event) => {
-  // TODO: Add admin authentication check
+  await requireAdminSession(event);
   
   const db = useDB();
   

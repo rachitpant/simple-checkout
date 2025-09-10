@@ -4,6 +4,7 @@ import { orders, refunds } from '~~/server/database/schema';
 import Stripe from 'stripe';
 import { useDB } from '~~/server/database';
 import { z } from 'zod';
+import { requireAdminSession } from '~~/server/utils/auth';
 
 const config = useRuntimeConfig();
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -16,6 +17,7 @@ const refundSchema = z.object({
 });
 
 export default defineEventHandler(async (event) => {
+  await requireAdminSession(event);
   const db = useDB();
   
   try {

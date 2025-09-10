@@ -2,9 +2,10 @@ import { useDB } from '~~/server/database';
 import { coupons } from '~~/server/database/schema';
 import type { Coupon } from '~~/types';
 import { eq } from 'drizzle-orm';
+import { requireAdminSession } from '~~/server/utils/auth';
 
 export default defineEventHandler(async (event) => {
-  // TODO: Add admin authentication check
+  await requireAdminSession(event);
   const id = parseInt(event.context.params!.id);
 
   if (isNaN(id)) {

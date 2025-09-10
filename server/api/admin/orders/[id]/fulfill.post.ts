@@ -2,8 +2,10 @@
 import { useDB } from '~~/server/database';
 import { orders } from '~~/server/database/schema';
 import { eq } from 'drizzle-orm';
+import { requireAdminSession } from '~~/server/utils/auth';
 
 export default defineEventHandler(async (event) => {
+  await requireAdminSession(event);
   const db = useDB();
   try {
     const orderId = parseInt(getRouterParam(event, 'id') as string)

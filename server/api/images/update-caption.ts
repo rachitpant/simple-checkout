@@ -1,6 +1,8 @@
 import { defineEventHandler, readBody } from 'h3'
+import { requireAdminSession } from '~~/server/utils/auth';
 
 export default defineEventHandler(async (event) => {
+  await requireAdminSession(event);
   const { url, caption } = await readBody(event)
   if (!url || caption === undefined) {
     throw createError({

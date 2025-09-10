@@ -86,7 +86,8 @@ export default defineEventHandler(async (event) => {
         provider: 'google' as const, // Assuming Google for now
         emailVerified: true,
         givenName: verifiedUser.firstName ?? undefined,
-        familyName: verifiedUser.lastName ?? undefined
+        familyName: verifiedUser.lastName ?? undefined,
+        isAdmin: verifiedUser.isAdmin
       }
     }
 

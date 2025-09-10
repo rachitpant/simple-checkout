@@ -3,6 +3,7 @@ import { coupons } from '~~/server/database/schema';
 import type { UpdateCouponData, Coupon } from '~~/types';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { requireAdminSession } from '~~/server/utils/auth';
 
 const updateCouponSchema = z.object({
   validUntil: z.string().optional().transform(val => val ? new Date(val) : undefined),
@@ -15,7 +16,7 @@ const unableToUpdateCouponError = createError({
 });
 
 export default defineEventHandler(async (event) => {
-  // TODO: Add admin authentication check
+  await requireAdminSession(event);
   
   try {
     const id = parseInt(event.context.params!.id);

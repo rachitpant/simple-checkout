@@ -2,11 +2,12 @@ import { useDB } from '~~/server/database';
 import { coupons } from '~~/server/database/schema';
 import { createInsertSchema } from 'drizzle-zod';
 import { z } from 'zod';
+import { requireAdminSession } from '~~/server/utils/auth';
 
 const createCouponSchema = createInsertSchema(coupons)
 
 export default defineEventHandler(async (event) => {
-  // TODO: Add admin authentication check
+  await requireAdminSession(event);
   
   try {
     const body = await readBody(event);

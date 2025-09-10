@@ -1,6 +1,7 @@
 // utils/auth.ts
-import { User } from '#auth-utils'
+import { User, UserSessionRequired } from '#auth-utils';
 import type { UserRow } from '~~/types';
+import { H3Event } from 'h3';
 type GoogleUser = {
   sub: string;
   name: string;
@@ -30,6 +31,7 @@ type LocalUser = {
   name: string;
   email: string;
   localAccountEmailVerified?: boolean;
+  isAdmin: boolean;
 }
 
 /**
@@ -43,7 +45,8 @@ export function normalizeGoogleUser(googleUser: GoogleUser): User {
     provider: 'google',
     emailVerified: googleUser.email_verified,
     givenName: googleUser.given_name,
-    familyName: googleUser.family_name
+    familyName: googleUser.family_name,
+    isAdmin: false, // Assuming not admin by default for now
   };
 }
 
@@ -56,7 +59,8 @@ export function normalizeFacebookUser(facebookUser: FacebookUser): User {
     email: facebookUser.email,
     picture: facebookUser.picture?.data?.url,
     provider: 'facebook',
-    emailVerified: true
+    emailVerified: true,
+    isAdmin: false, // Assuming not admin by default for now
   };
 }
 
@@ -68,6 +72,21 @@ export function normalizeLocalUser(localUser: UserRow | LocalUser): User {
     name: localUser.name,
     email: localUser.email,
     provider: 'local',
-    localAccountEmailVerified: localUser.localAccountEmailVerified
+    localAccountEmailVerified: localUser.localAccountEmailVerified,
+    isAdmin: localUser.isAdmin,
   };
+}
+
+export async function requireAdminSession(event: H3Event, opts: { statusCode?: number, message?: string } = {}): Promise<UserSessionRequired> {
+  const userSession = await requireUserSession(event)
+  const { user } = userSession
+
+  if (user.isAdmin === false) {
+    throw createError({
+      statusCode: opts.statusCode || 403,
+      message: opts.message || 'Unauthorized',
+    })
+  }
+
+  return userSession as UserSessionRequired
 }

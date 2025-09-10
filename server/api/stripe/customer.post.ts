@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 import { z } from 'zod';
+import { requireAdminSession } from '~~/server/utils/auth';
 
 const config = useRuntimeConfig();
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -12,6 +13,7 @@ const customerSchema = z.object({
 });
 
 export default defineEventHandler(async (event) => {
+  await requireAdminSession(event);
   try {
     // Get request body
     const body = await readBody(event);

@@ -2,8 +2,10 @@
 import { weeks, products, inventory } from '~~/server/database/schema'
 import { eq, and } from 'drizzle-orm'
 import { useDB } from '~~/server/database';
+import { requireAdminSession } from '~~/server/utils/auth';
 
 export default defineEventHandler(async (event) => {
+  await requireAdminSession(event);
   try {
     const db = useDB();
     const { startDate, endDate, products: productUpdates } = await readBody(event)
