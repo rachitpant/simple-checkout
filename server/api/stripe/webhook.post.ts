@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
   let stripeEvent: Stripe.Event;
 
   try {
-    stripeEvent = stripe.webhooks.constructEvent(
+    stripeEvent = await stripe.webhooks.constructEventAsync(
       rawBody,
       sig,
       config.stripeWebhookSecret

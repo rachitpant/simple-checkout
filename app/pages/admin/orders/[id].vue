@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useOrderStore } from '~/stores/orderStore'
 import type { CancelOrderResponse, Refund } from '~~/types';
 import { useCustomerStore } from '~/stores/customerStore'
-import { showInfoToast, showErrorToast } from '~/utils/toast'
+import { showInfoToast } from '~/utils/toast'
 
 
 const route = useRoute()
