@@ -86,7 +86,7 @@ const closeGallery = () => {
         <div class="flex justify-center">
           <div class="w-3/5">
             <img
-              src="/jersey_cow.JPG"
+              src="/jersey_cow.jpg"
               alt="Tom and Sally Waitt"
               class="rounded-3xl shadow-xl w-full"
             >
