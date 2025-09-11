@@ -161,7 +161,7 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
       discountAmount = parseFloat(couponDiscountAmountStr);
 
     }
-    const expectedFinalAmount = Math.max(0, calculatedOriginalTotal - discountAmount);
+    const expectedFinalAmount = Math.max(0.5, calculatedOriginalTotal - discountAmount);
     const actualPaymentAmount = paymentIntent.amount / 100; // Convert from cents
 
     if (Math.abs(expectedFinalAmount - actualPaymentAmount) > 0.60) {

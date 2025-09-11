@@ -353,13 +353,13 @@ definePageMeta({
             <tr>
               <td :colspan="hasSomeItemRefunds ? 4 : 3" class="px-4 py-3 text-right font-medium text-gray-900">Discount applied:</td>
               <td class="px-4 py-3 font-medium text-gray-900">${{ order.couponDiscountAmount }}<br>
-                {{ order.couponCode }}
+                <div class="text-sm font-medium text-gray-900 font-mono bg-gray-100 px-2 py-1 rounded inline-block">{{ order.couponCode?.toUpperCase() }}</div>
               </td>
             </tr>
             </template>
             <tr>
               <td :colspan="hasSomeItemRefunds ? 4 : 3" class="px-4 py-3 text-right font-medium text-gray-900">Total:</td>
-              <td class="px-4 py-3 font-medium text-gray-900">${{ order.orderTotal }}</td>
+              <td class="px-4 py-3 font-medium text-gray-900">${{ order.orderTotal.toFixed(2) }} <br/>{{ order.orderTotal == 0.5? '(minimum)': ''}}</td>
             </tr>
             <tr v-if="hasRefunds">
               <td :colspan="hasSomeItemRefunds ? 4 : 3" class="px-4 py-3 text-right font-medium text-gray-900">Total Refunded:</td>

@@ -75,7 +75,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Calculate final amount after discount
-  const finalAmount = Math.max(0, cartTotal - couponResult.discountAmount);
+  const finalAmount = Math.max(0.5, cartTotal - couponResult.discountAmount);
   const finalAmountCents = Math.round(finalAmount * 100);
 
   // Update payment intent with new amount and coupon metadata

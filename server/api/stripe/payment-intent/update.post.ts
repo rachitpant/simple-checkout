@@ -70,7 +70,7 @@ export default defineEventHandler(async (event) => {
     if( couponCode && couponCode.length > 0){
       couponResult = await calculateCouponDiscount(couponCode, amount);
       if (couponResult.isValid){
-        const finalAmount = Math.max(0, amount - couponResult.discountAmount);
+        const finalAmount = Math.max(0.5, amount - couponResult.discountAmount);
         amountInCents = Math.round(finalAmount * 100);
       } else {
         // Remove coupon code from cookies if its invalid.
