@@ -202,22 +202,22 @@ const scrollToAbout = () => {
           </div>
           <div class="grid grid-cols-2 gap-4">
             <img
-              src="https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123749582-ICGW1WGMZ7RGHM1FHUBM/IMG_0001.JPG?format=500w"
+              src="/jersey_cow.jpg"
               alt="Jersey Cow"
               class="rounded-2xl shadow-xl w-full h-48 object-cover"
             />
             <img
-              src="https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123627573-WPOL1NNSTWBYX3H8T3TR/DSC_8335%2B%282%29.jpeg?format=750w"
+              src="/farm_view.jpeg"
               alt="Farm View"
               class="rounded-2xl shadow-xl w-full h-48 object-cover"
             />
             <img
-              src="https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1601650013810-ZDDF4QCE80MEZH7I9F8X/12oz-white.png?format=1000w"
+              src="/milk_bottles.png"
               alt="Milk Bottles"
               class="rounded-2xl shadow-xl w-full h-48 object-cover"
             />
             <img
-              src="https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123475916-6PYY4VJT2RI9EYLIOEMA/DSC_8398%2B%282%29.jpeg"
+              src="/historic_barn.jpeg"
               alt="Historic Barn"
               class="rounded-2xl shadow-xl w-full h-48 object-cover"
             />

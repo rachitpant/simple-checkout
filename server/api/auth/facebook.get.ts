@@ -35,6 +35,9 @@ export default defineOAuthFacebookEventHandler({
     await setUserSession(event, { user: normalizedUser })
     const query = getQuery(event)
     const redirect = query.redirect ? decodeURIComponent(query.redirect as string) : '/order'
+    if(!redirect.includes('checkout') && normalizedUser.isAdmin )  {
+      return sendRedirect(event, '/admin')
+    }
     return sendRedirect(event, redirect)
   }
 })

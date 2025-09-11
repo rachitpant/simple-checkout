@@ -63,6 +63,9 @@ export default defineOAuthGoogleEventHandler({
       
       const query = getQuery(event)
       const redirect = query.state ? decodeURIComponent(query.state as string) : '/order'
+      if(!redirect.includes('checkout') && normalizedUser.isAdmin )  {
+        return sendRedirect(event, '/admin')
+      }
       return sendRedirect(event, redirect)
     } else {
       // Email is not verified through OAuth, send verification email

@@ -37,7 +37,9 @@ export default defineEventHandler(async (event) => {
   normalizedUser.stripeCustomerId = await getStripeCustomer(user.email); // Set customer ID for future payments
   // Set user session
   await setUserSession(event, { user: normalizedUser});
-
+  if (normalizedUser.isAdmin) {
+    return sendRedirect(event, '/admin')
+  }
   return setResponseStatus(event, 200)
 
 });

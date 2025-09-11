@@ -86,7 +86,7 @@ const closeGallery = () => {
         <div class="flex justify-center">
           <div class="w-3/5">
             <img
-              src="https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123749582-ICGW1WGMZ7RGHM1FHUBM/IMG_0001.JPG"
+              src="/jersey_cow.JPG"
               alt="Tom and Sally Waitt"
               class="rounded-3xl shadow-xl w-full"
             >

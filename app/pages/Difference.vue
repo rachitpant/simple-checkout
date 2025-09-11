@@ -225,7 +225,7 @@ onMounted(() => {
             </p>
           </div>
           <img
-            src="https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1601650013810-ZDDF4QCE80MEZH7I9F8X/12oz-white.png"
+            src="/milk_bottles.png"
             alt="Milk Bottles"
             class="rounded-3xl shadow-xl"
           />
@@ -233,7 +233,7 @@ onMounted(() => {
 
         <div class="grid md:grid-cols-2 gap-12 items-center">
           <img
-            src="https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123627573-WPOL1NNSTWBYX3H8T3TR/DSC_8335%2B%282%29.jpeg"
+            src="/farm_view.jpeg"
             alt="Farm View"
             class="rounded-3xl shadow-xl"
           />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ShoppingCart, X, Plus, Minus, Trash2, Mail, Lock, AlertCircle, ChevronDown, LogOut } from 'lucide-vue-next';
+import { ShoppingCart, X, Plus, Minus, Trash2, Mail, Lock, AlertCircle, ChevronDown, LogOut, Settings } from 'lucide-vue-next';
 import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { type CartItem, ProductUnavailableError } from '~~/types';
@@ -392,7 +392,7 @@ const handlePasswordReset = async () => {
           >
             <ShoppingCart class="w-6 h-6" />
             <span
-              v-if="cartStore.cart.length > 0"
+              v-if="cartStore.cart?.length > 0"
               class="absolute -top-2 -right-2 bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
             >
               {{ cartStore.getQuantityInCart() }}
@@ -430,9 +430,17 @@ const handlePasswordReset = async () => {
                 <p class="text-gray-500 text-xs">{{ user.email }}</p>
               </div>
               <button
+                v-if="!isCheckoutPage && user.isAdmin"
+                @click="navigateTo('/admin')"
+                class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                <Settings class="w-4 h-4 mr-2" />
+                Admin
+              </button>
+              <button
                 v-if="!isCheckoutPage"
                 @click="handleLogout"
-                class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                class="w-full flex items-center px-4 py-2 text-sm text-gray-700"
               >
                 <LogOut class="w-4 h-4 mr-2" />
                 Sign out
@@ -521,7 +529,7 @@ const handlePasswordReset = async () => {
               <X class="w-4 h-4" />
             </button>
           </div>
-          <div v-if="cartStore.cart.length === 0" class="text-center text-gray-500 mt-8">
+          <div v-if="cartStore.cart?.length === 0" class="text-center text-gray-500 mt-8">
             Your cart is empty
           </div>
           <div v-else class="space-y-6">

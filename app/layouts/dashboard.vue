@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+const {  clear, fetch: refreshSession } = useUserSession()
 import { useRouter } from 'vue-router'
 import NavItem from '~/components/NavItem.vue'
+import { LogOut } from 'lucide-vue-next';
 
 const router = useRouter()
 const isMobileMenuOpen = ref(false)
@@ -10,12 +12,10 @@ const toggleMobileMenu = () => {
   isMobileMenuOpen.value = !isMobileMenuOpen.value
 }
 
-const logout = () => {
-  // Use Nuxt's useAuth composable or your custom auth logic
-  // For example:
-  // const { logout } = useAuth()
-  // await logout()
-  navigateTo('/admin/login')
+const logout = async () => {
+  await clear();
+  await refreshSession();
+  navigateTo('/')
 }
 </script>
 
@@ -37,7 +37,7 @@ const logout = () => {
     <div class="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
       <div class="flex flex-col flex-grow bg-white border-r border-gray-200 pt-5 pb-4 overflow-y-auto">
         <div class="flex items-center flex-shrink-0 px-4">
-          <img src="https://tranquil-nougat-3dc6f2.netlify.app/logo.png" alt="Dandy Breeze" class="h-32 w-auto">
+          <img src="/logo.png" alt="Dandy Breeze" class="h-32 w-auto">
         </div>
         <div class="mt-8 flex-1 flex flex-col">
           <nav class="flex-1 px-3 space-y-1">
@@ -49,12 +49,17 @@ const logout = () => {
           </nav>
         </div>
         <div class="flex-shrink-0 flex border-t border-gray-200 p-4">
+          <NavItem to="/" icon="globe">Dandy Breeze Website</NavItem>
+        </div>
+        <div class="flex-shrink-0 flex border-t border-gray-200 p-4">
           <button
             @click="logout"
             class="flex-shrink-0 w-full group block"
           >
+
             <div class="flex items-center">
-              <div class="ml-3">
+              <LogOut class="w-4 h-4 ml-3" />
+              <div class="ml-2">
                 <p class="text-sm font-medium text-gray-700 group-hover:text-gray-900">
                   Logout
                 </p>
@@ -71,7 +76,7 @@ const logout = () => {
       <div class="relative flex-1 flex flex-col w-full bg-white">
         <div class="flex-1 h-0 pt-5 pb-4 overflow-y-auto">
           <div class="flex items-center flex-shrink-0 px-4">
-            <img src="https://tranquil-nougat-3dc6f2.netlify.app/logo.png" alt="Dandy Breeze" class="h-32 w-auto">
+            <img src="/logo.png" alt="Dandy Breeze" class="h-32 w-auto">
           </div>
           <nav class="mt-5 flex-1 px-2 space-y-1">
             <NavItem to="/admin" icon="home" @click="toggleMobileMenu">Dashboard</NavItem>
