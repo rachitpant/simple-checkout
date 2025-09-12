@@ -124,7 +124,7 @@ const getQuantity = (productId: number) => {
 
       <div v-if="weekError || !isStoreOpen" class="w-full mb-12">
         <img
-          src="/not taking orders.png"
+          src="/not_taking_orders.png"
           width="100%"
           alt="Store Closed"
           class="w-full rounded-lg shadow-lg"
