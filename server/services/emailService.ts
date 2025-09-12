@@ -1,4 +1,6 @@
 import { SESClient, SendEmailCommand, SendRawEmailCommand, SendTemplatedEmailCommand } from '@aws-sdk/client-ses'
+import { FetchHttpHandler } from '@aws-sdk/fetch-http-handler'
+
 interface EmailOptions {
   to: string | string[]
   subject: string
@@ -34,6 +36,8 @@ class EmailService {
         accessKeyId: config.awsAccessKeyId,
         secretAccessKey: config.awsSecretAccessKey,
       },
+      // Use fetch-based HTTP handler for Cloudflare Workers compatibility
+      requestHandler: new FetchHttpHandler(),
     })
 
     this.fromEmail = config.fromEmail
