@@ -1,4 +1,4 @@
-import { join } from 'path'
+import { createEmailService } from '~~/server/services/emailService';
 
 interface ForgotPasswordEmailData {
   customerName: string
@@ -11,8 +11,7 @@ interface ForgotPasswordEmailData {
  */
 export async function sendForgotPasswordEmail(data: ForgotPasswordEmailData) {
   try {
-    // Import emailService dynamically (server-side only)
-    const { emailService } = await import('./emailService')
+    const emailService = createEmailService()
 
     const templateData = {
       customerName: data.customerName,

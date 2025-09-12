@@ -1,5 +1,7 @@
 // utils/orderEmail.ts
 
+import { createEmailService } from '~~/server/services/emailService';
+
 interface CartItem {
   product: {
     id: string
@@ -44,7 +46,7 @@ export const prepareCartItems = (items: any[]): CartItem[] => {
 export const sendOrderConfirmationEmail = async (data: OrderEmailData) => {
   try {
     // Import emailService dynamically (server-side only)
-    const { emailService } = await import('./emailService')
+    const emailService = createEmailService()
 
     const templateData = {
       customerName: data.customerName,

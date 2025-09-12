@@ -1,5 +1,4 @@
-import { SESClient, SendEmailCommand, SendRawEmailCommand } from '@aws-sdk/client-ses'
-const config = useRuntimeConfig();
+import { SESClient, SendEmailCommand, SendRawEmailCommand, SendTemplatedEmailCommand } from '@aws-sdk/client-ses'
 interface EmailOptions {
   to: string | string[]
   subject: string
@@ -15,23 +14,30 @@ interface EmailOptions {
   }>
 }
 
+interface EmailServiceConfig {
+  awsRegion: string
+  awsAccessKeyId: string
+  awsSecretAccessKey: string
+  fromEmail: string
+  fromName: string
+}
+
 class EmailService {
   private sesClient: SESClient
   private fromEmail: string
   private fromName: string
 
-  constructor() {
-    // Initialize SES Client
+  constructor(config: EmailServiceConfig) {
     this.sesClient = new SESClient({
-      region: config.awsRegion as string,
+      region: config.awsRegion,
       credentials: {
-        accessKeyId: config.awsAccessKeyId as string,
-        secretAccessKey: config.awsSecretAccessKey as string,
+        accessKeyId: config.awsAccessKeyId,
+        secretAccessKey: config.awsSecretAccessKey,
       },
     })
 
-    this.fromEmail = config.fromEmail as string
-    this.fromName = config.fromName as string
+    this.fromEmail = config.fromEmail
+    this.fromName = config.fromName
   }
 
   /**
@@ -179,7 +185,6 @@ class EmailService {
    */
   async sendTemplateEmail(templateName: string, templateData: any, to: string | string[]): Promise<{ success: boolean; messageId?: string; error?: string }> {
     try {
-      const { SendTemplatedEmailCommand } = await import('@aws-sdk/client-ses')
 
       const command = new SendTemplatedEmailCommand({
         Source: this.fromEmail,
@@ -207,4 +212,14 @@ class EmailService {
 }
 
 // Export singleton instance
-export const emailService = new EmailService()
+export const createEmailService = () => {
+  const config = useRuntimeConfig()
+
+  return new EmailService({
+    awsRegion: config.awsRegion as string,
+    awsAccessKeyId: config.awsAccessKeyId as string,
+    awsSecretAccessKey: config.awsSecretAccessKey as string,
+    fromEmail: config.fromEmail as string,
+    fromName: config.fromName as string,
+  })
+}

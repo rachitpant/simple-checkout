@@ -1,3 +1,5 @@
+import { createEmailService } from '~~/server/services/emailService';
+
 interface WelcomeEmailData {
   customerName: string
   customerEmail: string
@@ -9,7 +11,7 @@ interface WelcomeEmailData {
 export const sendWelcomeEmail = async (data: WelcomeEmailData) => {
   try {
     // Import emailService dynamically (server-side only)
-    const { emailService } = await import('./emailService')
+    const emailService = createEmailService()
 
     const templateData = {
       customerName: data.customerName
