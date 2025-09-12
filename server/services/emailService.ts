@@ -80,7 +80,7 @@ export class EmailService {
 
       const resp = await this.aws.fetch(this.endpoint(), {
         method: "POST",
-        body,
+        body: body.toString(), // Convert URLSearchParams to string
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
       })
 
@@ -113,7 +113,7 @@ export class EmailService {
 
       const resp = await this.aws.fetch(this.endpoint(), {
         method: "POST",
-        body,
+        body: body.toString(), // Convert URLSearchParams to string
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
       })
 
@@ -144,7 +144,7 @@ export class EmailService {
 
       const resp = await this.aws.fetch(this.endpoint(), {
         method: "POST",
-        body,
+        body: body.toString(), // Convert URLSearchParams to string
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
       })
 
