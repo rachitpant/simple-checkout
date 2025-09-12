@@ -1,5 +1,4 @@
-import { SESClient, SendEmailCommand, SendRawEmailCommand, SendTemplatedEmailCommand } from '@aws-sdk/client-ses'
-import { FetchHttpHandler } from '@aws-sdk/fetch-http-handler'
+import { AwsClient } from "aws4fetch"
 
 interface EmailOptions {
   to: string | string[]
@@ -24,30 +23,32 @@ interface EmailServiceConfig {
   fromName: string
 }
 
-class EmailService {
-  private sesClient: SESClient
+export class EmailService {
+  private aws: AwsClient
   private fromEmail: string
   private fromName: string
+  private region: string
 
   constructor(config: EmailServiceConfig) {
-    this.sesClient = new SESClient({
+    this.aws = new AwsClient({
+      accessKeyId: config.awsAccessKeyId,
+      secretAccessKey: config.awsSecretAccessKey,
+      service: "ses",
       region: config.awsRegion,
-      credentials: {
-        accessKeyId: config.awsAccessKeyId,
-        secretAccessKey: config.awsSecretAccessKey,
-      },
-      // Use fetch-based HTTP handler for Cloudflare Workers compatibility
-      requestHandler: new FetchHttpHandler(),
     })
-
+    this.region = config.awsRegion
     this.fromEmail = config.fromEmail
     this.fromName = config.fromName
+  }
+
+  private endpoint() {
+    return `https://email.${this.region}.amazonaws.com/`
   }
 
   /**
    * Send simple email (HTML + Text)
    */
-  async sendEmail(options: EmailOptions): Promise<{ success: boolean; messageId?: string; error?: string }> {
+  async sendEmail(options: EmailOptions) {
     try {
       const toAddresses = Array.isArray(options.to) ? options.to : [options.to]
       const fromAddress = options.from || this.fromEmail
@@ -55,163 +56,161 @@ class EmailService {
         ? `${options.fromName} <${fromAddress}>`
         : fromAddress
 
-      const command = new SendEmailCommand({
+      const body = new URLSearchParams({
+        Action: "SendEmail",
         Source: source,
-        Destination: {
-          ToAddresses: toAddresses,
-        },
-        Message: {
-          Subject: {
-            Data: options.subject,
-            Charset: 'UTF-8',
-          },
-          Body: {
-            ...(options.html && {
-              Html: {
-                Data: options.html,
-                Charset: 'UTF-8',
-              },
-            }),
-            ...(options.text && {
-              Text: {
-                Data: options.text,
-                Charset: 'UTF-8',
-              },
-            }),
-          },
-        },
-        ...(options.replyTo && {
-          ReplyToAddresses: [options.replyTo],
-        }),
+        "Destination.ToAddresses.member.1": toAddresses[0],
+        "Message.Subject.Data": options.subject,
+        "Message.Subject.Charset": "UTF-8",
+        ...(options.html
+          ? {
+            "Message.Body.Html.Data": options.html,
+            "Message.Body.Html.Charset": "UTF-8",
+          }
+          : {}),
+        ...(options.text
+          ? {
+            "Message.Body.Text.Data": options.text,
+            "Message.Body.Text.Charset": "UTF-8",
+          }
+          : {}),
+        ...(options.replyTo ? { "ReplyToAddresses.member.1": options.replyTo } : {}),
+        Version: "2010-12-01",
       })
 
-      const result = await this.sesClient.send(command)
+      const resp = await this.aws.fetch(this.endpoint(), {
+        method: "POST",
+        body,
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      })
 
-      return {
-        success: true,
-        messageId: result.MessageId,
+      if (!resp.ok) {
+        throw new Error(await resp.text())
       }
-    } catch (error: any) {
-      console.error('SES Error:', error)
-      return {
-        success: false,
-        error: error.message || 'Failed to send email',
-      }
+
+      const text = await resp.text()
+      return { success: true, raw: text }
+    } catch (err: any) {
+      console.error("SES Error:", err)
+      return { success: false, error: err.message }
     }
   }
 
   /**
-   * Send email with attachments (requires raw email)
+   * Send template-based email
    */
-  async sendRawEmail(options: EmailOptions): Promise<{ success: boolean; messageId?: string; error?: string }> {
+  async sendTemplateEmail(templateName: string, templateData: any, to: string | string[]) {
+    try {
+      const toAddresses = Array.isArray(to) ? to : [to]
+      const body = new URLSearchParams({
+        Action: "SendTemplatedEmail",
+        Source: this.fromEmail,
+        "Destination.ToAddresses.member.1": toAddresses[0],
+        Template: templateName,
+        TemplateData: JSON.stringify(templateData),
+        Version: "2010-12-01",
+      })
+
+      const resp = await this.aws.fetch(this.endpoint(), {
+        method: "POST",
+        body,
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      })
+
+      if (!resp.ok) {
+        throw new Error(await resp.text())
+      }
+
+      const text = await resp.text()
+      return { success: true, raw: text }
+    } catch (err: any) {
+      console.error("SES Template Error:", err)
+      return { success: false, error: err.message }
+    }
+  }
+
+  /**
+   * Send raw email (with attachments)
+   */
+  async sendRawEmail(options: EmailOptions) {
     try {
       const rawEmail = this.buildRawEmail(options)
 
-      const command = new SendRawEmailCommand({
-        Source: options.from || this.fromEmail,
-        Destinations: Array.isArray(options.to) ? options.to : [options.to],
-        RawMessage: {
-          Data: new TextEncoder().encode(rawEmail),
-        },
+      const body = new URLSearchParams({
+        Action: "SendRawEmail",
+        "RawMessage.Data": btoa(rawEmail), // base64 encode
+        Version: "2010-12-01",
       })
 
-      const result = await this.sesClient.send(command)
+      const resp = await this.aws.fetch(this.endpoint(), {
+        method: "POST",
+        body,
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      })
 
-      return {
-        success: true,
-        messageId: result.MessageId,
+      if (!resp.ok) {
+        throw new Error(await resp.text())
       }
-    } catch (error: any) {
-      console.error('SES Raw Email Error:', error)
-      return {
-        success: false,
-        error: error.message || 'Failed to send raw email',
-      }
+
+      const text = await resp.text()
+      return { success: true, raw: text }
+    } catch (err: any) {
+      console.error("SES Raw Error:", err)
+      return { success: false, error: err.message }
     }
   }
 
   /**
-   * Build raw email format (for attachments)
+   * Raw email builder (Worker-safe, no Buffer)
    */
   private buildRawEmail(options: EmailOptions): string {
     const boundary = `----=_Part_${Date.now()}_${Math.random().toString(36)}`
-    const toAddresses = Array.isArray(options.to) ? options.to.join(', ') : options.to
+    const toAddresses = Array.isArray(options.to) ? options.to.join(", ") : options.to
     const fromAddress = options.fromName
       ? `${options.fromName} <${options.from || this.fromEmail}>`
-      : (options.from || this.fromEmail)
+      : options.from || this.fromEmail
 
-    let rawEmail = `From: ${fromAddress}\r\n`
-    rawEmail += `To: ${toAddresses}\r\n`
-    rawEmail += `Subject: ${options.subject}\r\n`
-    rawEmail += `MIME-Version: 1.0\r\n`
-    rawEmail += `Content-Type: multipart/mixed; boundary="${boundary}"\r\n\r\n`
+    let raw = `From: ${fromAddress}\r\n`
+    raw += `To: ${toAddresses}\r\n`
+    raw += `Subject: ${options.subject}\r\n`
+    raw += `MIME-Version: 1.0\r\n`
+    raw += `Content-Type: multipart/mixed; boundary="${boundary}"\r\n\r\n`
 
-    // Email body
-    rawEmail += `--${boundary}\r\n`
-    rawEmail += `Content-Type: multipart/alternative; boundary="${boundary}_alt"\r\n\r\n`
+    // Body
+    raw += `--${boundary}\r\n`
+    raw += `Content-Type: multipart/alternative; boundary="${boundary}_alt"\r\n\r\n`
 
     if (options.text) {
-      rawEmail += `--${boundary}_alt\r\n`
-      rawEmail += `Content-Type: text/plain; charset=UTF-8\r\n\r\n`
-      rawEmail += `${options.text}\r\n\r\n`
+      raw += `--${boundary}_alt\r\n`
+      raw += `Content-Type: text/plain; charset=UTF-8\r\n\r\n`
+      raw += `${options.text}\r\n\r\n`
     }
 
     if (options.html) {
-      rawEmail += `--${boundary}_alt\r\n`
-      rawEmail += `Content-Type: text/html; charset=UTF-8\r\n\r\n`
-      rawEmail += `${options.html}\r\n\r\n`
+      raw += `--${boundary}_alt\r\n`
+      raw += `Content-Type: text/html; charset=UTF-8\r\n\r\n`
+      raw += `${options.html}\r\n\r\n`
     }
 
-    rawEmail += `--${boundary}_alt--\r\n`
+    raw += `--${boundary}_alt--\r\n`
 
     // Attachments
-    if (options.attachments && options.attachments.length > 0) {
-      for (const attachment of options.attachments) {
-        rawEmail += `--${boundary}\r\n`
-        rawEmail += `Content-Type: ${attachment.contentType || 'application/octet-stream'}\r\n`
-        rawEmail += `Content-Disposition: attachment; filename="${attachment.filename}"\r\n`
-        rawEmail += `Content-Transfer-Encoding: base64\r\n\r\n`
-
-        const content = Buffer.isBuffer(attachment.content)
-          ? attachment.content.toString('base64')
-          : Buffer.from(attachment.content).toString('base64')
-
-        rawEmail += `${content}\r\n\r\n`
+    if (options.attachments) {
+      for (const att of options.attachments) {
+        const base64 =
+          typeof att.content === "string"
+            ? btoa(att.content)
+            : btoa(String.fromCharCode(...att.content))
+        raw += `--${boundary}\r\n`
+        raw += `Content-Type: ${att.contentType || "application/octet-stream"}\r\n`
+        raw += `Content-Disposition: attachment; filename="${att.filename}"\r\n`
+        raw += `Content-Transfer-Encoding: base64\r\n\r\n`
+        raw += `${base64}\r\n\r\n`
       }
     }
 
-    rawEmail += `--${boundary}--\r\n`
-    return rawEmail
-  }
-
-  /**
-   * Send template-based email using SES templates
-   */
-  async sendTemplateEmail(templateName: string, templateData: any, to: string | string[]): Promise<{ success: boolean; messageId?: string; error?: string }> {
-    try {
-
-      const command = new SendTemplatedEmailCommand({
-        Source: this.fromEmail,
-        Destination: {
-          ToAddresses: Array.isArray(to) ? to : [to],
-        },
-        Template: templateName,
-        TemplateData: JSON.stringify(templateData),
-      })
-
-      const result = await this.sesClient.send(command)
-
-      return {
-        success: true,
-        messageId: result.MessageId,
-      }
-    } catch (error: any) {
-      console.error('SES Template Error:', error)
-      return {
-        success: false,
-        error: error.message || 'Failed to send template email',
-      }
-    }
+    raw += `--${boundary}--\r\n`
+    return raw
   }
 }
 
