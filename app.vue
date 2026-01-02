@@ -1,6 +1,6 @@
 <template>
   <div>
-    <!-- Navigation component if any -->
+    <!-- Navigation component if any , test change -->
     <NuxtPage />
     <!-- Footer component if any -->
   </div>
