@@ -2,7 +2,7 @@
 import { process } from 'std-env';
 
 export default defineNuxtConfig({
-  compatibilityDate: '2025-04-02',
+  compatibilityDate: '2026-01-02',
   future: { compatibilityVersion: 4 },
   app: {
     head: {
@@ -58,6 +58,11 @@ export default defineNuxtConfig({
 
   },
   nitro: {
+    preset: "cloudflare_module",
+    cloudflare: {
+      deployConfig: true,
+      nodeCompat: true
+    },
     experimental: {
       tasks: true
     }
