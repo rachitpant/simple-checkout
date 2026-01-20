@@ -6,6 +6,7 @@ import { type CartItem, ProductUnavailableError } from '~~/types';
 import { showSuccessToast, showErrorToast, showInfoToast, showWarningToast } from '~/utils/toast';
 
 const route = useRoute();
+const config = useRuntimeConfig();
 
 // Add computed property to check if current page is checkout
 const isCheckoutPage = computed(() => route.path === '/checkout');
@@ -313,9 +314,20 @@ const handleSubmit = async () => {
 };
 
 const handleOAuthSignIn = (provider: string) => {
+
+  const oauthProxyUrl = config.public.oauthProxyUrl as string;
   const currentPath = window.location.pathname;
-  navigateTo(`/api/auth/${provider}?state=${encodeURIComponent(currentPath)}`, { external: true });
-};
+  const origin = window.location.origin;
+
+  if (oauthProxyUrl) {
+    // Use OAuth proxy for centralized authentication
+    navigateTo(`${oauthProxyUrl}/${provider}?origin=${encodeURIComponent(origin)}&state=${encodeURIComponent(currentPath)}`, { external: true });
+  }
+  else {
+    // Fallback to direct OAuth (for local development or direct OAuth setup)
+    navigateTo(`/api/auth/${provider}?state=${encodeURIComponent(currentPath)}`, { external: true });
+  }
+}
 
 const handleForgotPassword = () => {
   showForgotPassword.value = true;
@@ -374,9 +386,9 @@ const handlePasswordReset = async () => {
         <!-- Navigation Links -->
         <button class="hidden md:flex bg-white/10 backdrop-blur-md text-white px-8 py-4 rounded-full text-xl border-2 border-white/30 hover:bg-white/20 transition-all">
           <div class="flex-1 flex justify-center space-x-12">
-            <NuxtLink to="/order" class="text-[#003366] hover:text-blue-600 font-medium transition-colors text-2xl">Order</NuxtLink>
+            <NuxtLink to="/order" class="text-[#003366] hover:text-blue-600 font-bold transition-colors text-2xl">Order</NuxtLink>
             <NuxtLink to="/difference" class="text-[#003366] hover:text-blue-600 font-medium transition-colors text-2xl">The Difference</NuxtLink>
-            <NuxtLink to="/story" class="text-[#003366] hover:text-blue-600 font-medium transition-colors text-2xl">Our Story</NuxtLink>
+            <NuxtLink to="/story" class="text-[#003366] hover:text-blue-600 font-bold transition-colors text-2xl">Our Story</NuxtLink>
           </div>
         </button>
 

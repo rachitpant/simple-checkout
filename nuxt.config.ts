@@ -31,10 +31,13 @@ export default defineNuxtConfig({
     awsSecretAccessKey: process.env.NUXT_AWS_SECRET_ACCESS_KEY,
     fromEmail: process.env.NUXT_FROM_EMAIL,
     fromName: process.env.NUXT_FROM_NAME,
+    // OAuth Proxy settings
+    oauthProxyEncryptionKey: process.env.NUXT_OAUTH_PROXY_ENCRYPTION_KEY,
 
     // Public keys that will be exposed to the client
     public: {
-      stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+      stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+      oauthProxyUrl: process.env.NUXT_PUBLIC_OAUTH_PROXY_URL
     }
   },
   routeRules: {
