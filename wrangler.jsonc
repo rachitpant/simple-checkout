@@ -23,9 +23,13 @@
       "database_id": "1d80a5cd-9847-4387-8274-d033651feec7"
     }
   ],
+  "services": [
+    {
+      "binding": "EMAIL_WORKER",
+      "service": "ecommerce-email-worker"
+    }
+  ],
   "vars": {
-    "NUXT_AWS_REGION": "us-east-2",
-    "NUXT_FROM_EMAIL": "rachit.pant@gmail.com",
     "NUXT_FROM_NAME": "Dandy Breeze",
     "NUXT_OAUTH_FACEBOOK_CLIENT_ID": "674243025200573",
     "NUXT_OAUTH_GOOGLE_CLIENT_ID": "105294312618-gq0q9kqpokh216on6bnr71o6b8o5m5am.apps.googleusercontent.com",
@@ -36,8 +40,6 @@
   "env": {
     "preview": {
       "vars": {
-        "NUXT_AWS_REGION": "us-east-2",
-        "NUXT_FROM_EMAIL": "rachit.pant@gmail.com",
         "NUXT_FROM_NAME": "Dandy Breeze",
         "NUXT_OAUTH_FACEBOOK_CLIENT_ID": "674243025200573",
         "NUXT_OAUTH_GOOGLE_CLIENT_ID": "105294312618-gq0q9kqpokh216on6bnr71o6b8o5m5am.apps.googleusercontent.com",

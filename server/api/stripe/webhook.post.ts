@@ -1,3 +1,4 @@
+import type { H3Event } from 'h3'
 import Stripe from 'stripe';
 import { eq, and } from 'drizzle-orm';
 import { useDB } from '~~/server/database';
@@ -43,7 +44,7 @@ export default defineEventHandler(async (event) => {
   switch (stripeEvent.type) {
     case 'payment_intent.succeeded':
       const paymentIntent = stripeEvent.data.object as Stripe.PaymentIntent;
-      await handlePaymentSuccess(paymentIntent);
+      await handlePaymentSuccess(event, paymentIntent);
       break;
 
     case 'payment_intent.payment_failed':
@@ -63,7 +64,7 @@ export default defineEventHandler(async (event) => {
   return { received: true };
 });
 
-async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
+async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.PaymentIntent) {
   const db = useDB();
   
   try {
@@ -275,7 +276,7 @@ async function handlePaymentSuccess(paymentIntent: Stripe.PaymentIntent) {
           totalAmount: (paymentIntent.amount / 100).toFixed(2)
         };
 
-        await sendOrderConfirmationEmail(emailData);
+        await sendOrderConfirmationEmail(event, emailData);
         console.log(`📧 Order confirmation email sent to ${customerEmail}`);
       } else {
         console.warn('No customer email available for order confirmation');

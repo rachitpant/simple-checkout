@@ -103,7 +103,7 @@ export default defineEventHandler(async (event) => {
 
   // Send welcome email for newly verified users
   try {
-    await sendWelcomeEmail({
+    await sendWelcomeEmail(event, {
       customerName: verifiedUser.name,
       customerEmail: verifiedUser.email
     })

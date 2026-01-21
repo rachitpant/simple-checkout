@@ -1,4 +1,5 @@
-import { createEmailService } from '~~/server/services/emailService';
+import type { H3Event } from 'h3'
+import { sendPasswordResetEmail } from '~~/server/services/emailWorkerService'
 
 interface ForgotPasswordEmailData {
   customerName: string
@@ -7,29 +8,22 @@ interface ForgotPasswordEmailData {
 }
 
 /**
- * Send password reset email using SES template
+ * Send password reset email via Email Worker
  */
-export async function sendForgotPasswordEmail(data: ForgotPasswordEmailData) {
+export async function sendForgotPasswordEmail(event: H3Event, data: ForgotPasswordEmailData) {
   try {
-    const emailService = createEmailService()
-
-    const templateData = {
+    const result = await sendPasswordResetEmail(event, {
+      to: data.customerEmail,
       customerName: data.customerName,
       resetUrl: data.resetUrl
-    }
-
-    const result = await emailService.sendTemplateEmail(
-      'reset-password', // SES template name
-      templateData,
-      data.customerEmail
-    )
+    })
 
     if (!result.success) {
       console.error('Failed to send password reset email:', result.error)
       throw new Error(result.error || 'Failed to send password reset email')
     }
 
-    console.log('Password reset email sent successfully:', result.messageId)
+    console.log('Password reset email sent successfully')
     return result
 
   } catch (error) {

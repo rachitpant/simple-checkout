@@ -1,4 +1,5 @@
-import { createEmailService } from '~~/server/services/emailService';
+import type { H3Event } from 'h3'
+import { sendVerificationEmail } from '~~/server/services/emailWorkerService'
 
 interface VerifyUserEmailData {
   customerName: string
@@ -7,30 +8,22 @@ interface VerifyUserEmailData {
 }
 
 /**
- * Send email verification email using SES template
+ * Send email verification email via Email Worker
  */
-export const sendVerifyUserEmail = async (data: VerifyUserEmailData) => {
+export const sendVerifyUserEmail = async (event: H3Event, data: VerifyUserEmailData) => {
   try {
-    // Import emailService dynamically (server-side only)
-    const emailService = createEmailService()
-
-    const templateData = {
+    const result = await sendVerificationEmail(event, {
+      to: data.customerEmail,
       customerName: data.customerName,
       verificationUrl: data.verificationUrl
-    }
-
-    const result = await emailService.sendTemplateEmail(
-      'email-verification', // SES template name
-      templateData,
-      data.customerEmail
-    )
+    })
 
     if (!result.success) {
       console.error('Failed to send verification email:', result.error)
       throw new Error(result.error || 'Failed to send email')
     }
 
-    console.log('Verification email sent successfully:', result.messageId)
+    console.log('Verification email sent successfully')
     return result
 
   } catch (error) {

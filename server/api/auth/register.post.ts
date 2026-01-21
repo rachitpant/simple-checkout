@@ -56,7 +56,7 @@ export default defineEventHandler(async (event) => {
     const verificationToken = await generateVerificationToken(lowercaseEmail, 'local', redirectUrl);
     const verificationUrl = generateVerificationUrl(baseUrl, verificationToken);
 
-    await sendVerifyUserEmail({
+    await sendVerifyUserEmail(event, {
       customerName: name,
       customerEmail: lowercaseEmail,
       verificationUrl

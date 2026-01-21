@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
       const resetUrl = generatePasswordResetUrl(baseUrl, token)
 
       // Send password reset email
-      await sendForgotPasswordEmail({
+      await sendForgotPasswordEmail(event, {
         customerName: user.name || 'Customer',
         customerEmail: lowercaseEmail,
         resetUrl

@@ -1,6 +1,7 @@
 // utils/orderEmail.ts
 
-import { createEmailService } from '~~/server/services/emailService';
+import type { H3Event } from 'h3'
+import { sendOrderConfirmationEmail as sendOrderConfirmationEmailViaWorker } from '~~/server/services/emailWorkerService'
 
 interface CartItem {
   product: {
@@ -40,33 +41,33 @@ export const prepareCartItems = (items: any[]): CartItem[] => {
 }
 
 /**
- * Send order confirmation email using SES template
+ * Send order confirmation email via Email Worker
  */
-
-export const sendOrderConfirmationEmail = async (data: OrderEmailData) => {
+export const sendOrderConfirmationEmail = async (event: H3Event, data: OrderEmailData) => {
   try {
-    // Import emailService dynamically (server-side only)
-    const emailService = createEmailService()
+    // Transform cart items to email worker format
+    const items = data.cartItems.map(item => ({
+      name: item.product.name,
+      size: item.product.size,
+      quantity: item.quantity,
+      price: item.product.price,
+      lineTotal: item.lineTotal
+    }))
 
-    const templateData = {
+    const result = await sendOrderConfirmationEmailViaWorker(event, {
+      to: data.customerEmail,
       customerName: data.customerName,
-      orderId: data.orderId || null,
-      cartItems: data.cartItems,
+      orderId: data.orderId,
+      items,
       totalAmount: data.totalAmount
-    }
-
-    const result = await emailService.sendTemplateEmail(
-      'order-confirmation', // SES template name
-      templateData,
-      data.customerEmail
-    )
+    })
 
     if (!result.success) {
       console.error('Failed to send order confirmation email:', result.error)
       throw new Error(result.error || 'Failed to send email')
     }
 
-    console.log('Order confirmation email sent successfully:', result.messageId)
+    console.log('Order confirmation email sent successfully')
     return result
 
   } catch (error) {

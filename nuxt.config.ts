@@ -26,13 +26,12 @@ export default defineNuxtConfig({
     // Secret keys (server-side only)
     stripeSecretKey: process.env.STRIPE_SECRET_KEY,
     stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
-    awsRegion: process.env.NUXT_AWS_REGION,
-    awsAccessKeyId: process.env.NUXT_AWS_ACCESS_KEY_ID,
-    awsSecretAccessKey: process.env.NUXT_AWS_SECRET_ACCESS_KEY,
-    fromEmail: process.env.NUXT_FROM_EMAIL,
     fromName: process.env.NUXT_FROM_NAME,
     // OAuth Proxy settings
     oauthProxyEncryptionKey: process.env.NUXT_OAUTH_PROXY_ENCRYPTION_KEY,
+    // Email Worker settings (for local development HTTP fallback)
+    emailWorkerUrl: process.env.NUXT_EMAIL_WORKER_URL,
+    emailWorkerSecret: process.env.NUXT_EMAIL_WORKER_SECRET,
 
     // Public keys that will be exposed to the client
     public: {

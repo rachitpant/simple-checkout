@@ -52,7 +52,7 @@ export default defineOAuthGoogleEventHandler({
       // Send welcome email for new users
       if (isNewUser) {
         try {
-          await sendWelcomeEmail({
+          await sendWelcomeEmail(event, {
             customerName: normalizedUser.name,
             customerEmail: normalizedUser.email
           })
@@ -76,7 +76,7 @@ export default defineOAuthGoogleEventHandler({
         const verificationToken = await generateVerificationToken(normalizedUser.email,'oauth', redirectUrl)
         const verificationUrl =  generateVerificationUrl(baseUrl, verificationToken)
 
-        await sendVerifyUserEmail({
+        await sendVerifyUserEmail(event, {
           customerName: normalizedUser.name,
           customerEmail: normalizedUser.email,
           verificationUrl
