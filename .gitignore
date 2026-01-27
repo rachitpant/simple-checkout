@@ -25,6 +25,6 @@ dist-ssr
 .data
 /.nuxt/
 /.output/
-/.env
+/.env*
 /*credentials.csv
 /.wrangler/
