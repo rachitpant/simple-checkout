@@ -39,11 +39,26 @@ export default defineEventHandler(async (event) => {
       )
     });
 
+    // If no pending orders, just close the week (empty week is valid)
     if (pendingOrders.length === 0) {
-      throw createError({
-        statusCode: 400,
-        message: 'No pending orders found for the current week'
-      });
+      await db.update(weeks)
+        .set({
+          status: 'closed',
+          updatedAt: new Date()
+        })
+        .where(eq(weeks.id, activeWeek.id));
+
+      console.log(`✅ Week ${activeWeek.id} closed successfully (no orders)`);
+
+      return {
+        success: true,
+        weekId: activeWeek.id,
+        summary: {
+          completedOrders: 0,
+          unpickedOrders: 0,
+          refundedOrders: 0
+        }
+      };
     }
 
     // Separate orders into picked up and unpicked
