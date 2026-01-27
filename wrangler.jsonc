@@ -34,6 +34,7 @@
     "NUXT_OAUTH_FACEBOOK_CLIENT_ID": "674243025200573",
     "NUXT_OAUTH_GOOGLE_CLIENT_ID": "105294312618-gq0q9kqpokh216on6bnr71o6b8o5m5am.apps.googleusercontent.com",
     "NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY": "pk_test_51RLxyIFv07apa1wBWhsBmL4zhzkFmedFhKnI407Qwc6V5KYPJ19E5v92NbiifoQsDGsjZj1eWzhOeZFZqKo4cg3g00zajaiA9U",
+    "NUXT_PUBLIC_OAUTH_PROXY_URL": "https://auth.growdaddy.app",
     "NUXT_HUB_CLOUDFLARE_ACCOUNT_ID": "85206a702f2d97f5ac50b713fe38bbb4",
     "NUXT_HUB_CLOUDFLARE_BUCKET_ID": "dandybreeze"
   },
@@ -44,6 +45,7 @@
         "NUXT_OAUTH_FACEBOOK_CLIENT_ID": "674243025200573",
         "NUXT_OAUTH_GOOGLE_CLIENT_ID": "105294312618-gq0q9kqpokh216on6bnr71o6b8o5m5am.apps.googleusercontent.com",
         "NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY": "pk_test_51RLxyIFv07apa1wBWhsBmL4zhzkFmedFhKnI407Qwc6V5KYPJ19E5v92NbiifoQsDGsjZj1eWzhOeZFZqKo4cg3g00zajaiA9U",
+        "NUXT_PUBLIC_OAUTH_PROXY_URL": "https://auth.growdaddy.app",
         "NUXT_HUB_CLOUDFLARE_ACCOUNT_ID": "85206a702f2d97f5ac50b713fe38bbb4",
         "NUXT_HUB_CLOUDFLARE_BUCKET_ID": "dandybreeze"
       },
