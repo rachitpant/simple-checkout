@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import { getRequestWebStream } from 'h3'
 import Stripe from 'stripe';
 import { eq, and } from 'drizzle-orm';
 import { useDB } from '~~/server/database';
@@ -12,9 +13,44 @@ const stripe = new Stripe(config.stripeSecretKey, {
   apiVersion: '2025-06-30.basil'
 });
 
+/**
+ * Read raw request body for Stripe webhook signature verification
+ * On Cloudflare Workers, we must read the body before h3 parses it
+ */
+async function getRawRequestBody(event: H3Event): Promise<string> {
+  try {
+    const stream = getRequestWebStream(event);
+
+    if (stream) {
+      const reader = stream.getReader();
+      const decoder = new TextDecoder();
+      const chunks: string[] = [];
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(decoder.decode(value, { stream: true }));
+      }
+      chunks.push(decoder.decode());
+      return chunks.join('');
+    } else {
+      const body = await readRawBody(event, false);
+      return body?.toString() || '';
+    }
+  } catch (err: any) {
+    console.error('Error reading request body:', err.message);
+    const body = await readRawBody(event, false);
+    return body?.toString() || '';
+  }
+}
+
 export default defineEventHandler(async (event) => {
+  // Access Cloudflare webhook secret from environment binding
+  // @ts-ignore
+  const webhookSecret = event.context.cloudflare?.env?.STRIPE_WEBHOOK_SECRET;
+
   const sig = getHeader(event, 'stripe-signature');
-  const rawBody = await readRawBody(event, false);
+  const rawBody = await getRawRequestBody(event);
 
   if (!sig || !rawBody) {
     throw createError({
@@ -23,13 +59,14 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  // Verify webhook signature
   let stripeEvent: Stripe.Event;
 
   try {
     stripeEvent = await stripe.webhooks.constructEventAsync(
       rawBody,
       sig,
-      config.stripeWebhookSecret
+      webhookSecret
     );
   } catch (err: any) {
     console.error('Webhook signature verification failed:', err.message);
@@ -38,8 +75,6 @@ export default defineEventHandler(async (event) => {
       message: 'Webhook signature verification failed'
     });
   }
-
-  console.log(`Received webhook event: ${stripeEvent.type}`);
 
   switch (stripeEvent.type) {
     case 'payment_intent.succeeded':
