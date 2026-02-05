@@ -1,20 +1,7 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-import { process } from 'std-env';
+import { process } from 'std-env'
 
 export default defineNuxtConfig({
-  compatibilityDate: '2026-01-02',
-  future: { compatibilityVersion: 4 },
-  app: {
-    head: {
-      title: 'Dandy Breeze Creamery', // default fallback title
-      htmlAttrs: {
-        lang: 'en',
-      },
-      link: [
-        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
-      ]
-    }
-  },
   modules: [
     '@nuxthub/core',
     '@nuxt/eslint',
@@ -22,6 +9,19 @@ export default defineNuxtConfig({
     '@vueuse/nuxt',
     'nuxt-auth-utils'
   ],
+  devtools: { enabled: true },
+  app: {
+    head: {
+      title: 'Dandy Breeze Creamery', // default fallback title
+      htmlAttrs: {
+        lang: 'en'
+      },
+      link: [
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }
+      ]
+    }
+  },
+  css: ['~/assets/css/tailwind.css'],
   runtimeConfig: {
     // Secret keys (server-side only)
     stripeSecretKey: process.env.STRIPE_SECRET_KEY,
@@ -48,19 +48,23 @@ export default defineNuxtConfig({
     '/who-we-are/': { redirect: { to: '/story', statusCode: 301 } },
 
     '/barn-cows': { redirect: { to: '/story', statusCode: 301 } },
-    '/barn-cows/': { redirect: { to: '/story', statusCode: 301 } },
+    '/barn-cows/': { redirect: { to: '/story', statusCode: 301 } }
 
   },
-  css: ["~/assets/css/tailwind.css"],
-  hub: {
-    blob: true,
-    database: true,
-    // Configure hub for custom domain
-    url: process.env.NODE_ENV === 'development' ? 'https://local.ncaa.org:3000' : undefined
-
+  devServer: {
+    host: 'local.growdaddy.app',
+    https: {
+      key: process.env.GROWDADDY_KEY,
+      cert: process.env.GROWDADDY_CERT
+    }
   },
+  future: { compatibilityVersion: 4 },
+  experimental: {
+    viewTransition: true
+  },
+  compatibilityDate: '2026-01-02',
   nitro: {
-    preset: "cloudflare_module",
+    preset: 'cloudflare_module',
     cloudflare: {
       deployConfig: true,
       nodeCompat: true
@@ -69,10 +73,19 @@ export default defineNuxtConfig({
       tasks: true
     }
   },
-  experimental: {
-    viewTransition: true
+  hub: {
+    blob: true,
+    database: true,
+    // Configure hub for custom domain
+    url: process.env.NODE_ENV === 'development' ? 'https://local.growdaddy.app:3000' : undefined
+
   },
-  devtools: { enabled: true },
+  postcss: {
+    plugins: {
+      tailwindcss: {},
+      autoprefixer: {}
+    }
+  },
   eslint: {
     config: {
       stylistic: {
@@ -80,18 +93,5 @@ export default defineNuxtConfig({
         commaDangle: 'never'
       }
     }
-  },
-  postcss: {
-    plugins: {
-      tailwindcss: {},
-      autoprefixer: {},
-    },
-  },
-  devServer: {
-    host: 'local.ncaa.org',
-    https: {
-      key: process.env.NCAA_KEY,
-      cert: process.env.NCAA_CERT
-    }
-  },
+  }
 })
