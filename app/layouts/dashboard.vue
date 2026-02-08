@@ -72,7 +72,7 @@ const logout = async () => {
 
     <!-- Mobile menu -->
     <div v-if="isMobileMenuOpen" class="lg:hidden fixed inset-0 z-40">
-      <div class="fixed inset-0 bg-gray-600 bg-opacity-75" @click="toggleMobileMenu"></div>
+      <div class="fixed inset-0 bg-gray-600/75" @click="toggleMobileMenu"></div>
       <div class="relative flex-1 flex flex-col w-full bg-white">
         <div class="flex-1 h-0 pt-5 pb-4 overflow-y-auto">
           <div class="flex items-center flex-shrink-0 px-4">

@@ -186,10 +186,17 @@ definePageMeta({
       <div class="card bg-white p-6 rounded-lg shadow-card">
         <h2 class="text-lg font-semibold text-gray-900 mb-4">Orders This Week</h2>
         <div class="h-72">
-          <Bar
-            :data="orderChartData"
-            :options="chartOptions"
-          />
+          <ClientOnly>
+            <Bar
+              :data="orderChartData"
+              :options="chartOptions"
+            />
+            <template #fallback>
+              <div class="flex items-center justify-center h-full">
+                <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+              </div>
+            </template>
+          </ClientOnly>
         </div>
       </div>
 

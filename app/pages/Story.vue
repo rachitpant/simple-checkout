@@ -130,7 +130,7 @@ const closeGallery = () => {
     </div>
 
     <!-- Photo Gallery Modal -->
-    <div v-if="showGallery && currentImage" class="fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center">
+    <div v-if="showGallery && currentImage" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center">
       <div class="relative max-w-4xl w-full mx-4">
         <!-- Close Button -->
         <button

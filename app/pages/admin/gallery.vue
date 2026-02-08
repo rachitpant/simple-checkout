@@ -105,7 +105,7 @@ const saveEditedCaption = async () => {
             :alt="image.caption"
             class="absolute inset-0 w-full h-full object-cover"
           >
-          <div class="absolute inset-0 bg-black bg-opacity-50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center space-x-3">
+          <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center space-x-3">
             <button
               @click="editImage(image)"
               class="p-2 bg-white rounded-full text-gray-700 hover:text-primary"

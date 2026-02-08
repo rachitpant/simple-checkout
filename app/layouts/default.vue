@@ -410,55 +410,57 @@ const handlePasswordReset = async () => {
               {{ cartStore.getQuantityInCart() }}
             </span>
           </button>
-          <div v-if="!loggedIn" class="relative">
-            <button @click="openAuthModal" class="bg-blue-600 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-blue-700 transition-colors">
-              Sign In
-            </button>
-          </div>
-
-          <div v-else-if="user" class="relative profile-menu" ref="profileMenuRef">
-            <button
-              @click.stop="toggleUserMenu"
-              class="flex items-center space-x-2 focus:outline-none"
-            >
-              <img
-                :src="user.picture"
-                :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')"
-                class="w-10 h-10 rounded-full object-cover border-4 border-blue-600"
-              >
-              <ChevronDown
-                class="w-4 h-4 text-gray-600"
-                :class="{ 'transform rotate-180': isUserMenuOpen }"
-              />
-            </button>
-
-            <!-- Dropdown Menu -->
-            <div
-              v-if="isUserMenuOpen"
-              class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 ring-1 ring-black ring-opacity-5"
-            >
-              <div class="px-4 py-2 text-sm text-gray-700 border-b border-gray-100">
-                <p class="font-medium">{{ user.name }}</p>
-                <p class="text-gray-500 text-xs">{{ user.email }}</p>
-              </div>
-              <button
-                v-if="!isCheckoutPage && user.isAdmin"
-                @click="navigateTo('/admin')"
-                class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-              >
-                <Settings class="w-4 h-4 mr-2" />
-                Admin
-              </button>
-              <button
-                v-if="!isCheckoutPage"
-                @click="handleLogout"
-                class="w-full flex items-center px-4 py-2 text-sm text-gray-700"
-              >
-                <LogOut class="w-4 h-4 mr-2" />
-                Sign out
+          <ClientOnly>
+            <div v-if="!loggedIn" class="relative">
+              <button @click="openAuthModal" class="bg-blue-600 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-blue-700 transition-colors">
+                Sign In
               </button>
             </div>
-          </div>
+
+            <div v-else-if="user" class="relative profile-menu" ref="profileMenuRef">
+              <button
+                @click.stop="toggleUserMenu"
+                class="flex items-center space-x-2 focus:outline-none"
+              >
+                <img
+                  :src="user.picture"
+                  :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')"
+                  class="w-10 h-10 rounded-full object-cover border-4 border-blue-600"
+                >
+                <ChevronDown
+                  class="w-4 h-4 text-gray-600"
+                  :class="{ 'transform rotate-180': isUserMenuOpen }"
+                />
+              </button>
+
+              <!-- Dropdown Menu -->
+              <div
+                v-if="isUserMenuOpen"
+                class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 ring-1 ring-black ring-opacity-5"
+              >
+                <div class="px-4 py-2 text-sm text-gray-700 border-b border-gray-100">
+                  <p class="font-medium">{{ user.name }}</p>
+                  <p class="text-gray-500 text-xs">{{ user.email }}</p>
+                </div>
+                <button
+                  v-if="!isCheckoutPage && user.isAdmin"
+                  @click="navigateTo('/admin')"
+                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                >
+                  <Settings class="w-4 h-4 mr-2" />
+                  Admin
+                </button>
+                <button
+                  v-if="!isCheckoutPage"
+                  @click="handleLogout"
+                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700"
+                >
+                  <LogOut class="w-4 h-4 mr-2" />
+                  Sign out
+                </button>
+              </div>
+            </div>
+          </ClientOnly>
         </div>
       </div>
     </nav>
@@ -508,7 +510,7 @@ const handlePasswordReset = async () => {
     <!-- Cart Side Panel -->
     <div
       v-if="isCartOpen"
-      class="fixed inset-0 bg-black bg-opacity-50 z-50"
+      class="fixed inset-0 bg-black/50 z-50"
       @click="toggleCart"
     ></div>
     <div
@@ -627,7 +629,7 @@ const handlePasswordReset = async () => {
       </div>
     </div>
     <!-- Auth Modal -->
-    <div v-if="showAuthModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div v-if="showAuthModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
       <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 relative">
         <button
           @click="closeAuthModal"
@@ -807,7 +809,7 @@ const handlePasswordReset = async () => {
       </div>
     </div>
     <!-- Reset Password Modal -->
-    <div v-if="showResetPasswordModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div v-if="showResetPasswordModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
       <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 relative">
         <button
           @click="closeResetPasswordModal"
