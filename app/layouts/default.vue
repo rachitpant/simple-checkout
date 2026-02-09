@@ -22,7 +22,7 @@ onMounted(() => {
   const action = route.query.action as string;
 
   if (verified === 'success') {
-    showSuccessToast("🎉 Email verified successfully! Welcome to Dandy Breeze!");
+    showSuccessToast("🎉 Email verified successfully! Welcome!");
 
     // Clean up URL by removing the query parameter
     const newUrl = new URL(window.location.href);
@@ -378,8 +378,8 @@ const handlePasswordReset = async () => {
       <div class="relative max-w-7xl mx-auto px-4 flex items-start justify-between pt-4">
         <!-- Logo -->
         <div class="flex items-center">
-          <NuxtLink to="/">
-          <img src="/logo-no-background.png" alt="Dandy Breeze Logo" class="h-32 w-auto">
+          <NuxtLink to="/" class="text-3xl font-bold text-blue-600 hover:text-blue-700 transition-colors">
+            Your Store
           </NuxtLink>
         </div>
 
@@ -387,8 +387,8 @@ const handlePasswordReset = async () => {
         <button class="hidden md:flex bg-white/10 backdrop-blur-md text-white px-8 py-4 rounded-full text-xl border-2 border-white/30 hover:bg-white/20 transition-all">
           <div class="flex-1 flex justify-center space-x-12">
             <NuxtLink to="/order" class="text-[#003366] hover:text-blue-600 font-bold transition-colors text-2xl">Order</NuxtLink>
-            <NuxtLink to="/difference" class="text-[#003366] hover:text-blue-600 font-medium transition-colors text-2xl">The Difference</NuxtLink>
-            <NuxtLink to="/story" class="text-[#003366] hover:text-blue-600 font-bold transition-colors text-2xl">Our Story</NuxtLink>
+            <NuxtLink to="/features" class="text-[#003366] hover:text-blue-600 font-medium transition-colors text-2xl">Features</NuxtLink>
+            <NuxtLink to="/about" class="text-[#003366] hover:text-blue-600 font-bold transition-colors text-2xl">About</NuxtLink>
           </div>
         </button>
 
@@ -476,8 +476,8 @@ const handlePasswordReset = async () => {
       <div class="max-w-7xl mx-auto px-4">
         <div class="grid md:grid-cols-4 gap-12">
           <div class="col-span-2">
-            <h3 class="text-3xl font-bold mb-6">Dandy Breeze</h3>
-            <p class="text-gray-400 mb-4">Premium Jersey milk from our family farm in Sheridan, Indiana. Continuing a tradition of excellence since the 90s.</p>
+            <h3 class="text-3xl font-bold mb-6">Your Store Name</h3>
+            <p class="text-gray-400 mb-4">Premium products from our family business. Your tagline or description goes here.</p>
             <div class="flex space-x-4">
               <a href="#" class="text-gray-400 hover:text-white transition-colors">Facebook</a>
               <a href="#" class="text-gray-400 hover:text-white transition-colors">Instagram</a>
@@ -487,7 +487,7 @@ const handlePasswordReset = async () => {
           <div>
             <h3 class="text-xl font-bold mb-6">Quick Links</h3>
             <ul class="space-y-4">
-              <li><NuxtLink to="/story" class="text-gray-400 hover:text-white transition-colors">About Us</NuxtLink></li>
+              <li><NuxtLink to="/about" class="text-gray-400 hover:text-white transition-colors">About Us</NuxtLink></li>
               <li><NuxtLink to="/order" class="text-gray-400 hover:text-white transition-colors">Our Products</NuxtLink></li>
               <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Contact</a></li>
             </ul>
@@ -495,14 +495,14 @@ const handlePasswordReset = async () => {
           <div>
             <h3 class="text-xl font-bold mb-6">Contact</h3>
             <ul class="space-y-4 text-gray-400">
-              <li>Sheridan, Indiana</li>
-              <li>info@dandybreezedairy.com</li>
+              <li>Your City, State</li>
+              <li>contact@yourstore.com</li>
               <li>(555) 123-4567</li>
             </ul>
           </div>
         </div>
         <div class="mt-12 pt-8 border-t border-gray-800 text-center text-gray-400">
-          <p>&copy; 2025 Dandy Breeze Dairy. All rights reserved.</p>
+          <p>&copy; 2025 Your Store Name. All rights reserved.</p>
         </div>
       </div>
     </footer>

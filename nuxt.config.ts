@@ -12,7 +12,7 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   app: {
     head: {
-      title: 'Dandy Breeze Creamery', // default fallback title
+      title: 'Your Store Name', // default fallback title - customize this
       htmlAttrs: {
         lang: 'en'
       },
@@ -40,16 +40,9 @@ export default defineNuxtConfig({
     }
   },
   routeRules: {
-    // Permanent redirects
+    // Permanent redirects - customize these for your store
     '/purchase': { redirect: { to: '/order', statusCode: 301 } },
-    '/purchase/': { redirect: { to: '/order', statusCode: 301 } },
-
-    '/who-we-are': { redirect: { to: '/story', statusCode: 301 } },
-    '/who-we-are/': { redirect: { to: '/story', statusCode: 301 } },
-
-    '/barn-cows': { redirect: { to: '/story', statusCode: 301 } },
-    '/barn-cows/': { redirect: { to: '/story', statusCode: 301 } }
-
+    '/purchase/': { redirect: { to: '/order', statusCode: 301 } }
   },
   devServer: {
     host: 'local.growdaddy.app',

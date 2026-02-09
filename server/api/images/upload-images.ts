@@ -6,7 +6,7 @@ export default eventHandler(async (event) => {
   const images = [
     {
       url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123749582-ICGW1WGMZ7RGHM1FHUBM/IMG_0001.JPG",
-      caption: "Tom and Sally Waitt at Dandy Breeze Dairy"
+      caption: "Sample image caption"
     },
     {
       url: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598123627573-WPOL1NNSTWBYX3H8T3TR/DSC_8335%2B%282%29.jpeg",

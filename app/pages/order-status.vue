@@ -209,8 +209,8 @@ definePageMeta({
               <div>
                 <h3 class="font-medium text-blue-800">Pickup Location</h3>
                 <p class="text-blue-700">
-                  Dandy Breeze Dairy Farm<br>
-                  2317 North 1100 East, Sheridan, IN 46069<br>
+                  Your Store Name<br>
+                  Your Store Address<br>
                 </p>
               </div>
             </div>

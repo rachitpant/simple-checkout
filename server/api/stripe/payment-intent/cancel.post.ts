@@ -6,7 +6,7 @@ const stripe = new Stripe(config.stripeSecretKey, {
   apiVersion: '2025-06-30.basil'
 });
 
-const CART_PAYMENT_INTENT_COOKIE_NAME = 'dandy_breeze_payment_intent';
+const CART_PAYMENT_INTENT_COOKIE_NAME = 'store_payment_intent';
 
 // Validate request body
 const cancelPaymentIntentSchema = z.object({

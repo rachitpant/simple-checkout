@@ -144,7 +144,7 @@ const isValidEmail = (email: string) => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   return emailRegex.test(email)
 }
-const CART_COOKIE_NAME = 'dandy_breeze_shopping_cart'
+const CART_COOKIE_NAME = 'store_shopping_cart'
 
 // Extract Stripe elements initialization into a separate function
 const initializeStripeElements = async () => {
@@ -185,7 +185,7 @@ const initializeStripeElements = async () => {
 
     // Create Express Checkout Element for Apple Pay and Google Pay only
     expressCheckoutElement.value = elements.value.create('expressCheckout', {
-      business: { name: 'Dandy Breeze Creamery' },
+      business: { name: 'Your Store Name' },
       buttonTheme: {
         applePay: 'black',
         googlePay: 'white',

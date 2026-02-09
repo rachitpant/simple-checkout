@@ -7,9 +7,9 @@ const stripe = new Stripe(config.stripeSecretKey, {
   apiVersion: '2025-06-30.basil'
 });
 
-const CART_PAYMENT_INTENT_COOKIE_NAME = 'dandy_breeze_payment_intent';
-const CART_COOKIE_NAME = 'dandy_breeze_shopping_cart';
-const CART_COUPON_CODE_COOKIE_NAME = 'dandy_breeze_cart_coupon_code';
+const CART_PAYMENT_INTENT_COOKIE_NAME = 'store_payment_intent';
+const CART_COOKIE_NAME = 'store_shopping_cart';
+const CART_COUPON_CODE_COOKIE_NAME = 'store_cart_coupon_code';
 
 export default defineEventHandler(async (event) => {
     const cartCookie = getCookie(event, CART_COOKIE_NAME);

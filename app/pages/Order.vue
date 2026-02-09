@@ -1,25 +1,25 @@
 <script setup lang="ts">
 
 useHead({
-  title: 'Order Farm-Fresh Milk — Dandy Breeze Creamery',
+  title: 'Order Products — Your Store Name',
   meta: [
     {
       name: 'description',
       content:
-        'Order white or chocolate whole milk from pasture-raised Jersey cows. Pickup fresh from our family farm in Sheridan, Indiana.',
+        'Order premium products from our store. Pickup available at our location.',
     },
-    { property: 'og:site_name', content: 'Dandy Breeze Creamery' },
-    { property: 'og:title', content: 'Order Farm-Fresh Milk — Dandy Breeze Creamery' },
-    { property: 'og:description', content: 'Shop Dandy Breeze Creamery milk online and pick up fresh at our farm. Pasture-raised Jersey cows, bottled with care.' },
-    { property: 'og:url', content: 'https://www.dandybreezedairy.com/order' },
+    { property: 'og:site_name', content: 'Your Store Name' },
+    { property: 'og:title', content: 'Order Products — Your Store Name' },
+    { property: 'og:description', content: 'Shop our premium products online and pick up at our location.' },
+    { property: 'og:url', content: 'https://www.yourstore.com/order' },
     { property: 'og:type', content: 'product.group' },
-    { property: 'og:image', content: 'https://www.dandybreezedairy.com/hero.jpeg' },
+    { property: 'og:image', content: 'https://www.yourstore.com/hero.jpeg' },
     { name: 'twitter:card', content: 'summary_large_image' },
-    { name: 'twitter:title', content: 'Order Farm-Fresh Milk — Dandy Breeze Creamery' },
-    { name: 'twitter:description', content: 'Place your milk order online and enjoy farm-fresh dairy from our pasture-raised Jersey cows.' },
-    { name: 'twitter:image', content: 'https://www.dandybreezedairy.com/hero.jpeg' },
+    { name: 'twitter:title', content: 'Order Products — Your Store Name' },
+    { name: 'twitter:description', content: 'Place your order online and pick up at our location.' },
+    { name: 'twitter:image', content: 'https://www.yourstore.com/hero.jpeg' },
   ],
-  link: [{ rel: 'canonical', href: 'https://www.dandybreezedairy.com/order' }],
+  link: [{ rel: 'canonical', href: 'https://www.yourstore.com/order' }],
 })
 
 import { ShoppingCart, Plus, Minus, Loader, Check, AlertCircle, Clock } from 'lucide-vue-next';
@@ -115,9 +115,9 @@ const getQuantity = (productId: number) => {
   <div class="pt-40 pb-20">
     <div class="max-w-7xl mx-auto px-4">
       <div class="text-center mb-16">
-        <h1 class="text-5xl font-bold mb-6">Fresh From Our Farm</h1>
+        <h1 class="text-5xl font-bold mb-6">Our Products</h1>
         <p class="text-xl text-gray-600 max-w-2xl mx-auto">
-          Place your order by Thursday for Saturday pickup. All orders must be picked up at our farm in Sheridan, Indiana.
+          Place your order by the deadline for scheduled pickup. All orders must be picked up at our location.
         </p>
       </div>
 
@@ -147,9 +147,9 @@ const getQuantity = (productId: number) => {
       <div v-if="isStoreOpen" class="bg-blue-50 border-l-4 border-blue-600 p-6 rounded-lg mb-12">
         <div class="flex">
           <div class="ml-3">
-            <h3 class="text-lg font-medium text-blue-800">New !!! Never Miss Your Weekly Milk!</h3>
+            <h3 class="text-lg font-medium text-blue-800">New! Never Miss Your Weekly Order!</h3>
             <div class="mt-2 text-blue-700">
-              <p>Subscribe to our weekly pickup service and guarantee your milk availability. Save time and money with our subscription program.</p>
+              <p>Subscribe to our weekly pickup service and guarantee product availability. Save time and money with our subscription program.</p>
               <NuxtLink
                 to="/subscription"
                 class="mt-3 bg-blue-600 text-white px-6 py-2 rounded-full text-sm font-medium hover:bg-blue-700 transition-colors inline-flex items-center"
@@ -230,19 +230,19 @@ const getQuantity = (productId: number) => {
         <ul class="space-y-4 text-gray-700">
           <li class="flex items-center">
             <span class="w-4 h-4 bg-blue-600 rounded-full mr-3"></span>
-            Orders must be placed by Thursday for Saturday pickup
+            Orders must be placed by the weekly deadline
           </li>
           <li class="flex items-center">
             <span class="w-4 h-4 bg-blue-600 rounded-full mr-3"></span>
-            Pickup location: 2317 North 1100 East, Sheridan, IN 46069
+            Pickup location: Your Store Address
           </li>
           <li class="flex items-center">
             <span class="w-4 h-4 bg-blue-600 rounded-full mr-3"></span>
-            Pickup hours: Saturday 9:00 AM - 1:00 PM
+            Pickup hours: Check our schedule
           </li>
           <li class="flex items-center">
             <span class="w-4 h-4 bg-blue-600 rounded-full mr-3"></span>
-            Questions? Call us at 317-508-4978
+            Questions? Contact us at (555) 123-4567
           </li>
         </ul>
       </div>

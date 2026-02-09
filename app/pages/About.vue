@@ -2,46 +2,28 @@
 import { ref } from 'vue';
 import { ChevronLeft, ChevronRight, X } from 'lucide-vue-next';
 import type { Image } from '~~/types';
+
 useHead({
-  title: 'Our Story & Jersey Herd — Dandy Breeze Creamery',
+  title: 'About Us - Your Store Name',
   meta: [
-    {
-      name: 'description',
-      content:
-        'Learn the story of the Waitt family farm in Sheridan, IN. Meet our Jersey cows, raised on pasture with care, producing milk full of flavor and nutrition.',
-    },
-    { property: 'og:site_name', content: 'Dandy Breeze Creamery' },
-    { property: 'og:title', content: 'Our Story & Jersey Herd — Dandy Breeze Creamery' },
-    { property: 'og:description', content: 'Family-owned and operated since 2017. Discover our farm, our Jersey cows, and the story behind every bottle of milk.' },
-    { property: 'og:url', content: 'https://www.dandybreezedairy.com/story' },
-    { property: 'og:type', content: 'article' },
-    { property: 'og:image', content: 'https://www.dandybreezedairy.com/images/hero-story.jpg' },
-    { name: 'twitter:card', content: 'summary_large_image' },
-    { name: 'twitter:title', content: 'Our Story & Jersey Herd — Dandy Breeze Creamery' },
-    { name: 'twitter:description', content: 'The Waitt family dairy: raising Jersey cows on pasture and bottling fresh milk in Sheridan, Indiana.' },
-    { name: 'twitter:image', content: 'https://www.dandybreezedairy.com/images/hero-story.jpg' },
+    { name: 'description', content: 'Learn about our family business and our commitment to quality.' },
   ],
-  link: [{ rel: 'canonical', href: 'https://www.dandybreezedairy.com/story' }],
-})
+});
+
 const showGallery = ref(false);
 const currentImageIndex = ref(0);
-
 const images = ref<Image[]>([]);
 
 onMounted(async () => {
-  // First, ensure images are uploaded (you might want to do this elsewhere, like in a build step)
-  //await useFetch('/api/images/upload-images')
-
-  // Then, fetch the list of images
   const { data } = await useFetch<Image[]>('/api/images/list-images', {
-    key: 'gallery-images',      // Unique key for Nuxt cache
-    server: true,               // Ensures fresh fetch on SSR
+    key: 'gallery-images',
+    server: true,
     query: { prefix: 'gallery' }
-  })
+  });
   if (data.value) {
-    images.value = data.value
+    images.value = data.value;
   }
-})
+});
 
 const currentImage = computed(() => images.value[currentImageIndex.value] || null);
 
@@ -65,17 +47,18 @@ const closeGallery = () => {
     <div class="max-w-7xl mx-auto px-4">
       <!-- Hero Section -->
       <div class="text-center mb-16">
-        <h1 class="text-5xl font-bold mb-6">Our Story</h1>
-        <p class="text-2xl text-gray-600">One family, one farm.</p>
+        <h1 class="text-5xl font-bold mb-6">About Us</h1>
+        <p class="text-2xl text-gray-600">Our family, our passion.</p>
       </div>
 
       <!-- Main Content -->
       <div class="grid md:grid-cols-2 gap-12 items-center mb-20">
         <div>
           <p class="text-xl text-gray-700 mb-8 leading-relaxed">
-            The Dandy Breeze is family owned and operated by the Waitt family. Tom and Sally Waitt have been milking cows for over 30 years. They graduated from Purdue University in Farm and Agricultural Science. For the past 30 years, they have been selling milk to co-ops. It has been a 15 year family dream that came true in the summer of 2017.
+            We are a family-owned and operated business with decades of experience. Our founders started with a simple dream: to provide the highest quality products to our community. That dream has become a reality, and we continue to serve our customers with the same dedication and passion.
           </p>
           <button
+            v-if="images.length > 0"
             @click="showGallery = true"
             class="text-blue-600 font-medium hover:text-blue-700 transition-colors flex items-center"
           >
@@ -84,12 +67,8 @@ const closeGallery = () => {
           </button>
         </div>
         <div class="flex justify-center">
-          <div class="w-3/5">
-            <img
-              src="/jersey_cow.jpg"
-              alt="Tom and Sally Waitt"
-              class="rounded-3xl shadow-xl w-full"
-            >
+          <div class="w-3/5 bg-gray-200 rounded-3xl h-64 flex items-center justify-center">
+            <span class="text-gray-500 text-lg">Team Photo Placeholder</span>
           </div>
         </div>
       </div>
@@ -100,29 +79,29 @@ const closeGallery = () => {
         <div class="space-y-12">
           <div class="flex">
             <div class="w-32 flex-shrink-0 text-right pr-8">
-              <span class="text-blue-600 font-bold">1983</span>
+              <span class="text-blue-600 font-bold">Year 1</span>
             </div>
             <div class="flex-grow border-l-2 border-blue-100 pl-8 pb-12">
               <h3 class="text-xl font-bold mb-2">The Beginning</h3>
-              <p class="text-gray-600">Tom and Sally graduate from Purdue University and start their dairy farming journey.</p>
+              <p class="text-gray-600">Our founders started with a vision to create something special for the community.</p>
             </div>
           </div>
           <div class="flex">
             <div class="w-32 flex-shrink-0 text-right pr-8">
-              <span class="text-blue-600 font-bold">2002</span>
+              <span class="text-blue-600 font-bold">Year 5</span>
             </div>
             <div class="flex-grow border-l-2 border-blue-100 pl-8 pb-12">
-              <h3 class="text-xl font-bold mb-2">The Dream</h3>
-              <p class="text-gray-600">The idea of creating their own dairy brand begins to take shape.</p>
+              <h3 class="text-xl font-bold mb-2">Growth</h3>
+              <p class="text-gray-600">We expanded our operations and began reaching more customers in the region.</p>
             </div>
           </div>
           <div class="flex">
             <div class="w-32 flex-shrink-0 text-right pr-8">
-              <span class="text-blue-600 font-bold">2017</span>
+              <span class="text-blue-600 font-bold">Today</span>
             </div>
             <div class="flex-grow border-l-2 border-blue-100 pl-8">
-              <h3 class="text-xl font-bold mb-2">Dream Realized</h3>
-              <p class="text-gray-600">Dandy Breeze Dairy officially launches, bringing fresh Jersey milk directly to Indiana families.</p>
+              <h3 class="text-xl font-bold mb-2">Going Strong</h3>
+              <p class="text-gray-600">We continue to serve our community with premium products and exceptional service.</p>
             </div>
           </div>
         </div>

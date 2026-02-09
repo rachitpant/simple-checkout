@@ -32,12 +32,12 @@ const requestNotification = async () => {
       <!-- Hero Section -->
       <div class="text-center mb-16">
         <div class="flex items-center justify-center gap-4 mb-6">
-          <h1 class="text-5xl font-bold">Weekly Milk Subscription</h1>
+          <h1 class="text-5xl font-bold">Weekly Subscription</h1>
           <div class="text-2xl text-gray-400 italic font-light">Coming soon</div>
         </div>
 
         <p class="text-xl text-gray-600 max-w-3xl mx-auto">
-          Never run out of fresh milk again! Subscribe to our weekly pickup service and enjoy guaranteed availability of our premium Jersey milk.
+          Never run out of your favorite products again! Subscribe to our weekly pickup service and enjoy guaranteed availability of our premium products.
         </p>
       </div>
 
@@ -97,7 +97,7 @@ const requestNotification = async () => {
             <CheckCircle2 class="w-6 h-6 text-green-600 mt-1 flex-shrink-0" />
             <div class="ml-4">
               <h3 class="text-xl font-bold mb-2">Use Balance for Other Products</h3>
-              <p class="text-gray-600">Apply your subscription balance to chocolate milk or other dairy products.</p>
+              <p class="text-gray-600">Apply your subscription balance to other products in our store.</p>
             </div>
           </div>
           <div class="flex items-start">
