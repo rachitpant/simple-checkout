@@ -206,7 +206,7 @@ const getStatusBadgeClass = computed(() => {
     case 'pending':
       return 'bg-yellow-100 text-yellow-800'
     case 'fulfilled':
-      return 'bg-green-100 text-green-800'
+      return 'bg-success-light text-success-dark'
     case 'cancelled':
       return 'bg-red-100 text-red-800'
     case 'refunded':
@@ -258,7 +258,7 @@ definePageMeta({
             :href="`https://dashboard.stripe.com/payments/${order.paymentIntentId}`"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center text-blue-600 hover:text-blue-800 transition-colors mr-3"
+            class="inline-flex items-center text-primary hover:text-primary-dark transition-colors mr-3"
             title="View in Stripe Dashboard"
           >
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -277,7 +277,7 @@ definePageMeta({
         <button
           v-if="canFulfill"
           @click="openConfirmModal('complete')"
-          class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors"
+          class="bg-success text-white px-4 py-2 rounded-md hover:bg-success-dark transition-colors"
         >
           Fulfill Order
         </button>
@@ -490,15 +490,15 @@ definePageMeta({
                   </p>
 
                   <!-- Show existing refunds if any -->
-                  <div v-if="hasRefunds" class="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
+                  <div v-if="hasRefunds" class="bg-secondary/10 border border-secondary/30 rounded-md p-3 mb-4">
                     <div class="flex">
                       <div class="flex-shrink-0">
-                        <svg class="h-5 w-5 text-blue-400" viewBox="0 0 20 20" fill="currentColor">
+                        <svg class="h-5 w-5 text-secondary" viewBox="0 0 20 20" fill="currentColor">
                           <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
                         </svg>
                       </div>
                       <div class="ml-3">
-                        <p class="text-sm text-blue-700">
+                        <p class="text-sm text-secondary-dark">
                           Total refunds of <strong>${{ totalOrderRefunds.toFixed(2) }}</strong> were already issued for this order.
                         </p>
                       </div>
@@ -514,7 +514,7 @@ definePageMeta({
                           type="radio"
                           :value="true"
                           name="refundType"
-                          class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                          class="h-4 w-4 text-primary focus:ring-primary border-gray-300"
                         >
                         <span class="ml-2 text-sm text-gray-700">
                         Refund full remaining balance (${{ remainingBalance.toFixed(2) }})
@@ -529,7 +529,7 @@ definePageMeta({
                           type="radio"
                           :value="false"
                           name="refundType"
-                          class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                          class="h-4 w-4 text-primary focus:ring-primary border-gray-300"
                         >
                         <span class="ml-2 text-sm text-gray-700">
                         Refund specific amount
@@ -553,7 +553,7 @@ definePageMeta({
                           step="0.01"
                           :max="remainingBalance"
                           min="0.01"
-                          class="block w-full pl-7 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                          class="block w-full pl-7 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"
                           placeholder="0.00"
                         >
                       </div>
@@ -571,7 +571,7 @@ definePageMeta({
                         id="refundReason"
                         v-model="refundReason"
                         rows="3"
-                        class="block w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        class="block w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"
                         placeholder="Enter reason for refund..."
                       ></textarea>
                       <p class="mt-1 text-xs text-gray-500">
@@ -600,7 +600,7 @@ definePageMeta({
               'w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm',
               actionType === 'refund' && (!refundFullBalance && (refundAmount <= 0 || refundAmount > remainingBalance))
                 ? 'bg-gray-400 cursor-not-allowed'
-                : 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500'
+                : 'bg-primary hover:bg-primary-dark focus:ring-primary'
             ]"
             >
               Confirm
@@ -619,7 +619,7 @@ definePageMeta({
   </div>
   <div v-else class="text-center py-12">
     <p class="text-xl text-gray-600">Order not found.</p>
-    <NuxtLink to="/admin/orders" class="mt-4 inline-block bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors">
+    <NuxtLink to="/admin/orders" class="mt-4 inline-block bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors">
       Back to Orders
     </NuxtLink>
   </div>

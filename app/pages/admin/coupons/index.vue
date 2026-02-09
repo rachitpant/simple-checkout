@@ -146,7 +146,7 @@ const getStatusBadgeClass = (coupon: Coupon) => {
   if (couponStore.isCouponExpired(coupon)) {
     return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800'
   } else if (coupon.isActive) {
-    return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800'
+    return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-light text-success-dark'
   } else {
     return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800'
   }
@@ -260,7 +260,7 @@ onMounted(() => {
                 {{ coupon.usageCount }}{{ coupon.usageLimit ? `/${coupon.usageLimit}` : '' }}
                 <div v-if="coupon.usageLimit" class="w-full bg-gray-200 rounded-full h-2 mt-1">
                   <div
-                    class="bg-blue-600 h-2 rounded-full"
+                    class="bg-primary h-2 rounded-full"
                     :style="{ width: `${getUsagePercentage(coupon)}%` }"
                   ></div>
                 </div>
@@ -279,7 +279,7 @@ onMounted(() => {
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
               <button
                 @click="openEditModal(coupon)"
-                class="text-blue-600 hover:text-blue-900 mr-3"
+                class="text-primary hover:text-primary-dark mr-3"
               >
                 Edit
               </button>
@@ -413,7 +413,7 @@ onMounted(() => {
               <input
                 v-model="newCoupon.isActive"
                 type="checkbox"
-                class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded"
+                class="focus:ring-primary h-4 w-4 text-primary border-gray-300 rounded"
               >
               <label class="ml-2 block text-sm text-gray-900">
                 Active (coupon can be used immediately)
