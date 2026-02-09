@@ -215,7 +215,7 @@ definePageMeta({
           <select
             id="statusFilter"
             v-model="statusFilter"
-            class="input"
+            class="input h-11"
           >
             <option value="all">All Statuses</option>
             <option value="pending">Pending</option>
@@ -229,7 +229,7 @@ definePageMeta({
           <select
             id="dateRange"
             v-model="dateRangeFilter"
-            class="input"
+            class="input h-11"
           >
             <option value="current">Current Week</option>
             <option v-for="week in orderStore.weeks" :key="week.id" :value="week.id">
@@ -247,7 +247,7 @@ definePageMeta({
             type="text"
             v-model="searchQuery"
             placeholder="Search by ID, name, or email"
-            class="input"
+            class="input h-11"
           >
         </div>
       </div>
