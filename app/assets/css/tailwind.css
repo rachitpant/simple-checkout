@@ -2,53 +2,81 @@
 @import "vue-multiselect/dist/vue-multiselect.css";
 
 @theme {
-    /* Custom colors */
-    --color-primary: #0F3A5D;
-    --color-primary-light: #1E5D8C;
-    --color-primary-dark: #092A44;
+    /* Primary Color Palette - Dark charcoal/black tones from Oakayu */
+    --color-primary: #222222;
+    --color-primary-50: #F5F5F5;
+    --color-primary-100: #E8E8E8;
+    --color-primary-200: #D4D4D4;
+    --color-primary-300: #B0B0B0;
+    --color-primary-400: #888888;
+    --color-primary-500: #555555;
+    --color-primary-600: #333333;
+    --color-primary-700: #222222;
+    --color-primary-800: #1A1A1A;
+    --color-primary-900: #111111;
 
+    /* Secondary Color Palette - restaurant-app blue aliases (used by admin UI) */
     --color-secondary: #4CA2D5;
     --color-secondary-light: #6FBCEB;
     --color-secondary-superlight: #F5F8FB;
     --btn-secondary: #F5F8FB;
     --color-secondary-dark: #3788B8;
 
-    --color-accent: #F7F2E9;
-    --color-accent-light: #FFF9F0;
-    --color-accent-dark: #E9E0D2;
+    /* Secondary Color Palette - Warm neutral/beige tones (used by storefront) */
+    --color-secondary-50: #FDFCFB;
+    --color-secondary-100: #F9F5F0;
+    --color-secondary-200: #F0E8DD;
+    --color-secondary-300: #E5D9CA;
+    --color-secondary-400: #DBAD84;
+    --color-secondary-500: #C49A6C;
+    --color-secondary-600: #A67D52;
+    --color-secondary-700: #7A5C3D;
+    --color-secondary-800: #4E3B27;
+    --color-secondary-900: #2A1F15;
 
-    --color-success: #34D399;
-    --color-success-light: #6EE7B7;
-    --color-success-dark: #10B981;
+    /* Accent Colors */
+    --color-accent: #EFEFEF;
+    --color-accent-light: #F5F5F5;
+    --color-accent-dark: #DADADA;
 
-    --color-warning: #FBBF24;
-    --color-warning-light: #FCD34D;
-    --color-warning-dark: #F59E0B;
+    /* Status Colors */
+    --color-success: #027A48;
+    --color-success-light: #ECFDF3;
+    --color-success-dark: #015C36;
+    --color-warning: #F59E0B;
+    --color-warning-light: #FBBF24;
+    --color-warning-dark: #D97706;
+    --color-danger: #B42318;
+    --color-danger-light: #FEF3F2;
+    --color-danger-dark: #8A1B12;
 
-    --color-danger: #F87171;
-    --color-danger-light: #FCA5A5;
-    --color-danger-dark: #EF4444;
+    /* Custom Shadows */
+    --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.06), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+    --shadow-product: 0 10px 40px -10px rgba(0, 0, 0, 0.1);
 
-    /* Custom shadows */
-    --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-
-    /* Custom animations */
-    --animate-fade-in: fadeIn 1s ease-in;
+    /* Custom Animations */
+    --animate-fade-in: fadeIn 0.6s ease-out;
+    --animate-slide-up: slideUp 0.6s ease-out;
 
     @keyframes fadeIn {
         0% { opacity: 0; }
         100% { opacity: 1; }
     }
+
+    @keyframes slideUp {
+        0% { opacity: 0; transform: translateY(20px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
 }
 
 :root {
-    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
     line-height: 1.5;
     font-weight: 400;
 
     color-scheme: light;
-    color: #213547;
-    background-color: #F7F8F9;
+    color: #000000;
+    background-color: #FFFFFF;
 
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -61,16 +89,32 @@ input[type="radio"] {
     accent-color: var(--color-primary);
 }
 
+/* Typography Utilities */
+@utility text-balance {
+    text-wrap: balance;
+}
+
+/* Button Utilities */
 @utility btn {
     @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2;
 }
 
 @utility btn-primary {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary text-white hover:bg-primary-light focus:ring-primary;
+    @apply px-14 py-4 rounded-full font-normal transition-all duration-300
+           focus:outline-none focus:ring-2 focus:ring-offset-2
+           bg-accent-dark text-primary-700 hover:bg-primary-200 focus:ring-primary-300;
 }
 
 @utility btn-secondary {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-white text-primary border border-primary hover:bg-accent-light focus:ring-primary;
+    @apply px-14 py-4 rounded-full font-normal transition-all duration-300
+           focus:outline-none focus:ring-2 focus:ring-offset-2
+           bg-white/20 text-white border border-white/10 hover:bg-white/30 focus:ring-white/50;
+}
+
+@utility btn-dark {
+    @apply px-14 py-4 rounded-full font-normal transition-all duration-300
+           focus:outline-none focus:ring-2 focus:ring-offset-2
+           bg-black text-white hover:bg-primary-800 focus:ring-primary-500;
 }
 
 @utility btn-success {
@@ -85,10 +129,16 @@ input[type="radio"] {
     @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-danger text-white hover:bg-danger-dark focus:ring-danger;
 }
 
+/* Card Utilities */
 @utility card {
-    @apply bg-white p-6 rounded-lg shadow-card;
+    @apply bg-white p-6 rounded-xl shadow-card;
 }
 
+@utility card-product {
+    @apply bg-accent rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-product;
+}
+
+/* Form Utilities */
 @utility input {
     @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary;
 }
@@ -101,12 +151,13 @@ input[type="radio"] {
     @apply block text-sm font-medium text-gray-700 mb-1;
 }
 
+/* Badge Utilities */
 @utility badge {
     @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
 }
 
 @utility badge-success {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-light text-success-dark;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-light text-success;
 }
 
 @utility badge-warning {
@@ -114,11 +165,24 @@ input[type="radio"] {
 }
 
 @utility badge-danger {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-danger-light text-danger-dark;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-danger-light text-danger;
 }
 
 @utility badge-info {
     @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary-light text-secondary-dark;
+}
+
+/* Layout Utilities */
+@utility section-padding-sm {
+    @apply py-12;
+}
+
+@utility section-padding {
+    @apply py-20 md:py-28;
+}
+
+@utility section-padding-lg {
+    @apply py-20 md:py-28;
 }
 
 /* Override vue-multiselect default green tag color to use primary */
@@ -136,4 +200,12 @@ input[type="radio"] {
 }
 .multiselect__option--highlight::after {
     background: var(--color-primary) !important;
+}
+
+/* Gradient text for "Crafted with Purpose" style */
+.gradient-text-warm {
+    background: linear-gradient(90deg, #DBAD84, #000000);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
 }
