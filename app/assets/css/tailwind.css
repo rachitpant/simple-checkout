@@ -1,54 +1,98 @@
 @import "tailwindcss";
 @import "vue-multiselect/dist/vue-multiselect.css";
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600&display=swap');
 
 @theme {
-    /* Custom colors */
-    --color-primary: #0F3A5D;
-    --color-primary-light: #1E5D8C;
-    --color-primary-dark: #092A44;
+    /* Primary palette - warm olive/dark green from Padelthon #1a1a17 base */
+    --color-primary-50: #f4f3ea;
+    --color-primary-100: #eae9de;
+    --color-primary-200: #d5d3bd;
+    --color-primary-300: #b0ad8e;
+    --color-primary-400: #7a7860;
+    --color-primary-500: #4a4838;
+    --color-primary-600: #365001;
+    --color-primary-700: #2a2a22;
+    --color-primary-800: #1a1a17;
+    --color-primary-900: #0e0e0c;
 
-    --color-secondary: #4CA2D5;
-    --color-secondary-light: #6FBCEB;
-    --color-secondary-superlight: #F5F8FB;
-    --btn-secondary: #F5F8FB;
-    --color-secondary-dark: #3788B8;
+    /* Base primary alias (admin NavItem compatibility) */
+    --color-primary: #1a1a17;
+    --color-primary-light: #365001;
+    --color-primary-dark: #0e0e0c;
 
-    --color-accent: #F7F2E9;
-    --color-accent-light: #FFF9F0;
-    --color-accent-dark: #E9E0D2;
+    /* Secondary - deep blue accent from Padelthon */
+    --color-secondary: #0d1991;
+    --color-secondary-light: #1222ce;
+    --color-secondary-dark: #080f5a;
 
-    --color-success: #34D399;
-    --color-success-light: #6EE7B7;
-    --color-success-dark: #10B981;
+    /* Accent - lime green CTA color */
+    --color-accent: #d1f44b;
+    --color-accent-light: #e2f88a;
+    --color-accent-dark: #365001;
 
-    --color-warning: #FBBF24;
-    --color-warning-light: #FCD34D;
-    --color-warning-dark: #F59E0B;
+    /* Neutral warm tones mapped from Padelthon palette */
+    --color-surface: #f4f3ea;
+    --color-surface-dim: #eae9de;
+    --color-surface-muted: #e6e5d9;
+    --color-border: #d5d3bd;
+    --color-border-strong: #b0ad8e;
+    --color-text-body: #4a4838;
+    --color-text-heading: #1a1a17;
+    --color-text-muted: #7a7860;
+    --color-text-inverse: #f4f3ea;
+    --color-dark: #1a1a17;
 
-    --color-danger: #F87171;
-    --color-danger-light: #FCA5A5;
-    --color-danger-dark: #EF4444;
+    /* Status colors */
+    --color-success: #22c55e;
+    --color-success-light: #86efac;
+    --color-success-dark: #16a34a;
+
+    --color-warning: #eab308;
+    --color-warning-light: #fde047;
+    --color-warning-dark: #ca8a04;
+
+    --color-danger: #ef4444;
+    --color-danger-light: #fca5a5;
+    --color-danger-dark: #dc2626;
 
     /* Custom shadows */
-    --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-card: 0 1px 3px 0 rgba(26, 26, 23, 0.04), 0 1px 2px -1px rgba(26, 26, 23, 0.03);
+    --shadow-card-hover: 0 10px 30px -8px rgba(26, 26, 23, 0.08);
+    --shadow-elevated: 0 20px 40px -12px rgba(26, 26, 23, 0.1);
 
     /* Custom animations */
-    --animate-fade-in: fadeIn 1s ease-in;
+    --animate-fade-in: fadeIn 0.5s ease-out;
+    --animate-slide-up: slideUp 0.5s ease-out;
+    --animate-scale-in: scaleIn 0.3s ease-out;
 
     @keyframes fadeIn {
         0% { opacity: 0; }
         100% { opacity: 1; }
     }
+
+    @keyframes slideUp {
+        0% { opacity: 0; transform: translateY(16px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes scaleIn {
+        0% { opacity: 0; transform: scale(0.95); }
+        100% { opacity: 1; transform: scale(1); }
+    }
 }
 
+/* ----------------------------------------------------------------
+   Base styles
+   ---------------------------------------------------------------- */
+
 :root {
-    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    font-family: "Inter Tight", Inter, system-ui, -apple-system, sans-serif;
     line-height: 1.5;
     font-weight: 400;
 
     color-scheme: light;
-    color: #213547;
-    background-color: #F7F8F9;
+    color: #1a1a17;
+    background-color: #f4f3ea;
 
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -61,64 +105,173 @@ input[type="radio"] {
     accent-color: var(--color-primary);
 }
 
-@utility btn {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2;
+/* Heading defaults — in base layer so utility classes (in utilities layer) always win */
+@layer base {
+    h1, h2, h3, h4, h5, h6 {
+        color: #1a1a17;
+        font-weight: 500;
+    }
 }
 
+/* ----------------------------------------------------------------
+   Utility classes
+   ---------------------------------------------------------------- */
+
+/* Buttons — pill-shaped, Padelthon style */
+
 @utility btn-primary {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary text-white hover:bg-primary-light focus:ring-primary;
+    @apply inline-flex items-center justify-center px-6 py-3 rounded-full font-medium text-sm
+           bg-accent text-accent-dark
+           hover:brightness-105 active:brightness-95
+           transition-all duration-200 ease-out
+           focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent;
 }
 
 @utility btn-secondary {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-white text-primary border border-primary hover:bg-accent-light focus:ring-primary;
+    @apply inline-flex items-center justify-center px-6 py-3 rounded-full font-medium text-sm
+           bg-surface text-text-heading border border-border
+           hover:border-border-strong hover:shadow-card
+           transition-all duration-200 ease-out
+           focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary;
 }
 
 @utility btn-success {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-success text-white hover:bg-success-dark focus:ring-success;
+    @apply inline-flex items-center justify-center px-8 py-3 rounded-full font-semibold text-sm
+           bg-success text-white
+           hover:bg-success-dark
+           transition-all duration-200 ease-out
+           focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-success;
 }
 
 @utility btn-warning {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-warning text-white hover:bg-warning-dark focus:ring-warning;
+    @apply inline-flex items-center justify-center px-8 py-3 rounded-full font-semibold text-sm
+           bg-warning text-white
+           hover:bg-warning-dark
+           transition-all duration-200 ease-out
+           focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-warning;
 }
 
 @utility btn-danger {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-danger text-white hover:bg-danger-dark focus:ring-danger;
+    @apply inline-flex items-center justify-center px-8 py-3 rounded-full font-semibold text-sm
+           bg-danger text-white
+           hover:bg-danger-dark
+           transition-all duration-200 ease-out
+           focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-danger;
 }
+
+/* Card — rounded, warm surface */
 
 @utility card {
-    @apply bg-white p-6 rounded-lg shadow-card;
+    @apply bg-white p-6 rounded-[24px] border border-border shadow-card
+           transition-shadow duration-300 ease-out;
 }
 
+/* Form elements */
+
 @utility input {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary;
+    @apply w-full px-4 py-2.5 bg-white border border-border rounded-xl text-sm text-text-heading
+           placeholder:text-text-muted
+           focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
+           transition-all duration-200;
 }
 
 @utility select {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary;
+    @apply w-full px-4 py-2.5 bg-white border border-border rounded-xl text-sm text-text-heading
+           focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
+           transition-all duration-200;
 }
 
 @utility label {
-    @apply block text-sm font-medium text-gray-700 mb-1;
+    @apply block text-sm font-medium text-text-body mb-1;
 }
+
+/* Badges */
 
 @utility badge {
     @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
 }
 
 @utility badge-success {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-light text-success-dark;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+           bg-success/10 text-success-dark;
 }
 
 @utility badge-warning {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-warning-light text-warning-dark;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+           bg-warning/10 text-warning-dark;
 }
 
 @utility badge-danger {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-danger-light text-danger-dark;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+           bg-danger/10 text-danger-dark;
 }
 
 @utility badge-info {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary-light text-secondary-dark;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+           bg-secondary/10 text-secondary-dark;
+}
+
+/* Layout spacing */
+
+@utility section-padding {
+    @apply py-20;
+}
+
+@utility container-padding {
+    @apply mx-auto max-w-[1272px] px-6;
+}
+
+/* ----------------------------------------------------------------
+   Component styles (pseudo-elements, complex selectors)
+   ---------------------------------------------------------------- */
+
+/* Section label pill — uppercase tracking, border */
+.section-label {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 16px;
+    border: 1px solid #b0ad8e;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #4a4838;
+}
+
+/* Blue section (activities) */
+.blue-section {
+    background-color: #0d1991;
+    border-radius: 24px;
+    color: #f4f3ea;
+    overflow: hidden;
+}
+
+/* Card hover lift effect */
+.card-hover {
+    transition: transform 0.3s ease-out, box-shadow 0.3s ease-out;
+}
+
+.card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-card-hover);
+}
+
+/* Nav link style */
+.nav-link {
+    color: #1a1a17;
+    font-weight: 400;
+    font-size: 1rem;
+    transition: color 0.2s ease;
+}
+
+.nav-link:hover {
+    color: #365001;
+}
+
+/* Smooth scroll behavior */
+html {
+    scroll-behavior: smooth;
 }
 
 /* Override vue-multiselect default green tag color to use primary */
@@ -137,3 +290,4 @@ input[type="radio"] {
 .multiselect__option--highlight::after {
     background: var(--color-primary) !important;
 }
+
