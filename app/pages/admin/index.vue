@@ -10,37 +10,42 @@ ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
 
 const orderStore = useOrderStore()
 const customerStore = useCustomerStore()
-const inventoryStore = useInventoryStore()
+const menuStore = useMenuStore()
 
-// Fetch current week orders directly without updating store
-const currentWeekOrders = ref<OrderWithItems[]>([])
+// Fetch orders for dashboard
+const recentOrders = ref<OrderWithItems[]>([])
+const todayOrders = ref<OrderWithItems[]>([])
 const loading = ref(false)
 
-const fetchCurrentWeekOrders = async () => {
+const fetchDashboardData = async () => {
   try {
     loading.value = true
-    const { data } = await $fetch<{ data: OrderWithItems[] }>('/api/admin/orders', {
-      query: { week: 'current' }
+    // Fetch this week's orders for chart + top customers
+    const { data: weekData } = await $fetch<{ data: OrderWithItems[] }>('/api/admin/orders', {
+      query: { range: 'week' }
     })
-    currentWeekOrders.value = data
+    recentOrders.value = weekData
+
+    // Fetch today's orders for stats
+    const { data: dayData } = await $fetch<{ data: OrderWithItems[] }>('/api/admin/orders', {
+      query: { range: 'today' }
+    })
+    todayOrders.value = dayData
   } catch (error) {
-    console.error('Error fetching current week orders:', error)
+    console.error('Error fetching dashboard orders:', error)
   } finally {
     loading.value = false
   }
 }
 
-
-
-
 // Latest orders for display (top 7)
-const latestOrders = computed(() => currentWeekOrders.value.slice(0, 7))
+const latestOrders = computed(() => recentOrders.value.slice(0, 7))
 
 // Top customers for the current week
-const topWeeklyCustomers = computed(() => {
+const topCustomers = computed(() => {
   const customerMap = new Map()
 
-  currentWeekOrders.value.forEach(order => {
+  recentOrders.value.forEach(order => {
     const email = order.email
     if (customerMap.has(email)) {
       customerMap.get(email).totalSpent += order.orderTotal
@@ -59,14 +64,13 @@ const topWeeklyCustomers = computed(() => {
 })
 
 // Chart data
-// Chart data
 const orderChartData = computed(() => {
   const dayLabels = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
   const ordersByDay = new Array(7).fill(0)
 
-  currentWeekOrders.value.forEach(order => {
+  recentOrders.value.forEach(order => {
     const orderDate = new Date(order.createdAt)
-    const dayOfWeek = orderDate.getDay() // 0 = Sunday, 1 = Monday, etc.
+    const dayOfWeek = orderDate.getDay()
     ordersByDay[dayOfWeek]++
   })
 
@@ -95,9 +99,9 @@ const chartOptions = {
   }
 }
 
-// Calculate total weekly revenue from fetched orders
-const weeklyRevenue = computed(() => {
-  return currentWeekOrders.value.reduce((sum, order) => sum + order.orderTotal, 0).toFixed(2)
+// Calculate today's revenue
+const todayRevenue = computed(() => {
+  return todayOrders.value.reduce((sum, order) => sum + order.orderTotal, 0).toFixed(2)
 })
 
 // Status badge class (same as orders page)
@@ -122,8 +126,8 @@ const getFormattedDate = (dateString: string) => {
 // Load data on mount
 onMounted(async () => {
   await Promise.all([
-    fetchCurrentWeekOrders(),
-    inventoryStore.fetchInventory()
+    fetchDashboardData(),
+    menuStore.fetchInventory()
   ])
 })
 
@@ -141,8 +145,8 @@ definePageMeta({
       <div class="card bg-white p-6 rounded-lg shadow-card">
         <div class="flex justify-between items-start">
           <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Weekly Orders</p>
-            <p class="text-2xl font-bold text-gray-900">{{ currentWeekOrders.length }}</p>
+            <p class="text-sm font-medium text-gray-500 mb-1">Today's Orders</p>
+            <p class="text-2xl font-bold text-gray-900">{{ todayOrders.length }}</p>
           </div>
           <div class="p-3 bg-primary/10 rounded-full">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -155,8 +159,8 @@ definePageMeta({
       <div class="card bg-white p-6 rounded-lg shadow-card">
         <div class="flex justify-between items-start">
           <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Weekly Revenue</p>
-            <p class="text-2xl font-bold text-gray-900">${{ weeklyRevenue }}</p>
+            <p class="text-sm font-medium text-gray-500 mb-1">Today's Revenue</p>
+            <p class="text-2xl font-bold text-gray-900">${{ todayRevenue }}</p>
           </div>
           <div class="p-3 bg-success/10 rounded-full">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -165,20 +169,6 @@ definePageMeta({
           </div>
         </div>
       </div>
-
-<!--      <div class="card bg-white p-6 rounded-lg shadow-card">-->
-<!--        <div class="flex justify-between items-start">-->
-<!--          <div>-->
-<!--            <p class="text-sm font-medium text-gray-500 mb-1">Subscription Orders</p>-->
-<!--            <p class="text-2xl font-bold text-gray-900">15</p>-->
-<!--          </div>-->
-<!--          <div class="p-3 bg-purple-100 rounded-full">-->
-<!--            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">-->
-<!--              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />-->
-<!--            </svg>-->
-<!--          </div>-->
-<!--        </div>-->
-<!--      </div>-->
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
@@ -212,7 +202,7 @@ definePageMeta({
             </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
-            <tr v-for="customer in topWeeklyCustomers" :key="customer.email" class="hover:bg-gray-50">
+            <tr v-for="customer in topCustomers" :key="customer.email" class="hover:bg-gray-50">
               <td class="px-4 py-3 whitespace-nowrap">
                 <div class="flex items-center">
                   <div class="ml-2">
@@ -225,9 +215,9 @@ definePageMeta({
                 <div class="text-sm text-gray-900">${{ customer.totalSpent.toFixed(2) }}</div>
               </td>
             </tr>
-            <tr v-if="topWeeklyCustomers.length === 0 && !loading">
+            <tr v-if="topCustomers.length === 0 && !loading">
               <td colspan="2" class="px-4 py-3 text-center text-gray-500">
-                No customers found for current week
+                No customers found this week
               </td>
             </tr>
             </tbody>
@@ -240,7 +230,7 @@ definePageMeta({
     <div class="card bg-white p-6 rounded-lg shadow-card">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-lg font-semibold text-gray-900">Latest Orders</h2>
-        <NuxtLink to="/admin/orders?range=current" class="text-sm text-primary hover:text-primary-dark">View All</NuxtLink>
+        <NuxtLink to="/admin/orders" class="text-sm text-primary hover:text-primary-dark">View All</NuxtLink>
       </div>
 
       <!-- Loading state -->
@@ -287,14 +277,14 @@ definePageMeta({
                 </span>
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-              <NuxtLink :to="`/admin/orders/${order.id}?range=current`" class="text-primary hover:text-primary-dark">
+              <NuxtLink :to="`/admin/orders/${order.id}`" class="text-primary hover:text-primary-dark">
                 View
               </NuxtLink>
             </td>
           </tr>
           <tr v-if="latestOrders.length === 0 && !loading">
             <td colspan="7" class="px-6 py-4 text-center text-gray-500">
-              No orders found for current week
+              No orders found
             </td>
           </tr>
           </tbody>

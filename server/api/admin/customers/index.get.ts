@@ -36,8 +36,6 @@ export default defineEventHandler(async (event) => {
       totalSpent: 0, // TODO: Calculate from orders table
       lastOrderDate: null, // TODO: Get from orders table
       notes: '', // TODO: Add notes field to schema if needed
-      isSubscriber: false, // TODO: Determine from subscription data
-      subscription: undefined // TODO: Fetch subscription data if exists
     }));
 
     return { data: customers };

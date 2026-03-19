@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UserCircleIcon, ClipboardDocumentListIcon, CreditCardIcon } from '@heroicons/vue/24/outline'
+import { UserCircleIcon, ClipboardDocumentListIcon } from '@heroicons/vue/24/outline'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
@@ -14,11 +14,6 @@ const tabs = {
     icon: ClipboardDocumentListIcon,
     label: 'Order History',
     path: '/account/orders'
-  },
-  subscription: {
-    icon: CreditCardIcon,
-    label: 'Subscription',
-    path: '/account/subscription'
   }
 }
 </script>

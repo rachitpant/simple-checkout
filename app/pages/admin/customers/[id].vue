@@ -38,34 +38,6 @@ const goBack = () => {
   router.back()
 }
 
-// Get subscription status badge class
-const getStatusBadgeClass = computed(() => {
-  if (!customer.value?.subscription) return ''
-
-  switch (customer.value.subscription.status) {
-    case 'active':
-      return 'badge badge-success'
-    case 'paused':
-      return 'badge badge-warning'
-    case 'suspended-low-balance':
-    case 'suspended-missed-pickups':
-      return 'badge badge-danger'
-    default:
-      return 'badge'
-  }
-})
-
-// Format subscription status
-const formatStatus = (status: string) => {
-  switch (status) {
-    case 'suspended-low-balance':
-      return 'Suspended - Low Balance'
-    case 'suspended-missed-pickups':
-      return 'Suspended - Missed Pickups'
-    default:
-      return status.charAt(0).toUpperCase() + status.slice(1)
-  }
-}
 definePageMeta({
   layout: 'dashboard'
 })
@@ -86,7 +58,7 @@ definePageMeta({
       </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
       <!-- Customer Information -->
       <div class="card">
         <h2 class="text-lg font-semibold text-gray-900 mb-4">Customer Information</h2>
@@ -102,10 +74,6 @@ definePageMeta({
           <div>
             <p class="text-sm font-medium text-gray-500 mb-1">Phone</p>
             <p class="text-sm font-medium text-gray-900">{{ customer.phone }}</p>
-          </div>
-          <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Address</p>
-            <p class="text-sm font-medium text-gray-900">{{ customer.address }}</p>
           </div>
         </div>
       </div>
@@ -134,43 +102,6 @@ definePageMeta({
               ${{ customer.orderCount > 0 ? (customer.totalSpent / customer.orderCount).toFixed(2) : '0.00' }}
             </p>
           </div>
-        </div>
-      </div>
-
-      <!-- Subscription Information or Notes -->
-      <div class="card">
-        <h2 class="text-lg font-semibold text-gray-900 mb-4">
-          {{ customer.isSubscriber ? 'Subscription Information' : 'Notes' }}
-        </h2>
-        <div v-if="customer.isSubscriber && customer.subscription" class="space-y-4">
-          <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Status</p>
-            <span :class="getStatusBadgeClass">
-              {{ formatStatus(customer.subscription.status) }}
-            </span>
-          </div>
-          <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Weekly Bottles</p>
-            <p class="text-sm font-medium text-gray-900">
-              {{ customer.subscription.weeklyBottles }} x 1/2 Gallon White Milk
-            </p>
-          </div>
-          <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Balance</p>
-            <p class="text-sm font-medium text-gray-900">
-              ${{ customer.subscription.balance.toFixed(2) }}
-            </p>
-          </div>
-          <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Next Pickup</p>
-            <p class="text-sm font-medium text-gray-900">
-              {{ customer.subscription.nextPickupDate ? formatDate(customer.subscription.nextPickupDate) : 'Not scheduled' }}
-            </p>
-          </div>
-        </div>
-        <div v-else-if="!customer.isSubscriber" class="space-y-4">
-          <p class="text-sm text-gray-500">No subscription information available.</p>
-          <!-- Add a notes section or any other relevant information for non-subscribers -->
         </div>
       </div>
     </div>

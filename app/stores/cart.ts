@@ -1,9 +1,9 @@
 // stores/cart.ts
-import { defineStore } from 'pinia';
-import { useCookie } from '#app';
-import { type CartItem, ProductUnavailableError } from '~~/types';
-import { useInventoryStore } from '~/stores/inventoryStore';
-import { type Stripe, type PaymentIntent } from '@stripe/stripe-js';
+import { defineStore } from 'pinia'
+import type { Stripe, PaymentIntent } from '@stripe/stripe-js'
+import { useCookie } from '#app'
+import { type CartItem, ItemUnavailableError } from '~~/types'
+import { useMenuStore } from '~/stores/menuStore'
 import type { User } from '#auth-utils'
 
 const CART_COOKIE_NAME = 'store_shopping_cart'
@@ -13,231 +13,223 @@ const COOKIE_EXPIRES_HOURS = 2
 
 export const useCartStore = defineStore('cart', () => {
   // Initialize cart from cookie
-  const inventoryStore = useInventoryStore()
-  const {  fetch: refreshSession } = useUserSession()
+  const menuStore = useMenuStore()
+  const { fetch: refreshSession } = useUserSession()
 
   const cartCookie = useCookie<CartItem[]>(CART_COOKIE_NAME, {
     default: () => [],
     maxAge: COOKIE_EXPIRES_HOURS * 60 * 60, // seconds
-    sameSite: 'lax',
+    sameSite: 'lax'
   })
 
   const cartCouponCode = useCookie<string>(CART_COUPON_CODE_COOKIE_NAME, {
     default: () => '',
     maxAge: COOKIE_EXPIRES_HOURS * 60 * 60, // seconds
-    sameSite: 'lax',
+    sameSite: 'lax'
   })
 
   // payment intent cookie only stores id of the payment intent.
   const paymentIntentId = useCookie<string | null>(CART_PAYMENT_INTENT_COOKIE_NAME, {
     default: () => null,
     maxAge: COOKIE_EXPIRES_HOURS * 60 * 60, // seconds
-    sameSite: 'lax',
+    sameSite: 'lax'
   })
 
-
-  const cart = ref<CartItem[]>(cartCookie.value)
+  const cart = ref<CartItem[]>(migrateCartItems(cartCookie.value))
   const cartUpdated = ref(false)
-  
+
   // Add payment intent state
   const paymentIntent = ref<(PaymentIntent & {
-      metadata?: { [key: string]: string },
-      customer?: string | null
-  }) | null>(null);
+    metadata?: { [key: string]: string }
+    customer?: string | null
+  }) | null>(null)
+
+  // Selected pickup time
+  const pickupTime = ref<string | null>(null) // HH:MM format
+
+  /** Migrate old cart cookies that use `product` key to `menuItem` */
+  function migrateCartItems(items: any[]): CartItem[] {
+    if (!items || items.length === 0) return []
+    return items.map((item) => {
+      if (item.product && !item.menuItem) {
+        return { menuItem: item.product, quantity: item.quantity, specialInstructions: item.specialInstructions }
+      }
+      return item
+    })
+  }
 
   async function init() {
     if (paymentIntentId.value) {
-      const { data } = await useFetch<PaymentIntent | null>(`/api/stripe/payment-intent/${paymentIntentId.value}`,  { default: () => null })
-      if (data ) {
+      const { data } = await useFetch<PaymentIntent | null>(`/api/stripe/payment-intent/${paymentIntentId.value}`, { default: () => null })
+      if (data) {
         paymentIntent.value = data.value
       }
     }
   }
 
-
   // 1. Watch and persist cart to cookie, and update Stripe intent
   watch(cart, async (newCart) => {
-    cartCookie.value = newCart;
-    refreshCookie(CART_COOKIE_NAME);
-    await nextTick();
-    if(paymentIntent && paymentIntent.value?.status == 'succeeded') {
-      return;
+    cartCookie.value = newCart
+    refreshCookie(CART_COOKIE_NAME)
+    await nextTick()
+    if (paymentIntent && paymentIntent.value?.status == 'succeeded') {
+      return
     }
-    if(newCart?.length > 0) {
-      await updatePaymentIntent();
-    } else {
-      await cancelPaymentIntent(false);
+    if (newCart?.length > 0) {
+      await updatePaymentIntent()
     }
-
+    else {
+      await cancelPaymentIntent(false)
+    }
   }, { deep: true })
-
 
   // If cart cookie has changed , because user updated the cart in a different tab - resulting in cart cookie update , update the cart also.
   watch(cartCookie, async (newCartCookie) => {
+    const migrated = migrateCartItems(newCartCookie)
     // Only update cart if the cookie value is actually different from current cart , to avoid circular updates
-    if (JSON.stringify(newCartCookie) !== JSON.stringify(cart.value)) {
-      cart.value = newCartCookie;
+    if (JSON.stringify(migrated) !== JSON.stringify(cart.value)) {
+      cart.value = migrated
     }
   })
 
   // If payment intent id has changed because signed out in a different tab - resulting in payment intent cookie update , update the payment intent also.
   watch(paymentIntentId, async (newPaymentIntentId) => {
-    if(newPaymentIntentId && newPaymentIntentId!== paymentIntent.value?.id) {
+    if (newPaymentIntentId && newPaymentIntentId !== paymentIntent.value?.id) {
       // This will only happen when user signs out a different tab.
-      await refreshSession();
-      await init();
+      await refreshSession()
+      await init()
     }
   })
 
   // 2. Watch and persist paymentIntent ID to cookie
   watch(paymentIntent, (newPaymentIntent) => {
-    paymentIntentId.value = newPaymentIntent ? newPaymentIntent.id: null;
+    paymentIntentId.value = newPaymentIntent ? newPaymentIntent.id : null
   })
-
 
   async function applyCoupon() {
     try {
-      const couponCode = cartCouponCode.value;
-      if (!couponCode || couponCode == '') return;
+      const couponCode = cartCouponCode.value
+      if (!couponCode || couponCode == '') return
       paymentIntent.value = await $fetch<PaymentIntent>('/api/stripe/apply-coupon', {
         method: 'POST',
         body: { couponCode }
-      });
-
-    } catch (error) {
-      cartCouponCode.value = '';
-      throw error;
+      })
+    }
+    catch (error) {
+      cartCouponCode.value = ''
+      throw error
     }
   }
 
   async function removeCoupon() {
-    cartCouponCode.value = '';
-    await refreshSession();
-    await updatePaymentIntent();
+    cartCouponCode.value = ''
+    await refreshSession()
+    await updatePaymentIntent()
   }
 
   async function updateCartFromInventory() {
-    const updatedCartItems: CartItem[] = [];
+    await menuStore.fetchInventory()
+    const updatedCartItems: CartItem[] = []
     for (const cartItem of cart.value) {
-      // Find the current product in inventory
-      const currentProduct = inventoryStore.getVisibleAndAvailableItems.find(p => p.id === cartItem.product.id);
+      // Find the current item in inventory
+      const currentItem = menuStore.getVisibleAndAvailableItems.find(p => p.id === cartItem.menuItem.id)
 
-      if (currentProduct && currentProduct.available_quantity > 0) {
-        // Product is no longer available, remove from cart
-        const newQuantity = Math.min(cartItem.quantity, currentProduct.available_quantity);
+      if (currentItem) {
         updatedCartItems.push({
-          product: currentProduct,
-          quantity: newQuantity
-        });
+          menuItem: currentItem,
+          quantity: cartItem.quantity
+        })
       }
     }
     if (JSON.stringify(updatedCartItems) !== JSON.stringify(cart.value)) {
-      cart.value = updatedCartItems;
-      cartUpdated.value = true;
+      cart.value = updatedCartItems
+      cartUpdated.value = true
     }
-    return;
+    return
   }
 
   // Actions
-  async function addItem(product: CartItem['product'], quantity = 1) {
-    // Refresh inventory
-    await inventoryStore.fetchInventory()
+  async function addItem(menuItem: CartItem['menuItem'], quantity = 1, specialInstructions?: string) {
+    // Get updated item
+    const updatedItem = menuStore.getVisibleAndAvailableItems.find(p => p.id === menuItem.id)
 
-    // Get updated product
-    const updatedProduct = inventoryStore.getVisibleAndAvailableItems.find(p => p.id === product.id)
-
-    if (!updatedProduct || updatedProduct.available_quantity == 0) {
+    if (!updatedItem) {
       // also remove from cart.
-      const index = cart.value.findIndex(item => item.product.id === product.id)
-      if (index!=-1)
-      cart.value.splice(index, 1)
+      const index = cart.value.findIndex(item => item.menuItem.id === menuItem.id)
+      if (index != -1)
+        cart.value.splice(index, 1)
 
-      throw new ProductUnavailableError('That product is not available anymore.')
+      throw new ItemUnavailableError('That item is not available anymore.')
     }
-    const existingQuantity = cart.value.find(item => item.product.id === updatedProduct.id)?.quantity?? 0
-    const finalQuantity = Math.min(existingQuantity + quantity, updatedProduct.available_quantity);
+    const existingQuantity = cart.value.find(item => item.menuItem.id === updatedItem.id)?.quantity ?? 0
+    const finalQuantity = Math.min(existingQuantity + quantity, 10)
 
-    const index = cart.value.findIndex(item => item.product.id === updatedProduct.id)
+    const index = cart.value.findIndex(item => item.menuItem.id === updatedItem.id)
 
-    let finalItems// Update available quantity
     if (index !== -1) {
-      const existingItem = cart.value[index] as CartItem // ✅ Assert the type here
+      const existingItem = cart.value[index] as CartItem
 
       cart.value[index] = {
         ...existingItem,
         quantity: finalQuantity,
+        ...(specialInstructions !== undefined && { specialInstructions })
       }
-    } else {
-      cart.value.push({ product, quantity: finalQuantity })
+    }
+    else {
+      cart.value.push({ menuItem, quantity: finalQuantity, specialInstructions })
     }
 
     // if the quantity being added is different than the original quantity request to add.
     if (finalQuantity != (existingQuantity + quantity)) {
-      throw new Error(`Your cart has the maximum available items.`);
+      throw new Error(`Your cart has the maximum available items.`)
     }
   }
 
-  function removeItem(productId: number) {
-    cart.value = cart.value.filter(item => item.product.id !== productId)
+  function removeItem(menuItemId: number) {
+    cart.value = cart.value.filter(item => item.menuItem.id !== menuItemId)
   }
 
-  async function incrementQuantity(cartItem: CartItem){
-    await addItem(cartItem.product)
+  async function incrementQuantity(cartItem: CartItem) {
+    await addItem(cartItem.menuItem)
   }
 
-  async function decrementQuantity(cartItem: CartItem){
-    await inventoryStore.fetchInventory()
-    let product = cartItem.product
-    // Get updated product
-    const updatedProduct = inventoryStore.getVisibleAndAvailableItems.find(p => p.id === product.id)
-
-    if (!updatedProduct || updatedProduct.available_quantity == 0) {
-      // also remove from cart.
-      const index = cart.value.findIndex(item => item.product.id === product.id)
-      if (index!=-1)
-        cart.value.splice(index, 1)
-
-      throw new ProductUnavailableError('That product is not available anymore.')
-    }
-
-    const itemFromCart = cart.value.find(item => item.product.id === updatedProduct.id)
+  async function decrementQuantity(cartItem: CartItem) {
+    const itemFromCart = cart.value.find(item => item.menuItem.id === cartItem.menuItem.id)
     if (!itemFromCart) return
-    const originalCartQuantity = itemFromCart?.quantity?? 0
-    itemFromCart.quantity = Math.max(1, Math.min(updatedProduct.available_quantity, originalCartQuantity - 1))
+    itemFromCart.quantity = Math.max(1, itemFromCart.quantity - 1)
   }
 
   function getTotalPrice(): string {
     return cart.value.reduce((total, item) => {
-      return total + item.product.price * item.quantity
+      return total + item.menuItem.price * item.quantity
     }, 0).toFixed(2)
   }
 
   function getTotalStripePrice(): number {
     return cart.value.reduce((total, item) => {
-      return total + item.product.price * item.quantity
+      return total + item.menuItem.price * item.quantity
     }, 0) * 100
   }
 
-  function getQuantityInCart(productId?: number): number {
-    if (productId) {
-      return cart.value.find(item => item.product.id === productId)?.quantity ?? 0;
-    } else {
-      return cart.value.reduce((total, item) => total + item.quantity, 0);
+  function getQuantityInCart(menuItemId?: number): number {
+    if (menuItemId) {
+      return cart.value.find(item => item.menuItem.id === menuItemId)?.quantity ?? 0
+    }
+    else {
+      return cart.value.reduce((total, item) => total + item.quantity, 0)
     }
   }
-
-
-
 
   async function createPaymentIntent(): Promise<PaymentIntent> {
     try {
       paymentIntent.value = await $fetch<PaymentIntent>('/api/stripe/payment-intent/create', {
-        method: 'POST',
-      });
-      paymentIntentId.value = paymentIntent.value?.id;
-      return paymentIntent.value;
-    } catch (error: any) {
-      throw error;
+        method: 'POST'
+      })
+      paymentIntentId.value = paymentIntent.value?.id
+      return paymentIntent.value
+    }
+    catch (error: any) {
+      throw error
     }
   }
 
@@ -245,55 +237,52 @@ export const useCartStore = defineStore('cart', () => {
     if (paymentIntent.value?.id || paymentIntentId.value) {
       try {
         paymentIntent.value = await $fetch<PaymentIntent>('/api/stripe/payment-intent/update', {
-          method: 'POST',
-        });
-      } catch (error: any) {
-        if(error.data?.statusMessage == "CART_EMPTY") {
-          await cancelPaymentIntent(false);
+          method: 'POST'
+        })
+      }
+      catch (error: any) {
+        if (error.data?.statusMessage == 'CART_EMPTY') {
+          await cancelPaymentIntent(false)
         }
-        throw error;
+        throw error
       }
     }
   }
 
-  async function cancelPaymentIntent(autoRecreate=true): Promise<void> {
-
-      try {
-        const pi = paymentIntentId.value || paymentIntent.value?.id;
-        if (!pi) {
-          return;
-        }
-        await $fetch('/api/stripe/payment-intent/cancel', {
-          method: 'POST',
-          body: {
-            paymentIntentId: pi
-          }
-        });
-        // Clear local state after successful cancellation
-        paymentIntent.value = null;
-        paymentIntentId.value = null;
-        cartCouponCode.value = '';
-        if(autoRecreate) {
-          await createPaymentIntent();
-        }
-
-      } catch (error: any) {
-        if(error.data?.statusMessage == "payment_intent_unexpected_state") {
-          paymentIntent.value = null;
-          paymentIntentId.value = null;
-        }
-        console.error('Failed to cancel payment intent:', error);
-        // You might want to handle this error more gracefully
+  async function cancelPaymentIntent(autoRecreate = true): Promise<void> {
+    try {
+      const pi = paymentIntentId.value || paymentIntent.value?.id
+      if (!pi) {
+        return
       }
+      await $fetch('/api/stripe/payment-intent/cancel', {
+        method: 'POST',
+        body: {
+          paymentIntentId: pi
+        }
+      })
+      // Clear local state after successful cancellation
+      paymentIntent.value = null
+      paymentIntentId.value = null
+      cartCouponCode.value = ''
+      if (autoRecreate) {
+        await createPaymentIntent()
+      }
+    }
+    catch (error: any) {
+      if (error.data?.statusMessage == 'payment_intent_unexpected_state') {
+        paymentIntent.value = null
+        paymentIntentId.value = null
+      }
+      console.error('Failed to cancel payment intent:', error)
+      // You might want to handle this error more gracefully
+    }
   }
-
-
 
   // Add function to set payment intent
   function setPaymentIntent(intent: PaymentIntent) {
-    paymentIntent.value = intent;
+    paymentIntent.value = intent
   }
-
 
   return {
     cart,
@@ -310,6 +299,7 @@ export const useCartStore = defineStore('cart', () => {
     getQuantityInCart,
     paymentIntent,
     paymentIntentId,
+    pickupTime,
     setPaymentIntent,
     createPaymentIntent,
     updatePaymentIntent,

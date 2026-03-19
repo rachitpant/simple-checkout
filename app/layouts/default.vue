@@ -2,7 +2,7 @@
 import { ShoppingCart, X, Plus, Minus, Trash2, Mail, Lock, AlertCircle, ChevronDown, LogOut, Settings } from 'lucide-vue-next';
 import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { type CartItem, ProductUnavailableError } from '~~/types';
+import { type CartItem, ItemUnavailableError } from '~~/types';
 import { showSuccessToast, showErrorToast, showInfoToast, showWarningToast } from '~/utils/toast';
 
 const route = useRoute();
@@ -100,7 +100,14 @@ const authError = ref('');
 const passwordResetError = ref('');
 const unavailableError = ref('');
 const cartStore = useCartStore();
-const inventoryStore = useInventoryStore();
+const menuStore = useMenuStore();
+
+// Restaurant status for disabling checkout when closed/past cutoff
+const { data: restaurantStatus } = await useAsyncData('restaurant-status', () =>
+  $fetch<{ isOpen: boolean; message: string }>('/api/restaurant-status'),
+  { server: false, default: () => ({ isOpen: true, message: '' }) }
+);
+const isStoreOpen = computed(() => restaurantStatus.value?.isOpen ?? true);
 
 // Watch for changes in loggedIn status
 watch(loggedIn, async (newLoggedInValue) => {
@@ -116,7 +123,7 @@ const isCartOpen = ref(false);
 const toggleCart = () => {
   // Everytime we open the side panel, we should update inventory and cart
   if (!isCartOpen.value) {
-    inventoryStore.fetchInventory().then(() => {cartStore.updateCartFromInventory();});
+    menuStore.fetchInventory().then(() => {cartStore.updateCartFromInventory();});
   }
   isCartOpen.value = !isCartOpen.value;
 };
@@ -195,17 +202,17 @@ const addMoreToCart = async (cartItem: CartItem) => {
     await cartStore.incrementQuantity(cartItem)
   }
   catch (error) {
-    if (error instanceof ProductUnavailableError) {
+    if (error instanceof ItemUnavailableError) {
       unavailableError.value = error.message;
     }
     else if (error instanceof Error) {
-      addMoreError.value[cartItem.product.id] = error.message;
+      addMoreError.value[cartItem.menuItem.id] = error.message;
     }
     else {
-      addMoreError.value[cartItem.product.id] = 'An error occurred while adding more items.';
+      addMoreError.value[cartItem.menuItem.id] = 'An error occurred while adding more items.';
     }
     setTimeout(() => {
-      addMoreError.value[cartItem.product.id] = '';
+      addMoreError.value[cartItem.menuItem.id] = '';
       unavailableError.value = ''
     }, 3000);
   }
@@ -216,7 +223,7 @@ const reduceQuantity = async (cartItem: CartItem) => {
     await cartStore.decrementQuantity(cartItem)
   }
   catch (error) {
-    if (error instanceof ProductUnavailableError) {
+    if (error instanceof ItemUnavailableError) {
       unavailableError.value = error.message;
     }
     setTimeout(() => {
@@ -556,19 +563,18 @@ const handlePasswordReset = async () => {
             </div>
             <div
               v-for="item in cartStore.cart"
-              :key="item.product.id"
+              :key="item.menuItem.id"
               class="flex flex-col bg-gray-50 p-4 rounded-xl"
             >
               <!-- Main cart item row in a flex container -->
               <div class="flex items-start space-x-4">
                 <img
-                  :src="item.product.image"
-                  :alt="item.product.name"
+                  :src="item.menuItem.image"
+                  :alt="item.menuItem.name"
                   class="w-20 h-20 object-cover rounded-lg"
                 >
                 <div class="flex-1">
-                  <h3 class="font-medium">{{ item.product.name }}</h3>
-                  <p class="text-sm text-gray-500">{{ item.product.size }}</p>
+                  <h3 class="font-medium">{{ item.menuItem.name }}</h3>
                   <div class="mt-2 flex items-center">
                     <div class="flex items-center space-x-2">
                       <button
@@ -582,7 +588,7 @@ const handlePasswordReset = async () => {
                       <button
                         @click="addMoreToCart(item)"
                         class="w-8 h-8 rounded-full flex items-center justify-center border hover:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        :disabled="item.quantity >= item.product.available_quantity"
+                        :disabled="item.quantity >= 10"
                       >
                         <Plus class="w-4 h-4" />
                       </button>
@@ -590,9 +596,9 @@ const handlePasswordReset = async () => {
                   </div>
                 </div>
                 <div class="flex flex-col items-end space-y-2">
-                  <p class="font-medium">${{ (item.product.price * item.quantity)?.toFixed(2) }}</p>
+                  <p class="font-medium">${{ (item.menuItem.price * item.quantity)?.toFixed(2) }}</p>
                   <button
-                    @click="cartStore.removeItem(item.product.id)"
+                    @click="cartStore.removeItem(item.menuItem.id)"
                     class="text-red-500 hover:text-red-600 transition-colors"
                   >
                     <Trash2 class="w-4 h-4" />
@@ -600,13 +606,18 @@ const handlePasswordReset = async () => {
                 </div>
               </div>
 
+              <!-- Special instructions -->
+              <p v-if="item.specialInstructions" class="mt-2 text-xs text-blue-600 italic">
+                {{ item.specialInstructions }}
+              </p>
+
               <!-- Error message in its own row, outside the main flex items flow -->
               <div
-                v-if="addMoreError[item.product.id]"
+                v-if="addMoreError[item.menuItem.id]"
                 class="mt-2 text-red-600 text-sm flex items-center"
               >
                 <AlertCircle class="w-4 h-4 mr-1" />
-                {{ addMoreError[item.product.id] }}
+                {{ addMoreError[item.menuItem.id] }}
               </div>
             </div>
           </div>
@@ -618,9 +629,12 @@ const handlePasswordReset = async () => {
             <span class="text-lg font-medium">Total</span>
             <span class="text-2xl font-bold">${{ cartStore.getTotalPrice() }}</span>
           </div>
+          <p v-if="!isStoreOpen && cartStore.cart.length > 0" class="text-sm text-red-600 text-center mb-2">
+            {{ restaurantStatus?.message || 'Restaurant is currently closed' }}
+          </p>
           <button
-            class="w-full bg-blue-600 text-white py-3 rounded-full font-medium hover:bg-blue-700 transition-colors"
-            :disabled="cartStore.cart.length === 0"
+            class="w-full bg-blue-600 text-white py-3 rounded-full font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            :disabled="cartStore.cart.length === 0 || !isStoreOpen"
             @click="proceedToCheckout"
           >
             Proceed to Checkout

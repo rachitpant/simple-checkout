@@ -1,58 +1,54 @@
 
 import { useDB } from '~~/server/database';
-import { orders, orderItems, users, weeks } from '~~/server/database/schema';
-import { eq, desc, and, SQL } from 'drizzle-orm';
+import { orders, orderItems } from '~~/server/database/schema';
+import { desc, gte, lte, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { requireAdminSession } from '~~/server/utils/auth';
 
 export default defineEventHandler(async (event) => {
   await requireAdminSession(event);
-  
-  const query = getQuery(event);
-  const weekFilter = query.week as string;
-  
+
   const db = useDB();
-  
+  const query = getQuery(event);
+
+  // Date range filtering
+  const range = query.range as string | undefined;
+
+  let startDate: Date | undefined;
+  let endDate: Date | undefined;
+
+  if (range === 'today') {
+    const now = new Date();
+    startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  } else if (range === 'week') {
+    const now = new Date();
+    const dayOfWeek = now.getDay();
+    startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek);
+    endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  } else if (range === 'month') {
+    const now = new Date();
+    startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  }
+  // 'all-time' or no range = no date filter
+
   try {
-    // Build where conditions array
-    const whereConditions: SQL[] = [];
+    const conditions = [];
+    if (startDate) conditions.push(gte(orders.createdAt, startDate));
+    if (endDate) conditions.push(lte(orders.createdAt, endDate));
 
-    // Apply week filter if specified
-    if (weekFilter && weekFilter !== 'all-time') {
-      if (weekFilter === 'current') {
-        // Get the active week
-        const activeWeek = await db
-          .select()
-          .from(weeks)
-          .where(eq(weeks.status, 'active'))
-          .limit(1);
-        
-        if (activeWeek.length > 0) {
-          whereConditions.push(eq(orders.weekId, activeWeek[0].id));
-        } else {
-          return { data: [] };
-        }
-      } else {
-        // Specific week ID
-        const weekId = parseInt(weekFilter);
-        if (!isNaN(weekId)) {
-          whereConditions.push(eq(orders.weekId, weekId));
-        }
-      }
-    }
-
-    // Build the complete query in one go
-    const baseQuery = db
+    const ordersResult = await db
       .select({
-        // Order fields
         id: orders.id,
         userId: orders.userId,
-        weekId: orders.weekId,
         status: orders.status,
         orderTotal: orders.orderTotal,
         originalAmount: orders.originalAmount,
         couponCode: orders.couponCode,
         couponDiscountAmount: orders.couponDiscountAmount,
         orderType: orders.orderType,
+        pickupTime: orders.pickupTime,
         phoneNumber: orders.phoneNumber,
         email: orders.email,
         name: orders.name,
@@ -61,15 +57,10 @@ export default defineEventHandler(async (event) => {
         createdAt: orders.createdAt,
         updatedAt: orders.updatedAt,
       })
-      .from(orders);
-
-    // Apply where conditions if any exist, otherwise use base query
-    const ordersQuery = whereConditions.length > 0 
-      ? baseQuery.where(and(...whereConditions)).orderBy(desc(orders.createdAt))
-      : baseQuery.orderBy(desc(orders.createdAt));
-
-    // Execute the query
-    const ordersResult = await ordersQuery.all();
+      .from(orders)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(orders.createdAt))
+      .all();
 
     // Fetch order items for each order
     const ordersWithItems = await Promise.all(

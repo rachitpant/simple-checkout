@@ -1,14 +1,15 @@
-import { coupons, products, users, orders, orderItems, weeks, refunds } from '~~/server/database/schema';
+import { coupons, menuItems, menuCategories, users, orders, orderItems, refunds, operatingHours, restaurantSettings, optionGroups, optionItems } from '~~/server/database/schema';
 
 export interface Image {
   url: string;
   caption: string;
 }
 
-export type Product = typeof products.$inferSelect;
+export type MenuItem = typeof menuItems.$inferSelect;
 export type CartItem = {
-  product: Product
+  menuItem: MenuItem
   quantity: number
+  specialInstructions?: string
 }
 export type UserRow = typeof users.$inferSelect;
 
@@ -16,18 +17,20 @@ export type Coupon = typeof coupons.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type Refund = typeof refunds.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
-export type Week = typeof weeks.$inferSelect;
+export type MenuCategory = typeof menuCategories.$inferSelect;
+export type OperatingHours = typeof operatingHours.$inferSelect;
+export type RestaurantSettings = typeof restaurantSettings.$inferSelect;
+export type OptionGroup = typeof optionGroups.$inferSelect;
+export type OptionItem = typeof optionItems.$inferSelect;
 
 // Extended order type with related data
 export interface OrderWithItems extends Order {
   items: OrderItem[]
 }
 
-// Week display type for dropdown
-export interface WeekOption {
-  value: string
-  label: string
-  weekId?: number
+// Menu category with nested items for public menu API
+export interface MenuCategoryWithItems extends MenuCategory {
+  items: MenuItem[]
 }
 
 export type DiscountType = 'percentage' | 'flat';
@@ -55,20 +58,16 @@ export interface CancelOrderResponse {
   refundAmount: number;
 }
 
+export interface PickupSlot {
+  time: string; // HH:MM format
+  available: boolean;
+}
+
 /*Errors*/
 
-export class ProductUnavailableError extends Error {
-  // Explicitly declare the name property to match Error's type
-
-  constructor(message: string) { // Use lowercase 'string' type, not 'String'
+export class ItemUnavailableError extends Error {
+  constructor(message: string) {
     super(message);
-
-    // Set the prototype explicitly for instanceof to work properly
-    Object.setPrototypeOf(this, ProductUnavailableError.prototype);
-
-    // Maintains proper stack trace (only available on V8)
-    // if (Error.captureStackTrace) {
-    //   Error.captureStackTrace(this, this.constructor);
-    // }
+    Object.setPrototypeOf(this, ItemUnavailableError.prototype);
   }
 }

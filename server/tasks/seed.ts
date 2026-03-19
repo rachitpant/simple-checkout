@@ -1,67 +1,76 @@
 import { defineTask } from 'nitropack/dist/runtime/task'
-import { products } from '../database/schema'
+import { menuItems, menuCategories, operatingHours, restaurantSettings } from '../database/schema'
 import { useDB } from '../database'
 
-const seedProductsData = [
-  {
-    name: "White Whole Milk",
-    price: 1.75,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1601650013810-ZDDF4QCE80MEZH7I9F8X/12oz-white.png",
-    size: "12oz",
-    available_quantity: 5
-  },
-  {
-    name: "White Whole Milk",
-    price: 4.25,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1601650005110-LT91OHE5603HSGU26WLZ/half-gallon-white.png",
-    size: "1/2 Gallon",
-    available_quantity: Math.floor(Math.random() * 100) + 1
-  },
-  {
-    name: "Chocolate Whole Milk",
-    price: 2.00,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1599349090181-RTAVLTY8PMBVN95X8GKG/12oz-chocolate.png",
-    size: "12oz",
-    available_quantity: 0
-  },
-  {
-    name: "Chocolate Whole Milk",
-    price: 5.00,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1604181715595-RI6XYI8CHGWTUQ2VV6GF/half-gallon-chocolate.png",
-    size: "1/2 Gallon",
-    available_quantity: 0
-  },
-  {
-    name: "Box of 12 - Chocolate Whole Milk",
-    price: 21.00,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1599349090181-RTAVLTY8PMBVN95X8GKG/12oz-chocolate.png",
-    size: "12oz",
-    available_quantity: 9
-  },
-  {
-    name: "Box of 12 - White Whole Milk",
-    price: 19.00,
-    image: "https://images.squarespace-cdn.com/content/v1/59ff5e99914e6b058fdc070b/1598113803907-UX3QUMBD6JGO6ZP4O2OB/12oz-whitemilk-box.png",
-    size: "12oz",
-    available_quantity: 0
-  }
-];
+const seedCategories = [
+  { name: 'Appetizers', description: 'Starters and small bites', sortOrder: 0 },
+  { name: 'Mains', description: 'Entrees and main courses', sortOrder: 1 },
+  { name: 'Desserts', description: 'Sweet treats and desserts', sortOrder: 2 },
+  { name: 'Drinks', description: 'Beverages and refreshments', sortOrder: 3 }
+]
+
+const seedMenuItems = [
+  { name: 'Spring Rolls', description: 'Crispy vegetable spring rolls with sweet chili sauce', price: 8.99, image: '/placeholder-food.jpg', categoryName: 'Appetizers', sortOrder: 0 },
+  { name: 'Bruschetta', description: 'Toasted bread with fresh tomatoes, basil, and olive oil', price: 9.49, image: 'https://images.unsplash.com/photo-1633478062482-790e3b5dd810?w=800&h=600&fit=crop&q=80', categoryName: 'Appetizers', sortOrder: 1 },
+  { name: 'Grilled Salmon', description: 'Atlantic salmon with lemon butter sauce and seasonal vegetables', price: 24.99, image: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=800&h=600&fit=crop&q=80', categoryName: 'Mains', sortOrder: 0 },
+  { name: 'Chicken Parmesan', description: 'Breaded chicken breast with marinara and melted mozzarella', price: 18.99, image: 'https://images.unsplash.com/photo-1632778149955-e80f8ceca2e8?w=800&h=600&fit=crop&q=80', categoryName: 'Mains', sortOrder: 1 },
+  { name: 'Margherita Pizza', description: 'Classic pizza with fresh mozzarella, basil, and tomato sauce', price: 16.99, image: 'https://images.unsplash.com/photo-1664309641932-0e03e0771b97?w=800&h=600&fit=crop&q=80', categoryName: 'Mains', sortOrder: 2 },
+  { name: 'Pasta Carbonara', description: 'Spaghetti with pancetta, egg, parmesan, and black pepper', price: 17.49, image: 'https://images.unsplash.com/photo-1755594461640-b800c6bafdfa?w=800&h=600&fit=crop&q=80', categoryName: 'Mains', sortOrder: 3 },
+  { name: 'Tiramisu', description: 'Classic Italian coffee-flavored layered dessert', price: 10.99, image: 'https://images.unsplash.com/photo-1612182062633-9ff3b3598e96?w=800&h=600&fit=crop&q=80', categoryName: 'Desserts', sortOrder: 0 },
+  { name: 'Chocolate Lava Cake', description: 'Warm chocolate cake with a molten center', price: 11.99, image: 'https://images.unsplash.com/photo-1516054575922-f0b8eeadec1a?w=800&h=600&fit=crop&q=80', categoryName: 'Desserts', sortOrder: 1 },
+  { name: 'Fresh Lemonade', description: 'House-made lemonade with fresh lemons and mint', price: 4.99, image: 'https://images.unsplash.com/photo-1507281549113-040fcfef650e?w=800&h=600&fit=crop&q=80', categoryName: 'Drinks', sortOrder: 0 }
+]
+
+const seedOperatingHours = [
+  { dayOfWeek: 0, openTime: '11:00', closeTime: '21:00', isClosed: false }, // Sunday
+  { dayOfWeek: 1, openTime: '00:00', closeTime: '00:00', isClosed: true }, // Monday - closed
+  { dayOfWeek: 2, openTime: '11:00', closeTime: '22:00', isClosed: false }, // Tuesday
+  { dayOfWeek: 3, openTime: '11:00', closeTime: '22:00', isClosed: false }, // Wednesday
+  { dayOfWeek: 4, openTime: '11:00', closeTime: '22:00', isClosed: false }, // Thursday
+  { dayOfWeek: 5, openTime: '11:00', closeTime: '23:00', isClosed: false }, // Friday
+  { dayOfWeek: 6, openTime: '11:00', closeTime: '23:00', isClosed: false } // Saturday
+]
 
 export default defineTask({
   meta: {
     name: 'db:seed',
-    description: 'Seed the database with initial product data'
+    description: 'Seed the database with initial restaurant data'
   },
   async run() {
     console.log('Running DB seed task...')
+    const db = useDB()
 
     // Clear existing data
-    await useDB().delete(products);
-    // Insert seed data
-    await useDB().insert(products).values(seedProductsData);
+    await db.delete(menuItems)
+    await db.delete(menuCategories)
+    await db.delete(operatingHours)
+    await db.delete(restaurantSettings)
 
-    console.log('Seed data inserted successfully');
+    // Insert categories
+    const insertedCategories = await db.insert(menuCategories).values(seedCategories).returning()
+    const categoryMap = new Map(insertedCategories.map(c => [c.name, c.id]))
+
+    // Insert menu items with category references
+    const menuItemsData = seedMenuItems.map(({ categoryName, ...item }) => ({
+      ...item,
+      categoryId: categoryMap.get(categoryName) || null
+    }))
+    await db.insert(menuItems).values(menuItemsData)
+
+    // Insert operating hours
+    await db.insert(operatingHours).values(seedOperatingHours)
+
+    // Insert restaurant settings (single row with id=1)
+    await db.insert(restaurantSettings).values({
+      id: 1,
+      restaurantName: 'My Restaurant',
+      orderCutoffMinutes: 40,
+      minOrderLeadMinutes: 20,
+      pickupSlotInterval: 15,
+      pickupSlotWindowHours: 2.5
+    })
+
+    console.log('Seed data inserted successfully')
     return { result: 'success', message: 'Database seeded successfully' }
-
   }
 })

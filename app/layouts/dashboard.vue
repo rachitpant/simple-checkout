@@ -43,9 +43,9 @@ const logout = async () => {
           <nav class="flex-1 px-3 space-y-1">
             <NavItem to="/admin" icon="home">Dashboard</NavItem>
             <NavItem to="/admin/orders" icon="shopping-cart">Orders</NavItem>
-            <NavItem to="/admin/inventory" icon="cube">Inventory</NavItem>
-<!--            <NavItem to="/admin/subscriptions" icon="users">Subscriptions</NavItem>-->
+            <NavItem to="/admin/inventory" icon="cube">Menu</NavItem>
             <NavItem to="/admin/coupons" icon="ticket">Coupons</NavItem>
+            <NavItem to="/admin/settings" icon="cog">Settings</NavItem>
           </nav>
         </div>
         <div class="flex-shrink-0 flex border-t border-gray-200 p-4">
@@ -81,9 +81,9 @@ const logout = async () => {
           <nav class="mt-5 flex-1 px-2 space-y-1">
             <NavItem to="/admin" icon="home" @click="toggleMobileMenu">Dashboard</NavItem>
             <NavItem to="/admin/orders" icon="shopping-cart" @click="toggleMobileMenu">Orders</NavItem>
-            <NavItem to="/admin/inventory" icon="cube" @click="toggleMobileMenu">Inventory</NavItem>
-<!--            <NavItem to="/admin/subscriptions" icon="users" @click="toggleMobileMenu">Subscriptions</NavItem>-->
+            <NavItem to="/admin/inventory" icon="cube" @click="toggleMobileMenu">Menu</NavItem>
             <NavItem to="/admin/coupons" icon="ticket" @click="toggleMobileMenu">Coupons</NavItem>
+            <NavItem to="/admin/settings" icon="cog" @click="toggleMobileMenu">Settings</NavItem>
           </nav>
         </div>
         <div class="flex-shrink-0 flex border-t border-gray-200 p-4">

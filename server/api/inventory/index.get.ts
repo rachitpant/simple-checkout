@@ -1,8 +1,8 @@
 import { useDB } from '~~/server/database';
-import { products } from '~~/server/database/schema';
-import type { Product } from '~~/types';
+import { menuItems } from '~~/server/database/schema';
+import type { MenuItem } from '~~/types';
 
 export default eventHandler(async (event) => {
-  const result: Product[] = await useDB().select().from(products).all();
-  return result as Product[];
+  const result: MenuItem[] = await useDB().select().from(menuItems).all();
+  return result as MenuItem[];
 });

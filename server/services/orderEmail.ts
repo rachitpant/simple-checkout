@@ -4,10 +4,9 @@ import type { H3Event } from 'h3'
 import { sendOrderConfirmationEmail as sendOrderConfirmationEmailViaWorker } from '~~/server/services/emailWorkerService'
 
 interface CartItem {
-  product: {
+  menuItem: {
     id: string
     name: string
-    size: string
     price: number
     image?: string
   }
@@ -28,15 +27,14 @@ interface OrderEmailData {
  */
 export const prepareCartItems = (items: any[]): CartItem[] => {
   return items.map(item => ({
-    product: {
-      id: item.product.id,
-      name: item.product.name,
-      size: item.product.size,
-      price: item.product.price,
-      image: item.product.image
+    menuItem: {
+      id: item.menuItem.id,
+      name: item.menuItem.name,
+      price: item.menuItem.price,
+      image: item.menuItem.image
     },
     quantity: item.quantity,
-    lineTotal: (item.product.price * item.quantity).toFixed(2)
+    lineTotal: (item.menuItem.price * item.quantity).toFixed(2)
   }))
 }
 
@@ -47,10 +45,9 @@ export const sendOrderConfirmationEmail = async (event: H3Event, data: OrderEmai
   try {
     // Transform cart items to email worker format
     const items = data.cartItems.map(item => ({
-      name: item.product.name,
-      size: item.product.size,
+      name: item.menuItem.name,
       quantity: item.quantity,
-      price: item.product.price,
+      price: item.menuItem.price,
       lineTotal: item.lineTotal
     }))
 

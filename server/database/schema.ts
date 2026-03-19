@@ -1,15 +1,29 @@
 import { sql } from 'drizzle-orm';
 import { integer, sqliteTable, text, real, check, unique } from 'drizzle-orm/sqlite-core';
 
-export const products = sqliteTable('products', {
+export const menuCategories = sqliteTable('menu_categories', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  description: text('description'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  visible: integer('visible', { mode: 'boolean' }).notNull().default(true),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+});
+
+export const menuItems = sqliteTable('menu_items', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
   shortName: text('short_name'),
   description: text('description'),
   price: real('price').notNull(),
   image: text('image').notNull(),
-  size: text('size').notNull(),
-  available_quantity: integer('available_quantity').notNull().default(0),
+  categoryId: integer('category_id').references(() => menuCategories.id),
+  sortOrder: integer('sort_order').notNull().default(0),
   available: integer('available', { mode: 'boolean' }).notNull().default(true),
   hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp' })
@@ -19,13 +33,11 @@ export const products = sqliteTable('products', {
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
 }, (table) => [
-  check('valid_product_fields', sql`
+  check('valid_menu_item_fields', sql`
     ${table.name} != '' AND
     ${table.price} != '' AND
     ${table.price} > 0 AND
     ${table.image} != '' AND
-    ${table.size} != '' AND
-    ${table.available_quantity} >= 0 AND
     (${table.available} IN (0, 1)) AND
     (${table.hidden} IN (0, 1)) AND
     ${table.createdAt} > 0 AND
@@ -45,7 +57,6 @@ export const users = sqliteTable('users', {
   isAdmin: integer('is_admin', { mode: 'boolean' }).notNull().default(false),
   notifyForOrderConfirmation: integer('notify_for_order_confirmation', { mode: 'boolean' }).notNull().default(false),
   notifyForOrderStatusChange: integer('notify_for_order_status_change', { mode: 'boolean' }).notNull().default(false),
-  notifyForSubscriptionFeature: integer('notify_for_subscription', { mode: 'boolean' }).notNull().default(false),
   localAccountEmailVerified: integer('local_account_email_verified', { mode: 'boolean' }).notNull().default(false),
   phone: text('phone'),
   stripeCustomerId: text('stripe_customer_id'),
@@ -57,94 +68,21 @@ export const users = sqliteTable('users', {
     .default(sql`(cast(strftime('%s','now') as int))`)
 });
 
-// keep next 8 weeks in table to allow customers to skip future subscription orders.
-export const weeks = sqliteTable('weeks', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  startDate: integer('start_date', { mode: 'timestamp' }).notNull(),
-  endDate: integer('end_date', { mode: 'timestamp' }).notNull(),
-  status: text('status').notNull().default('upcoming'), // 'upcoming', 'active', 'closed'
-  createdAt: integer('created_at', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`),
-  updatedAt: integer('updated_at', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`)
-}, (table) => [
-  check('valid_week_dates', sql`${table.endDate} > ${table.startDate}`)
-]);
-
-// At the start of every week ,  how much inventory was in stock at the start of the week , and how much was reserved for subscribers. The live count of each product will be tracked in the product table.
-export const inventory = sqliteTable('inventory', {
-  weekId: integer('week_id').notNull().references(() => weeks.id),
-  productId: integer('product_id').notNull().references(() => products.id),
-  initialInventory: integer('initial_inventory').notNull(),
-  reservedForSubscribers: integer('reserved_for_subscribers').notNull().default(0),
-  createdAt: integer('created_at', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`),
-  updatedAt: integer('updated_at', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`)
-}, (table) => [
-  check('valid_inventory_fields', sql`
-    ${table.initialInventory} >= 0 AND
-    ${table.reservedForSubscribers} >= 0 AND
-    ${table.initialInventory} >= ${table.reservedForSubscribers}
-  `),
-  unique().on(table.weekId, table.productId)
-]);
-
-// holds the amount of products subscribed by a subscription account.
-export const subscriptions = sqliteTable('subscriptions', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  subscriptionAccountId: integer('subscription_account_id').notNull().references(() => subscriptionAccounts.id),
-  productId: integer('product_id').notNull().references(() => products.id),
-  quantity: integer('quantity').notNull(),
-  createdAt: integer('created_at', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`),
-  updatedAt: integer('updated_at', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`)
-}, (table) => ({
-  check: check('valid_subscription', sql`${table.quantity} > 0`)
-}));
-
-// New table for subscription accounts , holds the current balance and status
-export const subscriptionAccounts = sqliteTable('subscription_accounts', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  userId: integer('user_id').notNull().references(() => users.id),
-  status: text('status').notNull().default('active'), // 'active', 'paused', 'cancelled'
-  balance: real('balance').notNull().default(0),
-  createdAt: integer('created_at', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`),
-  updatedAt: integer('updated_at', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`)
-}, (table) => ({
-  check: check('valid_subscription_account', sql`
-    ${table.status} IN ('active', 'paused', 'cancelled') AND
-    ${table.balance} >= 0
-  `)
-}));
-
-// New table for orders
 export const orders = sqliteTable('orders', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   userId: integer('user_id').references(() => users.id),
-  weekId: integer('week_id').references(() => weeks.id),
   status: text('status').notNull(), // 'pending', 'completed', 'cancelled'
   orderTotal: real('order_total').notNull(),
-  originalAmount: real('original_amount'), // Amount before coupon discount
-  couponCode: text('coupon_code'), // Applied coupon code
-  couponDiscountAmount: real('coupon_discount_amount').default(0), // Discount amount applied
-  orderType: text('order_type').notNull(), // 'subscription', 'online', onsite
+  originalAmount: real('original_amount'),
+  couponCode: text('coupon_code'),
+  couponDiscountAmount: real('coupon_discount_amount').default(0),
+  orderType: text('order_type').notNull(), // 'online', 'onsite'
+  pickupTime: integer('pickup_time', { mode: 'timestamp' }),
   phoneNumber: text('phone_number'),
   email: text('email').notNull(),
   name: text('name').notNull(),
   paymentIntentId: text('payment_intent_id').unique(),
-  errorMessage: text('error_message'), // Error message for order processing validation issues
+  errorMessage: text('error_message'),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
@@ -154,7 +92,7 @@ export const orders = sqliteTable('orders', {
 }, (table) => ({
   check: check('valid_order', sql`
     ${table.status} IN ('pending', 'completed', 'cancelled', 'refunded', 'partly-refunded') AND
-    ${table.orderType} IN ('subscription', 'online', 'onsite') AND
+    ${table.orderType} IN ('online', 'onsite') AND
     ${table.orderTotal} >= 0 AND
     (${table.originalAmount} IS NULL OR ${table.originalAmount} >= 0) AND
     (${table.couponDiscountAmount} IS NULL OR ${table.couponDiscountAmount} >= 0) AND
@@ -165,14 +103,16 @@ export const orders = sqliteTable('orders', {
   `)
 }));
 
-// Table for order items, tracking order items for each product
 export const orderItems = sqliteTable('order_items', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   orderId: integer('order_id').notNull().references(() => orders.id),
-  productId: integer('product_id').notNull().references(() => products.id),
+  menuItemId: integer('menu_item_id').notNull().references(() => menuItems.id),
   image: text('image').notNull(),
   quantity: integer('quantity').notNull(),
   price: real('price').notNull(),
+  unitPrice: real('unit_price'),
+  specialInstructions: text('special_instructions'),
+  selectedOptions: text('selected_options'), // JSON blob
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
@@ -181,42 +121,6 @@ export const orderItems = sqliteTable('order_items', {
     .default(sql`(cast(strftime('%s','now') as int))`)
 });
 
-// Table for subscription skips, this table will record all the week_ids where a subscription was skipped , will be used by client to mark a future week as skipped
-export const subscriptionSkips = sqliteTable('subscription_skips', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  subscriptionId: integer('subscription_id').notNull().references(() => subscriptions.id),
-  weekId: integer('week_id').notNull().references(() => weeks.id),
-  createdAt: integer('created_at', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`)
-});
-
-// New table for subscription account history , this table will record all changes in subscription account balance and status
-export const subscriptionAccountHistory = sqliteTable('subscription_account_history', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  subscriptionAccountId: integer('subscription_account_id').notNull().references(() => subscriptionAccounts.id),
-  orderId: integer('order_id').references(() => orders.id),
-  type: text('type').notNull(), // 'credit', 'debit', 'status_change'
-  amount: real('amount'),
-  balanceAfter: real('balance_after').notNull(),
-  oldStatus: text('old_status'),
-  newStatus: text('new_status'),
-  description: text('description'),
-  eventDate: integer('event_date', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`)
-}, (table) => ({
-  check: check('valid_account_history', sql`
-    ${table.type} IN ('credit', 'debit', 'status_change') AND
-    (
-      (${table.type} IN ('credit', 'debit') AND ${table.amount} IS NOT NULL) OR
-      (${table.type} = 'status_change' AND ${table.oldStatus} IS NOT NULL AND ${table.newStatus} IS NOT NULL)
-    ) AND
-    ${table.balanceAfter} >= 0
-  `)
-}));
-
-// New refunds table , a refund will be against an order or a specific order item. There cannot be more refund against the total order amount. Also, there cannot be more refund than the order item amount( quantity * price) if the refund is tied to an order item.
 export const refunds = sqliteTable('refunds', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   orderId: integer('order_id').notNull().references(() => orders.id),
@@ -233,22 +137,19 @@ export const refunds = sqliteTable('refunds', {
   `)
 }));
 
-
-
-// coupon table. One Coupons can be applied to each order.
 export const coupons = sqliteTable('coupons', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   code: text('code').notNull().unique(),
   discountType: text('discount_type').notNull().default('percentage'), // 'percentage', 'flat'
-  percentageDiscount: real('percentage_discount'), // Used when discount_type is 'percentage'
-  maxDiscountAmount: real('max_discount_amount'), // Optional: Used when discount_type is 'percentage'
-  flatDiscountAmount: real('flat_discount_amount'), // Used when discount_type is 'flat'
-  minimumAmount: real('minimum_amount'), // Optional minimum cart amount
-  validUntil: integer('valid_until', { mode: 'timestamp' }), // Optional expiration date
+  percentageDiscount: real('percentage_discount'),
+  maxDiscountAmount: real('max_discount_amount'),
+  flatDiscountAmount: real('flat_discount_amount'),
+  minimumAmount: real('minimum_amount'),
+  validUntil: integer('valid_until', { mode: 'timestamp' }),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
-  usageLimit: integer('usage_limit'), // Optional: max number of times coupon can be used
-  usageCount: integer('usage_count').notNull().default(0), // Track how many times it's been used
-  aggregatedDiscountTracker: real('aggregated_discount_tracker').default(0), // Track total usage across all orders
+  usageLimit: integer('usage_limit'),
+  usageCount: integer('usage_count').notNull().default(0),
+  aggregatedDiscountTracker: real('aggregated_discount_tracker').default(0),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
@@ -260,15 +161,15 @@ export const coupons = sqliteTable('coupons', {
     ${table.code} != '' AND
     ${table.discountType} IN ('percentage', 'flat') AND
     (
-      (${table.discountType} = 'percentage' AND 
-       ${table.percentageDiscount} IS NOT NULL AND 
-       ${table.percentageDiscount} > 0 AND 
+      (${table.discountType} = 'percentage' AND
+       ${table.percentageDiscount} IS NOT NULL AND
+       ${table.percentageDiscount} > 0 AND
        ${table.percentageDiscount} <= 100 AND
        (${table.maxDiscountAmount} IS NULL OR ${table.maxDiscountAmount} > 0) AND
        ${table.flatDiscountAmount} IS NULL
       ) OR
-      (${table.discountType} = 'flat' AND 
-       ${table.flatDiscountAmount} IS NOT NULL AND 
+      (${table.discountType} = 'flat' AND
+       ${table.flatDiscountAmount} IS NOT NULL AND
        ${table.flatDiscountAmount} > 0 AND
        ${table.percentageDiscount} IS NULL AND
        ${table.maxDiscountAmount} IS NULL
@@ -282,3 +183,70 @@ export const coupons = sqliteTable('coupons', {
     (${table.isActive} IN (0, 1))
   `)
 ]);
+
+// Operating hours per day of week
+export const operatingHours = sqliteTable('operating_hours', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  dayOfWeek: integer('day_of_week').notNull(), // 0=Sunday, 6=Saturday
+  openTime: text('open_time').notNull(), // HH:MM format
+  closeTime: text('close_time').notNull(), // HH:MM format
+  isClosed: integer('is_closed', { mode: 'boolean' }).notNull().default(false),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, (table) => [
+  unique().on(table.dayOfWeek)
+]);
+
+// Single-row restaurant settings
+export const restaurantSettings = sqliteTable('restaurant_settings', {
+  id: integer('id').primaryKey(),
+  restaurantName: text('restaurant_name').notNull().default('My Restaurant'),
+  orderCutoffMinutes: integer('order_cutoff_minutes').notNull().default(40),
+  minOrderLeadMinutes: integer('min_order_lead_minutes').notNull().default(20),
+  pickupSlotInterval: integer('pickup_slot_interval').notNull().default(15),
+  pickupSlotWindowHours: real('pickup_slot_window_hours').notNull().default(2.5),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, (table) => [
+  check('single_row', sql`${table.id} = 1`)
+]);
+
+// Placeholder tables for future options phase
+export const optionGroups = sqliteTable('option_groups', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  menuItemId: integer('menu_item_id').notNull().references(() => menuItems.id),
+  name: text('name').notNull(),
+  required: integer('required', { mode: 'boolean' }).notNull().default(false),
+  minSelections: integer('min_selections').notNull().default(0),
+  maxSelections: integer('max_selections').notNull().default(1),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+});
+
+export const optionItems = sqliteTable('option_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  optionGroupId: integer('option_group_id').notNull().references(() => optionGroups.id),
+  name: text('name').notNull(),
+  priceModifier: real('price_modifier').notNull().default(0),
+  available: integer('available', { mode: 'boolean' }).notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+});

@@ -1,250 +1,338 @@
 <script setup lang="ts">
+import { ShoppingCart, Plus, Minus, Loader, Check, AlertCircle, Clock, MessageSquare } from 'lucide-vue-next'
+import { ref, computed } from 'vue'
+import { useMenuStore } from '~/stores/menuStore'
+import type { MenuItem, MenuCategoryWithItems } from '~~/types'
 
 useHead({
-  title: 'Order Products — Your Store Name',
+  title: 'Our Menu — Your Store Name',
   meta: [
     {
       name: 'description',
       content:
-        'Order premium products from our store. Pickup available at our location.',
+        'Browse our menu and order for pickup.'
     },
     { property: 'og:site_name', content: 'Your Store Name' },
-    { property: 'og:title', content: 'Order Products — Your Store Name' },
-    { property: 'og:description', content: 'Shop our premium products online and pick up at our location.' },
+    { property: 'og:title', content: 'Our Menu — Your Store Name' },
+    { property: 'og:description', content: 'Browse our menu and place your order for pickup.' },
     { property: 'og:url', content: 'https://www.yourstore.com/order' },
     { property: 'og:type', content: 'product.group' },
     { property: 'og:image', content: 'https://www.yourstore.com/hero.jpeg' },
     { name: 'twitter:card', content: 'summary_large_image' },
-    { name: 'twitter:title', content: 'Order Products — Your Store Name' },
-    { name: 'twitter:description', content: 'Place your order online and pick up at our location.' },
-    { name: 'twitter:image', content: 'https://www.yourstore.com/hero.jpeg' },
+    { name: 'twitter:title', content: 'Our Menu — Your Store Name' },
+    { name: 'twitter:description', content: 'Browse our menu and place your order for pickup.' },
+    { name: 'twitter:image', content: 'https://www.yourstore.com/hero.jpeg' }
   ],
-  link: [{ rel: 'canonical', href: 'https://www.yourstore.com/order' }],
+  link: [{ rel: 'canonical', href: 'https://www.yourstore.com/order' }]
 })
 
-import { ShoppingCart, Plus, Minus, Loader, Check, AlertCircle, Clock } from 'lucide-vue-next';
-import { useInventoryStore } from '~/stores/inventoryStore';
-import type { Product } from '~~/types';
-import { ref, computed } from 'vue';
+const menuStore = useMenuStore()
+const cart = useCartStore()
 
-const inventoryStore = useInventoryStore();
-const cart = useCartStore();
-// Fetch inventory data
-await useAsyncData('inventory', () => inventoryStore.fetchInventory());
-const { data: activeWeek, error: weekError } = await useAsyncData('activeWeek', () => $fetch('/api/weeks/active'));
-// Check if store is open
-const isStoreOpen = computed(() => {
-  if (!activeWeek.value) return false;
+// Fetch categorized menu
+await useAsyncData('menu', () => menuStore.fetchMenu())
 
-  const now = new Date();
-  const startDate = new Date(activeWeek.value.startDate );
-  const endDate = new Date(activeWeek.value.endDate);
+// Fetch restaurant status
+const { data: restaurantStatus } = await useAsyncData('restaurant-status', () =>
+  $fetch<{ isOpen: boolean, message: string, lastOrderTime?: string }>('/api/restaurant-status')
+)
 
-  return now >= startDate && now <= endDate;
-});
+const isStoreOpen = computed(() => restaurantStatus.value?.isOpen ?? false)
+const statusMessage = computed(() => restaurantStatus.value?.message ?? '')
 
-await cart.updateCartFromInventory();
+// Get categorized menu
+const categorizedMenu = computed(() => menuStore.getMenu)
 
-// Get visible items (assuming you have this getter in your store)
-const products = computed(() => inventoryStore.getVisibleItems);
+// Active category for tab navigation
+const activeCategory = ref<number | null>(null)
 
-const quantities = ref<{ [key: number]: number }>({});
-const addingToCart = ref<{ [key: number]: boolean }>({});
-const addedToCart = ref<{ [key: number]: boolean }>({});
-const addToCartError = ref<{ [key: number]: string }>({});
+const scrollToCategory = (categoryId: number) => {
+  activeCategory.value = categoryId
+  const el = document.getElementById(`category-${categoryId}`)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
 
-const addToCart = async (product: Product, quantity: number) => {
-  if (addingToCart.value[product.id]) return;
+const quantities = ref<{ [key: number]: number }>({})
+const addingToCart = ref<{ [key: number]: boolean }>({})
+const addedToCart = ref<{ [key: number]: boolean }>({})
+const addToCartError = ref<{ [key: number]: string }>({})
+const specialInstructions = ref<{ [key: number]: string }>({})
+const showInstructions = ref<{ [key: number]: boolean }>({})
 
-  addingToCart.value[product.id] = true;
-  addedToCart.value[product.id] = false;
-  addToCartError.value[product.id] = '';
+const addToCart = async (menuItem: MenuItem, quantity: number) => {
+  if (addingToCart.value[menuItem.id]) return
+
+  addingToCart.value[menuItem.id] = true
+  addedToCart.value[menuItem.id] = false
+  addToCartError.value[menuItem.id] = ''
 
   try {
-    // Fetch latest inventory
-   await cart.addItem(product, quantity);
+    const instructions = specialInstructions.value[menuItem.id]?.trim() || undefined
+    await cart.addItem(menuItem, quantity, instructions)
 
     // Show success feedback
-    addedToCart.value[product.id] = true;
+    addedToCart.value[menuItem.id] = true
     setTimeout(() => {
-      addedToCart.value[product.id] = false;
-      quantities.value[product.id] = 1;
-    }, 2000);
-
-  } catch (error) {
-    console.error('Error adding to cart:', error);
+      addedToCart.value[menuItem.id] = false
+      quantities.value[menuItem.id] = 1
+      specialInstructions.value[menuItem.id] = ''
+      showInstructions.value[menuItem.id] = false
+    }, 2000)
+  }
+  catch (error) {
+    console.error('Error adding to cart:', error)
     if (error instanceof Error) {
-      addToCartError.value[product.id] = error.message;
-    } else {
-      addToCartError.value[product.id] = 'An error occurred while adding to cart';
+      addToCartError.value[menuItem.id] = error.message
+    }
+    else {
+      addToCartError.value[menuItem.id] = 'An error occurred while adding to cart'
     }
 
     // Clear error after 5 seconds
     setTimeout(() => {
-      addToCartError.value[product.id] = '';
-    }, 5000);
-  } finally {
-    addingToCart.value[product.id] = false;
+      addToCartError.value[menuItem.id] = ''
+    }, 5000)
   }
-};
+  finally {
+    addingToCart.value[menuItem.id] = false
+  }
+}
 
-const incrementQuantity = (productId: number) => {
-  const product = products.value.find(p => p.id === productId);
-  if (!product) return;
-
-  const currentQuantity = quantities.value[productId] || 0;
-  const maxAllowed = Math.min(product.available_quantity, 10) - cart.getQuantityInCart(productId);
+const incrementQuantity = (menuItemId: number) => {
+  const currentQuantity = quantities.value[menuItemId] || 0
+  const maxAllowed = 10 - cart.getQuantityInCart(menuItemId)
 
   if (currentQuantity < maxAllowed) {
-    quantities.value[productId] = (quantities.value[productId] || 1) + 1;
+    quantities.value[menuItemId] = (quantities.value[menuItemId] || 1) + 1
   }
-};
+}
 
-const decrementQuantity = (productId: number) => {
-  if (quantities.value[productId] && quantities.value[productId] > 1) {
-    quantities.value[productId]--;
+const decrementQuantity = (menuItemId: number) => {
+  if (quantities.value[menuItemId] && quantities.value[menuItemId] > 1) {
+    quantities.value[menuItemId]--
   }
-};
+}
 
-const getQuantity = (productId: number) => {
-  return quantities.value[productId] || 1;
-};
+const getQuantity = (menuItemId: number) => {
+  return quantities.value[menuItemId] || 1
+}
+
+const toggleInstructions = (menuItemId: number) => {
+  showInstructions.value[menuItemId] = !showInstructions.value[menuItemId]
+}
 </script>
 
 <template>
   <div class="pt-40 pb-20">
     <div class="max-w-7xl mx-auto px-4">
-      <div class="text-center mb-16">
-        <h1 class="text-5xl font-bold mb-6">Our Products</h1>
+      <div class="text-center mb-12">
+        <h1 class="text-5xl font-bold mb-6">
+          Our Menu
+        </h1>
         <p class="text-xl text-gray-600 max-w-2xl mx-auto">
-          Place your order by the deadline for scheduled pickup. All orders must be picked up at our location.
+          Browse our menu and place your order for pickup.
         </p>
       </div>
 
-
-      <div v-if="weekError || !isStoreOpen" class="w-full mb-12">
-        <img
-          src="/not_taking_orders.png"
-          width="100%"
-          alt="Store Closed"
-          class="w-full rounded-lg shadow-lg"
-        />
+      <!-- Restaurant Status Banner -->
+      <div
+        v-if="isStoreOpen"
+        class="bg-green-50 border-l-4 border-green-500 p-4 rounded-lg mb-8"
+      >
+        <div class="flex items-center">
+          <Clock class="w-5 h-5 text-green-600 mr-3 flex-shrink-0" />
+          <p class="text-green-800 font-medium">
+            {{ statusMessage }}
+          </p>
+          <span
+            v-if="restaurantStatus?.lastOrderTime"
+            class="ml-2 text-green-600 text-sm"
+          >
+            (Last order by {{ restaurantStatus.lastOrderTime }})
+          </span>
+        </div>
       </div>
 
-      <div v-if="weekError || !isStoreOpen" class="bg-red-50 border-l-4 border-red-600 p-6 rounded-lg mb-12">
+      <div
+        v-else
+        class="bg-red-50 border-l-4 border-red-600 p-6 rounded-lg mb-8"
+      >
         <div class="flex">
-          <Clock class="w-6 h-6 text-red-600 mt-1" />
+          <Clock class="w-6 h-6 text-red-600 mt-0.5 flex-shrink-0" />
           <div class="ml-3">
-            <h3 class="text-lg font-medium text-red-800">Store Currently Closed</h3>
-            <div class="mt-2 text-red-700">
-              <p v-if="weekError || !isStoreOpen">The current ordering period has ended. Please check back for the next ordering window.</p>
-            </div>
+            <h3 class="text-lg font-medium text-red-800">
+              Not Accepting Orders
+            </h3>
+            <p class="mt-1 text-red-700">
+              {{ statusMessage }}
+            </p>
           </div>
         </div>
       </div>
 
-      <!-- Subscription Alert -->
-      <div v-if="isStoreOpen" class="bg-blue-50 border-l-4 border-blue-600 p-6 rounded-lg mb-12">
-        <div class="flex">
-          <div class="ml-3">
-            <h3 class="text-lg font-medium text-blue-800">New! Never Miss Your Weekly Order!</h3>
-            <div class="mt-2 text-blue-700">
-              <p>Subscribe to our weekly pickup service and guarantee product availability. Save time and money with our subscription program.</p>
-              <NuxtLink
-                to="/subscription"
-                class="mt-3 bg-blue-600 text-white px-6 py-2 rounded-full text-sm font-medium hover:bg-blue-700 transition-colors inline-flex items-center"
-              >
-                Learn More About Subscriptions
-                <span class="ml-2">→</span>
-              </NuxtLink>
-            </div>
-          </div>
+      <!-- Category Navigation -->
+      <div
+        v-if="categorizedMenu.length > 1"
+        class="sticky top-20 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200 mb-8 -mx-4 px-4"
+      >
+        <div class="flex overflow-x-auto gap-1 py-3 scrollbar-hide">
+          <button
+            v-for="category in categorizedMenu"
+            :key="category.id"
+            :class="[
+              'px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors',
+              activeCategory === category.id
+                ? 'bg-blue-600 text-white'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+            ]"
+            @click="scrollToCategory(category.id)"
+          >
+            {{ category.name }}
+          </button>
         </div>
       </div>
 
-      <div v-if="isStoreOpen" class="grid md:grid-cols-3 gap-8">
-        <div v-for="product in products" :key="product.id" class="bg-white rounded-3xl shadow-xl overflow-hidden">
-          <div class="relative">
-            <img :src="product.image" :alt="product.name" class="w-full h-64 object-cover">
-            <div v-if="product.available_quantity == 0" class="absolute top-4 right-4 bg-red-500 text-white px-4 py-1 rounded-full text-sm font-medium">
-              Sold Out
-            </div>
-            <div v-else-if="!product.available" class="absolute top-4 right-4 bg-red-500 text-white px-4 py-1 rounded-full text-sm font-medium">
-              Not available this week.
-            </div>
+      <!-- Menu Categories -->
+      <div class="space-y-12">
+        <section
+          v-for="category in categorizedMenu"
+          :id="`category-${category.id}`"
+          :key="category.id"
+          class="scroll-mt-56"
+        >
+          <div class="mb-6">
+            <h2 class="text-3xl font-bold">
+              {{ category.name }}
+            </h2>
+            <p
+              v-if="category.description"
+              class="text-gray-600 mt-1"
+            >
+              {{ category.description }}
+            </p>
           </div>
-          <div class="p-6">
-            <h3 class="text-xl font-bold mb-2">{{ product.name }}</h3>
-            <p class="text-gray-600 mb-4">Size: {{ product.size }}</p>
-            <div class="flex items-center justify-between mb-4">
-              <span class="text-2xl font-bold">${{ product.price.toFixed(2) }}</span>
-              <div class="flex items-center gap-2">
-                <button
-                  @click="decrementQuantity(product.id)"
-                  :disabled="getQuantity(product.id) <= 1 || product.available_quantity === 0 || !product.available"
-                  class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:border-blue-600 hover:text-blue-600"
+
+          <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div
+              v-for="item in category.items"
+              :key="item.id"
+              class="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100"
+            >
+              <div class="relative">
+                <img
+                  :src="item.image"
+                  :alt="item.name"
+                  class="w-full h-52 object-cover"
                 >
-                  <Minus class="w-4 h-4" />
-                </button>
-                <span class="w-8 text-center">{{ getQuantity(product.id) }}</span>
-                <button
-                  @click="incrementQuantity(product.id)"
-                  :disabled="getQuantity(product.id) >= product.available_quantity || product.available_quantity === 0 || !product.available"
-                  class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:border-blue-600 hover:text-blue-600"
+                <div
+                  v-if="!item.available"
+                  class="absolute top-3 right-3 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-medium"
                 >
-                  <Plus class="w-4 h-4" />
+                  Unavailable
+                </div>
+              </div>
+              <div class="p-5">
+                <div class="flex justify-between items-start mb-2">
+                  <h3 class="text-lg font-bold">
+                    {{ item.name }}
+                  </h3>
+                  <span class="text-lg font-bold text-blue-600">${{ item.price.toFixed(2) }}</span>
+                </div>
+                <p
+                  v-if="item.description"
+                  class="text-gray-500 text-sm mb-4"
+                >
+                  {{ item.description }}
+                </p>
+
+                <!-- Special Instructions Toggle -->
+                <button
+                  v-if="item.available && isStoreOpen"
+                  class="text-sm text-gray-500 hover:text-blue-600 flex items-center gap-1 mb-3"
+                  @click="toggleInstructions(item.id)"
+                >
+                  <MessageSquare class="w-3.5 h-3.5" />
+                  {{ showInstructions[item.id] ? 'Hide' : 'Add' }} special instructions
                 </button>
+
+                <!-- Special Instructions Input -->
+                <div
+                  v-if="showInstructions[item.id]"
+                  class="mb-3"
+                >
+                  <textarea
+                    v-model="specialInstructions[item.id]"
+                    placeholder="e.g., no onions, extra spicy..."
+                    rows="2"
+                    class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                  />
+                </div>
+
+                <!-- Quantity + Add to Cart -->
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <button
+                      :disabled="getQuantity(item.id) <= 1 || !item.available || !isStoreOpen"
+                      class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:border-blue-600 hover:text-blue-600"
+                      @click="decrementQuantity(item.id)"
+                    >
+                      <Minus class="w-4 h-4" />
+                    </button>
+                    <span class="w-8 text-center font-medium">{{ getQuantity(item.id) }}</span>
+                    <button
+                      :disabled="!item.available || !isStoreOpen || getQuantity(item.id) >= 10"
+                      class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:border-blue-600 hover:text-blue-600"
+                      @click="incrementQuantity(item.id)"
+                    >
+                      <Plus class="w-4 h-4" />
+                    </button>
+                  </div>
+                  <button
+                    :disabled="!item.available || !isStoreOpen || addingToCart[item.id]"
+                    :class="[
+                      'flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300',
+                      !item.available || !isStoreOpen || addingToCart[item.id]
+                        ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                        : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95'
+                    ]"
+                    @click="addToCart(item, getQuantity(item.id))"
+                  >
+                    <template v-if="addingToCart[item.id]">
+                      <Loader class="w-4 h-4 animate-spin" />
+                    </template>
+                    <template v-else-if="addedToCart[item.id]">
+                      <Check class="w-4 h-4" />
+                      Added
+                    </template>
+                    <template v-else>
+                      <ShoppingCart class="w-4 h-4" />
+                      Add
+                    </template>
+                  </button>
+                </div>
+                <div
+                  v-if="addToCartError[item.id]"
+                  class="mt-2 text-red-600 text-sm flex items-center"
+                >
+                  <AlertCircle class="w-4 h-4 mr-1 flex-shrink-0" />
+                  {{ addToCartError[item.id] }}
+                </div>
               </div>
             </div>
-            <button
-              :disabled="product.available_quantity === 0 || !product.available || addingToCart[product.id]"
-              @click="addToCart(product, getQuantity(product.id))"
-              :class="[
-                'w-full flex items-center justify-center gap-2 px-4 py-2 rounded-full text-white font-medium transition-all duration-300',
-                product.available_quantity === 0 || !product.available || addingToCart[product.id] ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 active:scale-95'
-              ]"
-            >
-              <template v-if="addingToCart[product.id]">
-                <Loader class="w-5 h-5 animate-spin" />
-                Adding...
-              </template>
-              <template v-else-if="addedToCart[product.id]">
-                <Check class="w-5 h-5" />
-                Added to Cart
-              </template>
-              <template v-else>
-                <ShoppingCart class="w-5 h-5" />
-                Add to Cart
-              </template>
-            </button>
-            <div v-if="addToCartError[product.id]" class="mt-2 text-red-600 text-sm flex items-center">
-              <AlertCircle class="w-4 h-4 mr-1" />
-              {{ addToCartError[product.id] }}
-            </div>
           </div>
-        </div>
+        </section>
       </div>
 
-      <div class="mt-16 bg-blue-50 rounded-3xl p-8">
-        <h2 class="text-2xl font-bold mb-4">Ordering Information</h2>
-        <ul class="space-y-4 text-gray-700">
-          <li class="flex items-center">
-            <span class="w-4 h-4 bg-blue-600 rounded-full mr-3"></span>
-            Orders must be placed by the weekly deadline
-          </li>
-          <li class="flex items-center">
-            <span class="w-4 h-4 bg-blue-600 rounded-full mr-3"></span>
-            Pickup location: Your Store Address
-          </li>
-          <li class="flex items-center">
-            <span class="w-4 h-4 bg-blue-600 rounded-full mr-3"></span>
-            Pickup hours: Check our schedule
-          </li>
-          <li class="flex items-center">
-            <span class="w-4 h-4 bg-blue-600 rounded-full mr-3"></span>
-            Questions? Contact us at (555) 123-4567
-          </li>
-        </ul>
+      <!-- Empty state -->
+      <div
+        v-if="categorizedMenu.length === 0"
+        class="text-center py-16"
+      >
+        <p class="text-gray-500 text-lg">
+          No menu items available at this time.
+        </p>
       </div>
     </div>
   </div>

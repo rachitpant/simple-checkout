@@ -5,12 +5,12 @@ import * as XLSX from 'xlsx'
 import { useCookie } from '#app';
 
 const orderStore = useOrderStore()
-const inventoryStore = useInventoryStore()
+const menuStore = useMenuStore()
 
 // Filters
 const statusFilter = ref<'all' | 'pending' | 'completed' | 'cancelled'>('all')
 const dateRangeFilter = useCookie<string>('order-date-filter', {
-  default: () => 'current',
+  default: () => 'today',
   maxAge: 34560000, // seconds
   sameSite: 'lax',
 })
@@ -57,7 +57,7 @@ const downloadOrders = () => {
 
     // Format items with line breaks
     const itemsInfo = order.items.map(item => {
-      const product = inventoryStore.getItemById(item.productId)
+      const product = menuStore.getItemById(item.menuItemId)
       const productName = product?.shortName
       return `${productName} : ${item.quantity}`
     }).join('\n')
@@ -102,18 +102,12 @@ const downloadOrders = () => {
   // Add worksheet to workbook
   XLSX.utils.book_append_sheet(wb, ws, 'Orders')
 
-  // Generate filename based on selected week
+  // Generate filename based on selected filter
   let filename = 'orders'
-  if (dateRangeFilter.value === 'current') {
-    filename += '_current_week'
-  } else if (dateRangeFilter.value === 'all-time') {
+  if (dateRangeFilter.value === 'all-time') {
     filename += '_all_time'
   } else {
-    const selectedWeek = orderStore.weeks.find(w => w.id.toString() === dateRangeFilter.value)
-    if (selectedWeek) {
-      const weekEnd = orderStore.formatDate(selectedWeek.endDate)
-      filename += `_week_ending_${weekEnd.replace(/\s+/g, '_')}`
-    }
+    filename += `_${dateRangeFilter.value}`
   }
 
   // Add status filter to filename if not 'all'
@@ -148,17 +142,15 @@ watch(dateRangeFilter, (newValue) => {
 
 // Load data on mount
 onMounted(async () => {
-  await orderStore.fetchWeeks()
-
   // Check for range query parameter
   const route = useRoute()
   const rangeParam = route.query.range as string
 
-  if (rangeParam && rangeParam === 'current') {
-    dateRangeFilter.value = 'current'
+  if (rangeParam && ['today', 'week', 'month', 'all-time'].includes(rangeParam)) {
+    dateRangeFilter.value = rangeParam
   }
   await orderStore.fetchOrders(dateRangeFilter.value)
-  await inventoryStore.fetchInventory()
+  await menuStore.fetchInventory()
 })
 
 definePageMeta({
@@ -231,12 +223,10 @@ definePageMeta({
             v-model="dateRangeFilter"
             class="input h-11"
           >
-            <option value="current">Current Week</option>
-            <option v-for="week in orderStore.weeks" :key="week.id" :value="week.id">
-              Week ending on {{ orderStore.getFormattedDate(week.endDate) }} {{ week.status == 'active'? '( Active week) ' : '' }}
-            </option>
+            <option value="today">Today</option>
+            <option value="week">This Week</option>
+            <option value="month">This Month</option>
             <option value="all-time">All Time</option>
-
           </select>
         </div>
 

@@ -8,19 +8,9 @@ import { showInfoToast } from '~/utils/toast'
 
 const route = useRoute()
 const orderId = parseInt(route.params.id as string)
-const rangeParam = route.query.range as string
-if (rangeParam === 'current') {
-  const dateRangeFilter = useCookie<string>('order-date-filter', {
-    default: () => 'current',
-    maxAge: 34560000,
-    sameSite: 'lax',
-  })
-  dateRangeFilter.value = 'current'
-}
-
 const orderStore = useOrderStore()
-const inventoryStore = useInventoryStore()
-inventoryStore.fetchInventory()
+const menuStore = useMenuStore()
+menuStore.fetchInventory()
 const customerStore = useCustomerStore()
 customerStore.fetchCustomers()
 
@@ -205,7 +195,7 @@ const getStatusBadgeClass = computed(() => {
   switch (order.value.status) {
     case 'pending':
       return 'bg-yellow-100 text-yellow-800'
-    case 'fulfilled':
+    case 'completed':
       return 'bg-success-light text-success-dark'
     case 'cancelled':
       return 'bg-red-100 text-red-800'
@@ -218,6 +208,13 @@ const getStatusBadgeClass = computed(() => {
   }
 })
 
+// Format pickup time for display
+const formattedPickupTime = computed(() => {
+  if (!order.value?.pickupTime) return null
+  const d = new Date(order.value.pickupTime)
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+})
+
 const getRefundedItemName = (orderItemId: number | null) => {
   if (!order.value) return 'Unknown Item'
 
@@ -225,7 +222,7 @@ const getRefundedItemName = (orderItemId: number | null) => {
   if (!orderItem) return 'Unknown Item'
 
   // Get the product name from inventory
-  const product = inventoryStore.getItemById(orderItem.productId)
+  const product = menuStore.getItemById(orderItem.menuItemId)
   return product?.name || 'Unknown Item'
 }
 
@@ -321,10 +318,11 @@ definePageMeta({
               <td class="px-4 py-4">
                 <div class="flex items-center">
                   <div class="h-10 w-10 flex-shrink-0 mr-3">
-                    <img :src="item.image" :alt="inventoryStore.getItemById(item.productId)?.name" class="h-10 w-10 object-contain">
+                    <img :src="item.image" :alt="menuStore.getItemById(item.menuItemId)?.name" class="h-10 w-10 object-contain">
                   </div>
                   <div>
-                    <div class="text-sm font-medium text-gray-900">{{ inventoryStore.getItemById(item.productId)?.name }}</div>
+                    <div class="text-sm font-medium text-gray-900">{{ menuStore.getItemById(item.menuItemId)?.name }}</div>
+                    <div v-if="item.specialInstructions" class="text-xs text-blue-600 italic mt-0.5">{{ item.specialInstructions }}</div>
                   </div>
                 </div>
               </td>
@@ -387,6 +385,9 @@ definePageMeta({
           </p>
           <p class="text-sm text-gray-600 mb-2">
             <span class="font-medium text-gray-900">Phone:</span> {{ customer?.phone || order.phoneNumber || 'N/A' }}
+          </p>
+          <p v-if="formattedPickupTime" class="text-sm text-gray-600 mb-2">
+            <span class="font-medium text-gray-900">Pickup Time:</span> {{ formattedPickupTime }}
           </p>
         </div>
       </div>

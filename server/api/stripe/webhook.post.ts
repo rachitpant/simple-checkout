@@ -1,17 +1,17 @@
 import type { H3Event } from 'h3'
 import { getRequestWebStream } from 'h3'
-import Stripe from 'stripe';
-import { eq, and } from 'drizzle-orm';
-import { useDB } from '~~/server/database';
-import { orders, orderItems, products, users, weeks, refunds } from '~~/server/database/schema';
-import { BatchItem } from 'drizzle-orm/batch';
-import { sendOrderConfirmationEmail, prepareCartItems } from '~~/server/services/orderEmail';
-import { incrementCouponUsage } from '~~/server/utils/couponUtils';
+import Stripe from 'stripe'
+import { eq, and } from 'drizzle-orm'
+import type { BatchItem } from 'drizzle-orm/batch'
+import { useDB } from '~~/server/database'
+import { orders, orderItems, menuItems, users, refunds } from '~~/server/database/schema'
+import { sendOrderConfirmationEmail, prepareCartItems } from '~~/server/services/orderEmail'
+import { incrementCouponUsage } from '~~/server/utils/couponUtils'
 
-const config = useRuntimeConfig();
+const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
   apiVersion: '2025-06-30.basil'
-});
+})
 
 /**
  * Read raw request body for Stripe webhook signature verification
@@ -19,218 +19,205 @@ const stripe = new Stripe(config.stripeSecretKey, {
  */
 async function getRawRequestBody(event: H3Event): Promise<string> {
   try {
-    const stream = getRequestWebStream(event);
+    const stream = getRequestWebStream(event)
 
     if (stream) {
-      const reader = stream.getReader();
-      const decoder = new TextDecoder();
-      const chunks: string[] = [];
+      const reader = stream.getReader()
+      const decoder = new TextDecoder()
+      const chunks: string[] = []
 
       while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(decoder.decode(value, { stream: true }));
+        const { done, value } = await reader.read()
+        if (done) break
+        chunks.push(decoder.decode(value, { stream: true }))
       }
-      chunks.push(decoder.decode());
-      return chunks.join('');
-    } else {
-      const body = await readRawBody(event, false);
-      return body?.toString() || '';
+      chunks.push(decoder.decode())
+      return chunks.join('')
     }
-  } catch (err: any) {
-    console.error('Error reading request body:', err.message);
-    const body = await readRawBody(event, false);
-    return body?.toString() || '';
+    else {
+      const body = await readRawBody(event, false)
+      return body?.toString() || ''
+    }
+  }
+  catch (err: any) {
+    console.error('Error reading request body:', err.message)
+    const body = await readRawBody(event, false)
+    return body?.toString() || ''
   }
 }
 
 export default defineEventHandler(async (event) => {
-  // Access Cloudflare webhook secret from environment binding
-  // @ts-ignore
-  const webhookSecret = event.context.cloudflare?.env?.STRIPE_WEBHOOK_SECRET;
+  const webhookSecret = config.stripeWebhookSecret || event.context.cloudflare?.env?.STRIPE_WEBHOOK_SECRET
 
-  const sig = getHeader(event, 'stripe-signature');
-  const rawBody = await getRawRequestBody(event);
+  const sig = getHeader(event, 'stripe-signature')
+  const rawBody = await getRawRequestBody(event)
 
   if (!sig || !rawBody) {
     throw createError({
       statusCode: 400,
       message: 'Missing signature or body'
-    });
+    })
   }
 
   // Verify webhook signature
-  let stripeEvent: Stripe.Event;
+  let stripeEvent: Stripe.Event
 
   try {
     stripeEvent = await stripe.webhooks.constructEventAsync(
       rawBody,
       sig,
       webhookSecret
-    );
-  } catch (err: any) {
-    console.error('Webhook signature verification failed:', err.message);
+    )
+  }
+  catch (err: any) {
+    console.error('Webhook signature verification failed:', err.message)
     throw createError({
       statusCode: 400,
       message: 'Webhook signature verification failed'
-    });
+    })
   }
 
   switch (stripeEvent.type) {
     case 'payment_intent.succeeded':
-      const paymentIntent = stripeEvent.data.object as Stripe.PaymentIntent;
-      await handlePaymentSuccess(event, paymentIntent);
-      break;
+      const paymentIntent = stripeEvent.data.object as Stripe.PaymentIntent
+      await handlePaymentSuccess(event, paymentIntent)
+      break
 
     case 'payment_intent.payment_failed':
-      const failedIntent = stripeEvent.data.object as Stripe.PaymentIntent;
-      console.warn('❌ Payment failed', failedIntent.last_payment_error?.message);
-      break;
+      const failedIntent = stripeEvent.data.object as Stripe.PaymentIntent
+      console.warn('Payment failed', failedIntent.last_payment_error?.message)
+      break
 
     case 'refund.created':
-      const refund = stripeEvent.data.object as Stripe.Refund;
-      await handleRefundCreated(refund);
-      break;
+      const refund = stripeEvent.data.object as Stripe.Refund
+      await handleRefundCreated(refund)
+      break
 
     default:
-      console.log(`Unhandled event type: ${stripeEvent.type}`);
+      console.log(`Unhandled event type: ${stripeEvent.type}`)
   }
 
-  return { received: true };
-});
+  return { received: true }
+})
 
 async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.PaymentIntent) {
-  const db = useDB();
-  
+  const db = useDB()
+
   try {
-    console.log('💰 PaymentIntent was successful!', paymentIntent.id);
+    console.log('PaymentIntent was successful!', paymentIntent.id)
 
     // Parse cart items from metadata
-    const cartItemsJson = paymentIntent.metadata?.cartItems;
+    const cartItemsJson = paymentIntent.metadata?.cartItems
     if (!cartItemsJson) {
-      throw new Error('No cart items found in payment intent metadata');
+      throw new Error('No cart items found in payment intent metadata')
     }
 
     const cartItems = JSON.parse(cartItemsJson) as Array<{
-      productId: number;
-      price: number;
-      quantity: number;
-    }>;
+      menuItemId?: number
+      productId?: number // backward compat for in-flight intents
+      price: number
+      quantity: number
+    }>
 
     if (!cartItems || cartItems.length === 0) {
-      throw new Error('Cart items are empty');
+      throw new Error('Cart items are empty')
     }
 
-    const originalAmountStr = paymentIntent.metadata?.originalAmount;
-    const couponCode = paymentIntent.metadata?.couponCode || '';
-    const couponDiscountAmountStr = paymentIntent.metadata?.couponDiscountAmount || '0.00';
-    let errorMessage: string  = '';
-
+    const originalAmountStr = paymentIntent.metadata?.originalAmount
+    const couponCode = paymentIntent.metadata?.couponCode || ''
+    const couponDiscountAmountStr = paymentIntent.metadata?.couponDiscountAmount || '0.00'
+    let errorMessage: string = ''
 
     // Get customer information
-    let customerId: string | null = null;
+    let customerId: string | null = null
     if (typeof paymentIntent.customer === 'string') {
-      customerId = paymentIntent.customer;
+      customerId = paymentIntent.customer
     }
     let user = null
     if (customerId) {
       // Find user by Stripe customer ID
-       user = await db.query.users.findFirst({
+      user = await db.query.users.findFirst({
         where: eq(users.stripeCustomerId, customerId)
-      });
+      })
 
       if (!user) {
-        console.log(`User not found for Stripe customer ID: ${customerId}`);
+        console.log(`User not found for Stripe customer ID: ${customerId}`)
       }
-    }
-
-    // Get currently active week
-    const activeWeek = await db.query.weeks.findFirst({
-      where: eq(weeks.status, 'active'),
-      orderBy: (weeks, { desc }) => [desc(weeks.endDate)]
-    });
-
-    if (!activeWeek) {
-      console.log('No active week found');
     }
 
     // Get billing details from payment method
-    let customerName = '';
-    let customerEmail = '';
-    let customerPhone = '';
-
+    let customerName = ''
+    let customerEmail = ''
+    let customerPhone = ''
 
     if (paymentIntent.payment_method) {
-      let paymentMethod: Stripe.PaymentMethod;
-      
+      let paymentMethod: Stripe.PaymentMethod
+
       if (typeof paymentIntent.payment_method === 'string') {
-        paymentMethod = await stripe.paymentMethods.retrieve(paymentIntent.payment_method);
-      } else {
-        paymentMethod = paymentIntent.payment_method;
+        paymentMethod = await stripe.paymentMethods.retrieve(paymentIntent.payment_method)
+      }
+      else {
+        paymentMethod = paymentIntent.payment_method
       }
 
-      customerName = paymentMethod.billing_details?.name || user?.name || '';
-      customerEmail = paymentMethod.billing_details?.email || user?.email || '';
-      customerPhone = paymentMethod.billing_details?.phone || user?.phone || '';
+      customerName = paymentMethod.billing_details?.name || user?.name || ''
+      customerEmail = paymentMethod.billing_details?.email || user?.email || ''
+      customerPhone = paymentMethod.billing_details?.phone || user?.phone || ''
     }
 
-    const currentProducts = await db.select()
-      .from(products)
+    const currentMenuItems = await db.select()
+      .from(menuItems)
       .where(and(
-        eq(products.available, true),
-        eq(products.hidden, false)
-      )).all();
-    const productMap = new Map(currentProducts.map(p => [p.id, p]));
+        eq(menuItems.available, true),
+        eq(menuItems.hidden, false)
+      )).all()
+    const menuItemMap = new Map(currentMenuItems.map(p => [p.id, p]))
 
     // Calculate total amount (should match payment intent amount)
-    const calculatedOriginalTotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    const metadataOriginalAmount = parseFloat(originalAmountStr);
+    const calculatedOriginalTotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+    const metadataOriginalAmount = parseFloat(originalAmountStr)
     if (Math.abs(calculatedOriginalTotal - metadataOriginalAmount) > 0.01) {
-      errorMessage =
-        `Original amount mismatch. Calculated: $${calculatedOriginalTotal}, ` +
-        `Metadata: $${metadataOriginalAmount}`;
-
+      errorMessage
+        = `Original amount mismatch. Calculated: $${calculatedOriginalTotal}, `
+          + `Metadata: $${metadataOriginalAmount}`
     }
 
-    let discountAmount = 0;
+    let discountAmount = 0
     if (couponCode && couponDiscountAmountStr) {
-      discountAmount = parseFloat(couponDiscountAmountStr);
-
+      discountAmount = parseFloat(couponDiscountAmountStr)
     }
-    const expectedFinalAmount = Math.max(0.5, calculatedOriginalTotal - discountAmount);
-    const actualPaymentAmount = paymentIntent.amount / 100; // Convert from cents
+    const expectedFinalAmount = Math.max(0.5, calculatedOriginalTotal - discountAmount)
+    const actualPaymentAmount = paymentIntent.amount / 100 // Convert from cents
 
     if (Math.abs(expectedFinalAmount - actualPaymentAmount) > 0.60) {
-      errorMessage +=
-        `Payment amount mismatch. Expected: $${expectedFinalAmount}, ` +
-        `Actual: $${actualPaymentAmount}, Original: $${calculatedOriginalTotal}, ` +
-        `Discount: $${discountAmount}`
-
+      errorMessage
+        += `Payment amount mismatch. Expected: $${expectedFinalAmount}, `
+          + `Actual: $${actualPaymentAmount}, Original: $${calculatedOriginalTotal}, `
+          + `Discount: $${discountAmount}`
     }
 
     // Prepare email cart items with product details
-    const emailCartItems = cartItems.map(cartItem => {
-      const product = productMap.get(cartItem.productId);
+    const emailCartItems = cartItems.map((cartItem) => {
+      const itemId = cartItem.menuItemId || cartItem.productId
+      const item = menuItemMap.get(itemId!)
       return {
-        product: {
-          id: cartItem.productId,
-          name: product?.name || 'Unknown Product',
-          size: product?.size || '',
+        menuItem: {
+          id: itemId,
+          name: item?.name || 'Unknown Item',
           price: cartItem.price,
-          image: product?.image || ''
+          image: item?.image || ''
         },
         quantity: cartItem.quantity
-      };
-    });
+      }
+    })
 
-    let newOrder = null;
-    let orderCreationError = null;
-// TODO test this.
+    let newOrder = null
+    let orderCreationError = null
+
     try {
       // Create order first
       [newOrder] = await db.insert(orders).values({
         userId: user?.id,
-        weekId: activeWeek?.id,
         status: 'pending',
         orderTotal: paymentIntent.amount / 100,
         originalAmount: metadataOriginalAmount,
@@ -242,43 +229,33 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
         email: customerEmail,
         name: customerName,
         paymentIntentId: paymentIntent.id
-      }).returning();
+      }).returning()
 
       if (couponCode && couponCode.length > 0 && discountAmount > 0) {
-        await incrementCouponUsage(couponCode, discountAmount);
+        await incrementCouponUsage(couponCode, discountAmount)
       }
 
-      // Prepare order items and product updates for batch execution
-      const orderItemsInserts: BatchItem<'sqlite'>[] = [];
-      const productUpdates: BatchItem<'sqlite'>[] = [];
+      // Prepare order items for batch execution
+      const orderItemsInserts: BatchItem<'sqlite'>[] = []
 
       for (const cartItem of cartItems) {
-        const product = productMap.get(cartItem.productId)!;
+        const itemId = cartItem.menuItemId || cartItem.productId
+        const item = menuItemMap.get(itemId!)!
 
         // Prepare order item insert
         orderItemsInserts.push(
           db.insert(orderItems).values({
             orderId: newOrder.id,
-            productId: cartItem.productId,
-            image: product.image,
+            menuItemId: itemId!,
+            image: item.image,
             quantity: cartItem.quantity,
             price: cartItem.price
           }) as BatchItem<'sqlite'>
-        );
-
-        // Prepare product quantity update
-        productUpdates.push(
-          db.update(products)
-            .set({
-              available_quantity: product.available_quantity - cartItem.quantity,
-              updatedAt: new Date()
-            })
-            .where(eq(products.id, cartItem.productId)) as BatchItem<'sqlite'>
-        );
+        )
       }
 
-      // Execute all order items and product updates in batch
-      await db.batch([orderItemsInserts[0],...orderItemsInserts.slice(1), ...productUpdates]);
+      // Execute all order items in batch
+      await db.batch([orderItemsInserts[0], ...orderItemsInserts.slice(1)])
 
       // Update payment intent metadata with order ID
       try {
@@ -287,16 +264,18 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
             ...paymentIntent.metadata,
             orderId: newOrder.id.toString()
           }
-        });
-      } catch (stripeError) {
-        console.error('Failed to update payment intent metadata:', stripeError);
+        })
+      }
+      catch (stripeError) {
+        console.error('Failed to update payment intent metadata:', stripeError)
         // Don't throw here as the order was successfully created
       }
 
-      console.log(`✅ Order ${newOrder.id} created successfully for payment intent ${paymentIntent.id}`);
-    } catch (error) {
-      console.error('Error creating order:', error);
-      orderCreationError = error;
+      console.log(`Order ${newOrder.id} created successfully for payment intent ${paymentIntent.id}`)
+    }
+    catch (error) {
+      console.error('Error creating order:', error)
+      orderCreationError = error
       // Continue to send email even if order creation failed
     }
 
@@ -309,74 +288,77 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
           orderId: newOrder?.id?.toString(),
           cartItems: prepareCartItems(emailCartItems),
           totalAmount: (paymentIntent.amount / 100).toFixed(2)
-        };
+        }
 
-        await sendOrderConfirmationEmail(event, emailData);
-        console.log(`📧 Order confirmation email sent to ${customerEmail}`);
-      } else {
-        console.warn('No customer email available for order confirmation');
+        await sendOrderConfirmationEmail(event, emailData)
+        console.log(`Order confirmation email sent to ${customerEmail}`)
       }
-    } catch (emailError) {
-      console.error('Failed to send order confirmation email:', emailError);
+      else {
+        console.warn('No customer email available for order confirmation')
+      }
+    }
+    catch (emailError) {
+      console.error('Failed to send order confirmation email:', emailError)
       // Don't throw here as the payment was successful
     }
 
     // If order creation failed, throw the error after attempting to send email
     if (orderCreationError) {
-      throw orderCreationError;
+      throw orderCreationError
     }
-    
-    return newOrder;
 
-  } catch (error: any) {
-    console.error('Error processing payment success:', error);
-    
+    return newOrder
+  }
+  catch (error: any) {
+    console.error('Error processing payment success:', error)
+
     // You might want to implement retry logic or dead letter queue here
     // For now, we'll just log the error and continue
-    throw error;
+    throw error
   }
 }
 
 async function handleRefundCreated(refund: Stripe.Refund) {
-  const db = useDB();
+  const db = useDB()
 
   try {
-    console.log('💰 Refund created:', refund.id);
-    if(refund.metadata?.reason == 'Order not picked up - week closed' ||
-      refund.metadata?.reason == 'Order cancelled by admin' ||
-      refund.metadata?.reason.includes( 'Manual refund by admin')) {
-      console.log('💰 Skipping adding refund to table in webhook. Refund id:', refund.id);
-      console.log('💰 Skipped refund reason:', refund.metadata?.reason);
-      return; // Do not process refunds for week closed orders , entries are inserted from the endpoint.
+    console.log('Refund created:', refund.id)
+    if (refund.metadata?.reason == 'Order cancelled'
+      || refund.metadata?.reason == 'Order cancelled by admin'
+      || refund.metadata?.reason.includes('Manual refund by admin')) {
+      console.log('Skipping adding refund to table in webhook. Refund id:', refund.id)
+      console.log('Skipped refund reason:', refund.metadata?.reason)
+      return // Do not process refunds for admin-initiated refunds, entries are inserted from the endpoint.
     }
     // Get the order associated with this refund
     const order = await db.query.orders.findFirst({
       where: eq(orders.paymentIntentId, refund.payment_intent as string)
-    });
+    })
 
     if (!order) {
-      console.warn(`No order found for refund ${refund.id}`);
-      return;
+      console.warn(`No order found for refund ${refund.id}`)
+      return
     }
 
     const existingRefunds = await db.query.refunds.findMany({
       where: eq(refunds.orderId, order.id)
-    });
+    })
 
     // Calculate total existing refund amount
-    const existingRefundAmount = existingRefunds.reduce((sum, r) => sum + r.amount, 0);
+    const existingRefundAmount = existingRefunds.reduce((sum, r) => sum + r.amount, 0)
 
     // Add current refund amount
-    const currentRefundAmount = refund.amount / 100; // Convert from cents
-    const totalRefundAmount = existingRefundAmount + currentRefundAmount;
+    const currentRefundAmount = refund.amount / 100 // Convert from cents
+    const totalRefundAmount = existingRefundAmount + currentRefundAmount
 
     // Determine new order status based on total refund amount
-    let newOrderStatus: 'cancelled' | 'refunded' | 'partly-refunded';
+    let newOrderStatus: 'cancelled' | 'refunded' | 'partly-refunded'
 
     if (totalRefundAmount >= order.orderTotal) {
-      newOrderStatus = 'refunded';
-    } else {
-      newOrderStatus = 'partly-refunded';
+      newOrderStatus = 'refunded'
+    }
+    else {
+      newOrderStatus = 'partly-refunded'
     }
 
     // Update order status to cancelled
@@ -385,20 +367,21 @@ async function handleRefundCreated(refund: Stripe.Refund) {
         status: newOrderStatus,
         updatedAt: new Date()
       })
-      .where(eq(orders.id, order.id));
+      .where(eq(orders.id, order.id))
 
     // Insert refund record
     await db.insert(refunds).values({
       orderId: order.id,
       amount: refund.amount / 100, // Convert from cents
-      reason: refund.metadata?.reason ||  refund.reason || 'other',
+      reason: refund.metadata?.reason || refund.reason || 'other',
       refundReference: refund.id,
       refundInitiatedOn: new Date()
-    });
+    })
 
-    console.log(`✅ Refund processed for order ${order.id}`);
-  } catch (error) {
-    console.error('Error processing refund:', error);
-    throw error;
+    console.log(`Refund processed for order ${order.id}`)
+  }
+  catch (error) {
+    console.error('Error processing refund:', error)
+    throw error
   }
 }

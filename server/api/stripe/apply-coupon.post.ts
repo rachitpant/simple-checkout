@@ -1,5 +1,5 @@
 import Stripe from 'stripe';
-import { CartItem, Product } from '~~/types';
+import { CartItem, MenuItem } from '~~/types';
 import { calculateCouponDiscount } from '~~/server/utils/couponUtils';
 
 const config = useRuntimeConfig();
@@ -44,21 +44,22 @@ export default defineEventHandler(async (event) => {
   }
 
   // Fetch current inventory and calculate cart total
-  const inventory = await $fetch<Product[]>('/api/inventory');
+  const inventory = await $fetch<MenuItem[]>('/api/inventory');
   const simplifiedCartItems = [];
   let cartTotal = 0;
 
   for (const item of cartItems) {
-    const inventoryItem = inventory.find(p => p.id === item.product.id);
-    if (!inventoryItem || inventoryItem.price !== item.product.price) {
+    const menuItem = item.menuItem || (item as any).product; // backward compat for old cart cookies
+    const inventoryItem = inventory.find(p => p.id === menuItem.id);
+    if (!inventoryItem || inventoryItem.price !== menuItem.price) {
       throw createError({
         statusCode: 422,
-        message: `Price mismatch or product not found for item ${item.product.id}`,
+        message: `Price mismatch or item not found for item ${menuItem.id}`,
       });
     }
     cartTotal += inventoryItem.price * item.quantity;
     simplifiedCartItems.push({
-      productId: item.product.id,
+      menuItemId: menuItem.id,
       price: inventoryItem.price,
       quantity: item.quantity
     });

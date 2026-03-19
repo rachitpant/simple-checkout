@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { Image } from '~~/types';
+import type { Image } from '~~/types'
 
 definePageMeta({
   layout: 'dashboard'
@@ -31,7 +31,8 @@ async function onFileSelect(event: Event) {
       const uploadedFiles = await upload(input)
       console.log('Files uploaded successfully:', uploadedFiles)
       await fetchImages()
-    } catch (error) {
+    }
+    catch (error) {
       console.error('Error uploading files:', error)
     }
   }
@@ -45,7 +46,8 @@ const deleteImage = async (url: string) => {
       body: { url }
     })
     await fetchImages()
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Error deleting image:', error)
   }
 }
@@ -69,7 +71,8 @@ const saveEditedCaption = async () => {
         }
       })
       await fetchImages()
-    } catch (error) {
+    }
+    catch (error) {
       console.error('Error updating caption:', error)
     }
   }
@@ -82,23 +85,29 @@ const saveEditedCaption = async () => {
 <template>
   <div>
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
-      <h1 class="text-2xl font-bold text-gray-900">Farm Gallery</h1>
+      <h1 class="text-2xl font-bold text-gray-900">
+        Restaurant Gallery
+      </h1>
       <div class="mt-3 sm:mt-0">
         <label class="btn-primary cursor-pointer">
           Add Images
           <input
             type="file"
-            @change="onFileSelect"
             multiple
             accept="image/jpeg, image/png"
             class="hidden"
-          />
+            @change="onFileSelect"
+          >
         </label>
       </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <div v-for="image in images" :key="image.url" class="card overflow-hidden">
+      <div
+        v-for="image in images"
+        :key="image.url"
+        class="card overflow-hidden"
+      >
         <div class="relative aspect-video group">
           <img
             :src="image.url"
@@ -107,37 +116,44 @@ const saveEditedCaption = async () => {
           >
           <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center space-x-3">
             <button
-              @click="editImage(image)"
               class="p-2 bg-white rounded-full text-gray-700 hover:text-primary"
+              @click="editImage(image)"
             >
               Edit
             </button>
             <button
-              @click="deleteImage(image.url)"
               class="p-2 bg-white rounded-full text-gray-700 hover:text-danger"
+              @click="deleteImage(image.url)"
             >
               Delete
             </button>
           </div>
         </div>
         <div class="p-4">
-          <p class="text-sm text-gray-600">{{ image.caption || 'No caption' }}</p>
+          <p class="text-sm text-gray-600">
+            {{ image.caption || 'No caption' }}
+          </p>
         </div>
       </div>
     </div>
 
     <!-- Edit Modal -->
-    <div v-if="showEditModal" class="fixed inset-0 z-50 overflow-y-auto">
+    <div
+      v-if="showEditModal"
+      class="fixed inset-0 z-50 overflow-y-auto"
+    >
       <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
         <div class="fixed inset-0 transition-opacity">
-          <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+          <div class="absolute inset-0 bg-gray-500 opacity-75" />
         </div>
 
-        <span class="hidden sm:inline-block sm:align-middle sm:h-screen"></span>&#8203;
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" />&#8203;
 
         <div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
           <div>
-            <h3 class="text-lg font-medium leading-6 text-gray-900 mb-4">Edit Caption</h3>
+            <h3 class="text-lg font-medium leading-6 text-gray-900 mb-4">
+              Edit Caption
+            </h3>
 
             <div class="space-y-4">
               <div class="aspect-video">
@@ -151,8 +167,8 @@ const saveEditedCaption = async () => {
               <div>
                 <label class="label">Caption</label>
                 <input
-                  type="text"
                   v-model="newCaption"
+                  type="text"
                   class="input"
                   placeholder="Describe this image..."
                 >
@@ -162,14 +178,14 @@ const saveEditedCaption = async () => {
 
           <div class="mt-5 sm:mt-6 sm:grid sm:grid-cols-2 sm:gap-3 sm:grid-flow-row-dense">
             <button
-              @click="saveEditedCaption"
               class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary text-base font-medium text-white hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary sm:col-start-2 sm:text-sm"
+              @click="saveEditedCaption"
             >
               Save Changes
             </button>
             <button
-              @click="() => { showEditModal = false; selectedImage = null; newCaption = '' }"
               class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary sm:mt-0 sm:col-start-1 sm:text-sm"
+              @click="() => { showEditModal = false; selectedImage = null; newCaption = '' }"
             >
               Cancel
             </button>

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useCartStore } from '~/stores/cart';
-import { useInventoryStore } from '~/stores/inventoryStore';
+import { useMenuStore } from '~/stores/menuStore';
 import { Loader, CheckCircle, AlertTriangle, MapPin, Clock, NotebookPen } from 'lucide-vue-next';
 import type { PaymentIntent } from '@stripe/stripe-js';
 
 const route = useRoute();
 const cartStore = useCartStore();
-const inventoryStore = useInventoryStore();
+const menuStore = useMenuStore();
 
 // State
 const loading = ref(true);
@@ -29,29 +29,29 @@ const cartItems = computed(() => {
   try {
     const paymentIntentItems = JSON.parse(paymentIntent.value.metadata.cartItems);
 
-    // Get product details from inventory store
-    const products = inventoryStore.getVisibleItems;
+    // Get item details from inventory store
+    const items = menuStore.getVisibleItems;
 
     return paymentIntentItems.map((piItem: any) => {
-      const product = products.find(p => p.id === piItem.productId);
+      const itemId = piItem.menuItemId || piItem.productId;
+      const item = items.find(p => p.id === itemId);
 
-      if (product) {
+      if (item) {
         return {
-          product: {
-            ...product,
+          menuItem: {
+            ...item,
             price: piItem.price // Use price from payment intent
           },
           quantity: piItem.quantity
         };
       }
 
-      // Fallback if product not found
+      // Fallback if item not found
       return {
-        product: {
-          id: piItem.productId,
-          name: `Product ${piItem.productId}`,
+        menuItem: {
+          id: itemId,
+          name: `Item ${itemId}`,
           image: '',
-          size: '',
           price: piItem.price
         },
         quantity: piItem.quantity
@@ -71,8 +71,17 @@ const totalAmount = computed(() => {
 });
 
 
+// Format pickup time from HH:MM to display format
+const formatPickupTime = (time: string) => {
+  const [h, m] = time.split(':').map(Number);
+  if (isNaN(h) || isNaN(m)) return time;
+  const period = h >= 12 ? 'PM' : 'AM';
+  const displayH = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `Today at ${displayH}:${m.toString().padStart(2, '0')} ${period}`;
+};
+
 // Fetch inventory data
-await useAsyncData('inventory', () => inventoryStore.fetchInventory());
+await useAsyncData('inventory', () => menuStore.fetchInventory());
 
 onMounted(async () => {
   // Wait 1 second before querying to allow webhook processing
@@ -176,16 +185,15 @@ definePageMeta({
 
           <!-- Cart Items -->
           <div class="space-y-4 mb-6">
-            <div v-for="item in cartItems" :key="item.product.id" class="flex items-center justify-between">
+            <div v-for="item in cartItems" :key="item.menuItem.id" class="flex items-center justify-between">
               <div class="flex items-center space-x-4">
-                <img :src="item.product.image" :alt="item.product.name" class="w-16 h-16 object-contain">
+                <img :src="item.menuItem.image" :alt="item.menuItem.name" class="w-16 h-16 object-contain">
                 <div>
-                  <h3 class="font-medium">{{ item.product.name }}</h3>
-                  <p class="text-sm text-gray-500">{{ item.product.size }}</p>
+                  <h3 class="font-medium">{{ item.menuItem.name }}</h3>
                   <p class="text-sm text-gray-500">Quantity: {{ item.quantity }}</p>
                 </div>
               </div>
-              <p class="font-medium">${{ (item.product.price * item.quantity).toFixed(2) }}</p>
+              <p class="font-medium">${{ (item.menuItem.price * item.quantity).toFixed(2) }}</p>
             </div>
           </div>
 
@@ -220,7 +228,12 @@ definePageMeta({
               <div>
                 <h3 class="font-medium text-blue-800">Pickup Time</h3>
                 <p class="text-blue-700">
-                  Saturdays: 9:00 AM - 12:00 PM<br>
+                  <template v-if="paymentIntent?.metadata?.pickupTime">
+                    {{ formatPickupTime(paymentIntent.metadata.pickupTime) }}
+                  </template>
+                  <template v-else>
+                    Please check your order confirmation for pickup details.
+                  </template>
                 </p>
               </div>
             </div>
