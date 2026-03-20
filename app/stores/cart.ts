@@ -141,7 +141,10 @@ export const useCartStore = defineStore('cart', () => {
         })
       }
     }
-    if (JSON.stringify(updatedCartItems) !== JSON.stringify(cart.value)) {
+    // Compare by item IDs and quantities to detect actual stock changes
+    // (avoid false positives from extra fields like filters)
+    const serialize = (items: CartItem[]) => items.map(i => `${i.menuItem.id}:${i.quantity}`).join(',')
+    if (serialize(updatedCartItems) !== serialize(cart.value)) {
       cart.value = updatedCartItems
       cartUpdated.value = true
     }

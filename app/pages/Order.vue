@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ShoppingCart, Plus, Minus, Loader, Check, AlertCircle, Clock, MessageSquare } from 'lucide-vue-next'
+import { ShoppingCart, Plus, Minus, Loader, Check, AlertCircle, Clock, MessageSquare, X } from 'lucide-vue-next'
 import { ref, computed } from 'vue'
 import { useMenuStore } from '~/stores/menuStore'
-import type { MenuItem, MenuCategoryWithItems } from '~~/types'
+import type { MenuItem, MenuCategoryWithItems, MenuItemWithFilters } from '~~/types'
 
 useHead({
   title: 'Our Menu — Your Store Name',
@@ -42,6 +42,40 @@ const statusMessage = computed(() => restaurantStatus.value?.message ?? '')
 
 // Get categorized menu
 const categorizedMenu = computed(() => menuStore.getMenu)
+
+// Available filters from the store
+const availableFilters = computed(() => menuStore.getFilters)
+
+// Active filters (selected by user)
+const activeFilters = ref<number[]>([])
+
+const toggleFilter = (filterId: number) => {
+  const idx = activeFilters.value.indexOf(filterId)
+  if (idx >= 0) {
+    activeFilters.value.splice(idx, 1)
+  } else {
+    activeFilters.value.push(filterId)
+  }
+}
+
+const clearFilters = () => {
+  activeFilters.value = []
+}
+
+// Filtered menu: when filters are active, only show items that have ALL selected filters
+const filteredMenu = computed(() => {
+  if (activeFilters.value.length === 0) return categorizedMenu.value
+
+  return categorizedMenu.value
+    .map(category => ({
+      ...category,
+      items: category.items.filter((item: MenuItemWithFilters) => {
+        const itemFilterIds = (item.filters || []).map(f => f.id)
+        return activeFilters.value.every(fId => itemFilterIds.includes(fId))
+      }),
+    }))
+    .filter(category => category.items.length > 0)
+})
 
 // Active category for tab navigation
 const activeCategory = ref<number | null>(null)
@@ -172,12 +206,12 @@ const toggleInstructions = (menuItemId: number) => {
         </div>
       </div>
 
-      <!-- Category Navigation -->
+      <!-- Category Navigation + Filter Pills (sticky) -->
       <div
-        v-if="categorizedMenu.length > 1"
+        v-if="categorizedMenu.length > 1 || availableFilters.length > 0"
         class="sticky top-20 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200 mb-8 -mx-4 px-4"
       >
-        <div class="flex overflow-x-auto gap-1 py-3 scrollbar-hide">
+        <div class="flex overflow-x-auto gap-1 py-3 scrollbar-hide items-center">
           <button
             v-for="category in categorizedMenu"
             :key="category.id"
@@ -191,13 +225,41 @@ const toggleInstructions = (menuItemId: number) => {
           >
             {{ category.name }}
           </button>
+
+          <!-- Divider between categories and filters -->
+          <div
+            v-if="categorizedMenu.length > 1 && availableFilters.length > 0"
+            class="w-px h-6 bg-gray-300 mx-1 flex-shrink-0"
+          ></div>
+
+          <button
+            v-for="filter in availableFilters"
+            :key="`filter-${filter.id}`"
+            :class="[
+              'px-3 py-1.5 rounded-full text-sm font-medium border whitespace-nowrap transition-colors',
+              activeFilters.includes(filter.id)
+                ? 'bg-blue-600 text-white border-blue-600'
+                : 'bg-white text-gray-700 border-gray-300 hover:border-blue-400 hover:text-blue-600'
+            ]"
+            @click="toggleFilter(filter.id)"
+          >
+            {{ filter.name }}
+          </button>
+          <button
+            v-if="activeFilters.length > 0"
+            class="flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-medium text-red-600 hover:bg-red-50 whitespace-nowrap transition-colors"
+            @click="clearFilters"
+          >
+            <X class="w-3.5 h-3.5" />
+            Clear
+          </button>
         </div>
       </div>
 
       <!-- Menu Categories -->
       <div class="space-y-12">
         <section
-          v-for="category in categorizedMenu"
+          v-for="category in filteredMenu"
           :id="`category-${category.id}`"
           :key="category.id"
           class="scroll-mt-56"
@@ -242,10 +304,24 @@ const toggleInstructions = (menuItemId: number) => {
                 </div>
                 <p
                   v-if="item.description"
-                  class="text-gray-500 text-sm mb-4"
+                  class="text-gray-500 text-sm mb-3"
                 >
                   {{ item.description }}
                 </p>
+
+                <!-- Filter Tags -->
+                <div
+                  v-if="item.filters && item.filters.length > 0"
+                  class="flex flex-wrap gap-1.5 mb-3"
+                >
+                  <span
+                    v-for="filter in item.filters"
+                    :key="filter.id"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800"
+                  >
+                    {{ filter.name }}
+                  </span>
+                </div>
 
                 <!-- Special Instructions Toggle -->
                 <button
@@ -326,6 +402,21 @@ const toggleInstructions = (menuItemId: number) => {
       </div>
 
       <!-- Empty state -->
+      <div
+        v-if="filteredMenu.length === 0 && activeFilters.length > 0"
+        class="text-center py-16"
+      >
+        <p class="text-gray-500 text-lg mb-4">
+          No menu items match the selected filters.
+        </p>
+        <button
+          class="text-blue-600 hover:text-blue-700 font-medium"
+          @click="clearFilters"
+        >
+          Clear filters
+        </button>
+      </div>
+
       <div
         v-if="categorizedMenu.length === 0"
         class="text-center py-16"

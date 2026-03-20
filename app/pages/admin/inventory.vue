@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useMenuStore } from '~/stores/menuStore'
-import type { MenuItem, MenuCategory } from '~~/types';
+import type { MenuItem, MenuCategory, MenuFilter } from '~~/types';
 import { AlertCircle } from 'lucide-vue-next';
+import VueMultiselect from 'vue-multiselect';
 
 const menuStore = useMenuStore()
 
@@ -24,6 +25,18 @@ const fetchCategories = async () => {
   }
 }
 await fetchCategories()
+
+// Fetch filters
+const filters = ref<MenuFilter[]>([])
+const fetchFilters = async () => {
+  try {
+    const { data } = await $fetch<{ data: MenuFilter[] }>('/api/admin/menu-filters')
+    filters.value = data
+  } catch (error) {
+    console.error('Error fetching filters:', error)
+  }
+}
+await fetchFilters()
 
 // Get all items
 const items = computed(() => menuStore.getAllItems)
@@ -63,14 +76,29 @@ const selectedItem = ref<MenuItem | null>(null)
 
 // Edit item modal
 const editedItem = ref<Partial<MenuItem>>({})
+const editedItemFilters = ref<MenuFilter[]>([])
 
 const isNewProduct = ref(false)
 
-const openEditModal = (item: MenuItem | null) => {
+// Fetch current filters for a menu item
+const fetchItemFilters = async (itemId: number) => {
+  try {
+    // Get all item-filter associations from filters list
+    const { data: menuData } = await $fetch<{ data: any[] }>('/api/menu')
+    const allItems = menuData.flatMap((cat: any) => cat.items)
+    const item = allItems.find((i: any) => i.id === itemId)
+    editedItemFilters.value = item?.filters || []
+  } catch {
+    editedItemFilters.value = []
+  }
+}
+
+const openEditModal = async (item: MenuItem | null) => {
   if (item) {
     selectedItem.value = item
     editedItem.value = { ...item }
     isNewProduct.value = false
+    await fetchItemFilters(item.id)
   } else {
     selectedItem.value = null
     editedItem.value = {
@@ -83,6 +111,7 @@ const openEditModal = (item: MenuItem | null) => {
       description: '',
       categoryId: categories.value.length > 0 ? categories.value[0].id : undefined,
     }
+    editedItemFilters.value = []
     isNewProduct.value = true
   }
   showEditModal.value = true
@@ -102,11 +131,24 @@ const saveEditedItem = async () => {
       return;
     }
 
+    let savedItemId: number | undefined
+
     if (isNewProduct.value) {
-      await menuStore.addItem(editedItem.value as MenuItem);
+      const addedItem = await menuStore.addItem(editedItem.value as MenuItem);
+      savedItemId = addedItem.id
     } else if (selectedItem.value && editedItem.value) {
       await menuStore.updateItem(selectedItem.value.id, editedItem.value);
+      savedItemId = selectedItem.value.id
     }
+
+    // Save filter associations
+    if (savedItemId) {
+      await $fetch(`/api/admin/menu-items/${savedItemId}/filters`, {
+        method: 'PUT',
+        body: { filterIds: editedItemFilters.value.map(f => f.id) }
+      })
+    }
+
     showEditModal.value = false;
     newImageUploaded.value = false;
   } catch (error: any) {
@@ -165,6 +207,68 @@ const getCategoryName = (categoryId: number | null | undefined) => {
   return categories.value.find(c => c.id === categoryId)?.name || 'Uncategorized'
 }
 
+// ----- Manage Categories & Filters modal -----
+const showManageModal = ref(false)
+
+// Categories multiselect
+const selectedCategories = computed({
+  get: () => categories.value,
+  set: () => {} // managed via add/remove handlers
+})
+
+const onCategoryAdded = async (newTag: string) => {
+  try {
+    const { data } = await $fetch<{ data: MenuCategory }>('/api/admin/menu-categories', {
+      method: 'POST',
+      body: { name: newTag },
+    })
+    categories.value.push(data)
+  } catch (error) {
+    console.error('Error creating category:', error)
+  }
+}
+
+const onCategoryRemoved = async (removed: MenuCategory) => {
+  try {
+    await $fetch(`/api/admin/menu-categories/${removed.id}`, { method: 'DELETE' })
+    categories.value = categories.value.filter(c => c.id !== removed.id)
+  } catch (error: any) {
+    const msg = error?.data?.message || 'Cannot delete category'
+    alert(msg)
+    // Re-fetch to restore state
+    await fetchCategories()
+  }
+}
+
+// Filters multiselect
+const selectedFilters = computed({
+  get: () => filters.value,
+  set: () => {}
+})
+
+const onFilterAdded = async (newTag: string) => {
+  try {
+    const { data } = await $fetch<{ data: MenuFilter }>('/api/admin/menu-filters', {
+      method: 'POST',
+      body: { name: newTag },
+    })
+    filters.value.push(data)
+  } catch (error) {
+    console.error('Error creating filter:', error)
+  }
+}
+
+const onFilterRemoved = async (removed: MenuFilter) => {
+  try {
+    await $fetch(`/api/admin/menu-filters/${removed.id}`, { method: 'DELETE' })
+    filters.value = filters.value.filter(f => f.id !== removed.id)
+  } catch (error: any) {
+    const msg = error?.data?.message || 'Cannot delete filter'
+    alert(msg)
+    await fetchFilters()
+  }
+}
+
 definePageMeta({
   layout: 'dashboard'
 })
@@ -174,12 +278,18 @@ definePageMeta({
   <div>
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
       <h1 class="text-2xl font-bold text-gray-900">Menu</h1>
-      <div class="mt-3 sm:mt-0 space-x-4">
+      <div class="mt-3 sm:mt-0 flex flex-wrap gap-3">
         <button
           @click="openEditModal(null)"
           class="bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors"
         >
           Add Menu Item
+        </button>
+        <button
+          @click="showManageModal = true"
+          class="bg-white text-primary border border-primary px-4 py-2 rounded-md hover:bg-accent-light transition-colors"
+        >
+          Manage Categories &amp; Filters
         </button>
         <NuxtLink to="/admin" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-300 transition-colors">
           Back to Dashboard
@@ -272,10 +382,23 @@ definePageMeta({
 
             <div>
               <label class="label">Category</label>
-              <select v-model="editedItem.categoryId" class="input">
+              <select v-model="editedItem.categoryId" class="input h-11">
                 <option :value="undefined">Uncategorized</option>
                 <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
               </select>
+            </div>
+
+            <div>
+              <label class="label">Filters</label>
+              <VueMultiselect
+                v-model="editedItemFilters"
+                :options="filters"
+                :multiple="true"
+                track-by="id"
+                label="name"
+                placeholder="Select filters..."
+                :close-on-select="false"
+              />
             </div>
 
             <div>
@@ -339,6 +462,73 @@ definePageMeta({
               class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary sm:mt-0 sm:col-start-1 sm:text-sm"
             >
               Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manage Categories & Filters Modal -->
+    <div v-if="showManageModal" class="fixed inset-0 z-50 overflow-y-auto">
+      <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 transition-opacity" aria-hidden="true" @click="showManageModal = false">
+          <div class="absolute inset-0 bg-gray-500/75"></div>
+        </div>
+
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true"></span>&#8203;
+
+        <div class="relative z-10 inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+          <h3 class="text-lg font-medium leading-6 text-gray-900 mb-1">
+            Manage Categories &amp; Filters
+          </h3>
+          <p class="text-xs text-gray-500 mb-6">Type a name and press Enter to create. Click the × on a tag to delete.</p>
+
+          <div class="space-y-6">
+            <!-- Categories -->
+            <div>
+              <label class="label">Categories</label>
+              <p class="text-xs text-gray-400 mb-2">Group menu items into sections (e.g. Appetizers, Mains, Desserts).</p>
+              <VueMultiselect
+                :model-value="selectedCategories"
+                :options="categories"
+                :multiple="true"
+                :taggable="true"
+                tag-placeholder="Press enter to create"
+                placeholder="Type to add a category..."
+                track-by="id"
+                label="name"
+                @tag="onCategoryAdded"
+                @remove="onCategoryRemoved"
+                :close-on-select="false"
+              />
+            </div>
+
+            <!-- Filters -->
+            <div>
+              <label class="label">Filters</label>
+              <p class="text-xs text-gray-400 mb-2">Dietary or tag labels customers can use to narrow the menu (e.g. Vegan, Gluten-Free).</p>
+              <VueMultiselect
+                :model-value="selectedFilters"
+                :options="filters"
+                :multiple="true"
+                :taggable="true"
+                tag-placeholder="Press enter to create"
+                placeholder="Type to add a filter..."
+                track-by="id"
+                label="name"
+                @tag="onFilterAdded"
+                @remove="onFilterRemoved"
+                :close-on-select="false"
+              />
+            </div>
+          </div>
+
+          <div class="mt-6">
+            <button
+              @click="showManageModal = false"
+              class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary sm:text-sm"
+            >
+              Done
             </button>
           </div>
         </div>

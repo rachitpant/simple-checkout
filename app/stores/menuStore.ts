@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
-import type { MenuItem, MenuCategoryWithItems } from '~~/types';
+import type { MenuItem, MenuCategoryWithItems, MenuFilter } from '~~/types';
 
 export const useMenuStore = defineStore('menu', () => {
   const items = ref<MenuItem[]>([])
   const menu = ref<MenuCategoryWithItems[]>([])
+  const filters = ref<MenuFilter[]>([])
 
   // Fetch all items (flat list, for admin and cart operations)
   const fetchInventory = async () => {
@@ -24,6 +25,20 @@ export const useMenuStore = defineStore('menu', () => {
 
       // Also populate flat items list from menu data
       items.value = data.flatMap(category => category.items)
+
+      // Deduplicate filters from all items
+      const filterMap = new Map<number, MenuFilter>()
+      for (const category of data) {
+        for (const item of category.items) {
+          if (item.filters) {
+            for (const filter of item.filters) {
+              filterMap.set(filter.id, filter)
+            }
+          }
+        }
+      }
+      filters.value = Array.from(filterMap.values()).sort((a, b) => a.sortOrder - b.sortOrder)
+
       return menu.value;
     } catch (error) {
       console.error('Error fetching menu:', error)
@@ -40,6 +55,9 @@ export const useMenuStore = defineStore('menu', () => {
 
   // Get categorized menu
   const getMenu = computed(() => menu.value)
+
+  // Get available filters
+  const getFilters = computed(() => filters.value)
 
   // Get item by ID
   const getItemById = (id: number) => {
@@ -70,12 +88,14 @@ export const useMenuStore = defineStore('menu', () => {
     inventory: items,
     items,
     menu,
+    filters,
     fetchInventory,
     fetchMenu,
     getAllItems,
     getVisibleItems,
     getVisibleAndAvailableItems,
     getMenu,
+    getFilters,
     getItemById,
     updateItem,
     addItem,

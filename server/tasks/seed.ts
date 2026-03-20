@@ -1,5 +1,5 @@
 import { defineTask } from 'nitropack/dist/runtime/task'
-import { menuItems, menuCategories, operatingHours, restaurantSettings } from '../database/schema'
+import { menuItems, menuCategories, menuFilters, menuItemFilters, operatingHours, restaurantSettings, orderItems, orders, refunds, optionItems, optionGroups } from '../database/schema'
 import { useDB } from '../database'
 
 const seedCategories = [
@@ -21,6 +21,18 @@ const seedMenuItems = [
   { name: 'Fresh Lemonade', description: 'House-made lemonade with fresh lemons and mint', price: 4.99, image: 'https://images.unsplash.com/photo-1507281549113-040fcfef650e?w=800&h=600&fit=crop&q=80', categoryName: 'Drinks', sortOrder: 0 }
 ]
 
+const seedFilters = [
+  { name: 'Vegan', sortOrder: 0 },
+  { name: 'Vegetarian', sortOrder: 1 },
+]
+
+const seedItemFilters: Record<string, string[]> = {
+  'Spring Rolls': ['Vegan', 'Vegetarian'],
+  'Bruschetta': ['Vegetarian'],
+  'Margherita Pizza': ['Vegetarian'],
+  'Fresh Lemonade': ['Vegan', 'Vegetarian'],
+}
+
 const seedOperatingHours = [
   { dayOfWeek: 0, openTime: '11:00', closeTime: '21:00', isClosed: false }, // Sunday
   { dayOfWeek: 1, openTime: '00:00', closeTime: '00:00', isClosed: true }, // Monday - closed
@@ -40,7 +52,14 @@ export default defineTask({
     console.log('Running DB seed task...')
     const db = useDB()
 
-    // Clear existing data
+    // Clear existing data (respecting FK dependency order)
+    await db.delete(refunds)
+    await db.delete(orderItems)
+    await db.delete(orders)
+    await db.delete(optionItems)
+    await db.delete(optionGroups)
+    await db.delete(menuItemFilters)
+    await db.delete(menuFilters)
     await db.delete(menuItems)
     await db.delete(menuCategories)
     await db.delete(operatingHours)
@@ -55,7 +74,26 @@ export default defineTask({
       ...item,
       categoryId: categoryMap.get(categoryName) || null
     }))
-    await db.insert(menuItems).values(menuItemsData)
+    const insertedItems = await db.insert(menuItems).values(menuItemsData).returning()
+    const itemMap = new Map(insertedItems.map(i => [i.name, i.id]))
+
+    // Insert filters
+    const insertedFilters = await db.insert(menuFilters).values(seedFilters).returning()
+    const filterMap = new Map(insertedFilters.map(f => [f.name, f.id]))
+
+    // Insert item-filter associations
+    const itemFilterValues: { menuItemId: number; filterId: number }[] = []
+    for (const [itemName, filterNames] of Object.entries(seedItemFilters)) {
+      const itemId = itemMap.get(itemName)
+      if (!itemId) continue
+      for (const filterName of filterNames) {
+        const filterId = filterMap.get(filterName)
+        if (filterId) itemFilterValues.push({ menuItemId: itemId, filterId })
+      }
+    }
+    if (itemFilterValues.length > 0) {
+      await db.insert(menuItemFilters).values(itemFilterValues)
+    }
 
     // Insert operating hours
     await db.insert(operatingHours).values(seedOperatingHours)

@@ -1,4 +1,4 @@
-import { coupons, menuItems, menuCategories, users, orders, orderItems, refunds, operatingHours, restaurantSettings, optionGroups, optionItems } from '~~/server/database/schema';
+import { coupons, menuItems, menuCategories, menuFilters, menuItemFilters, users, orders, orderItems, refunds, operatingHours, restaurantSettings, optionGroups, optionItems } from '~~/server/database/schema';
 
 export interface Image {
   url: string;
@@ -18,6 +18,8 @@ export type Order = typeof orders.$inferSelect;
 export type Refund = typeof refunds.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type MenuCategory = typeof menuCategories.$inferSelect;
+export type MenuFilter = typeof menuFilters.$inferSelect;
+export type MenuItemFilter = typeof menuItemFilters.$inferSelect;
 export type OperatingHours = typeof operatingHours.$inferSelect;
 export type RestaurantSettings = typeof restaurantSettings.$inferSelect;
 export type OptionGroup = typeof optionGroups.$inferSelect;
@@ -28,9 +30,14 @@ export interface OrderWithItems extends Order {
   items: OrderItem[]
 }
 
+// Menu item with attached filters for public menu API
+export interface MenuItemWithFilters extends MenuItem {
+  filters: MenuFilter[];
+}
+
 // Menu category with nested items for public menu API
 export interface MenuCategoryWithItems extends MenuCategory {
-  items: MenuItem[]
+  items: MenuItemWithFilters[]
 }
 
 export type DiscountType = 'percentage' | 'flat';

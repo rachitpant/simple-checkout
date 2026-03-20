@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { integer, sqliteTable, text, real, check, unique } from 'drizzle-orm/sqlite-core';
+import { integer, sqliteTable, text, real, check, unique, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 export const menuCategories = sqliteTable('menu_categories', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -13,6 +13,18 @@ export const menuCategories = sqliteTable('menu_categories', {
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
+});
+
+export const menuFilters = sqliteTable('menu_filters', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull().unique(),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
 });
 
 export const menuItems = sqliteTable('menu_items', {
@@ -43,6 +55,14 @@ export const menuItems = sqliteTable('menu_items', {
     ${table.createdAt} > 0 AND
     ${table.updatedAt} > 0
   `)
+]);
+
+export const menuItemFilters = sqliteTable('menu_item_filters', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  menuItemId: integer('menu_item_id').notNull().references(() => menuItems.id, { onDelete: 'cascade' }),
+  filterId: integer('filter_id').notNull().references(() => menuFilters.id, { onDelete: 'cascade' }),
+}, (table) => [
+  unique('unique_item_filter').on(table.menuItemId, table.filterId),
 ]);
 
 export const users = sqliteTable('users', {

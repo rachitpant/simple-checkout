@@ -1,6 +1,6 @@
 import { useDB } from '~~/server/database';
-import { menuCategories, menuItems } from '~~/server/database/schema';
-import { eq, asc, and } from 'drizzle-orm';
+import { menuCategories, menuItems, menuFilters, menuItemFilters } from '~~/server/database/schema';
+import { eq, asc } from 'drizzle-orm';
 
 export default defineEventHandler(async () => {
   const db = useDB();
@@ -19,14 +19,37 @@ export default defineEventHandler(async () => {
     .orderBy(asc(menuItems.sortOrder))
     .all();
 
+  // Fetch all item-filter associations with filter details
+  const itemFilterRows = await db.select({
+    menuItemId: menuItemFilters.menuItemId,
+    filter: menuFilters,
+  })
+    .from(menuItemFilters)
+    .innerJoin(menuFilters, eq(menuItemFilters.filterId, menuFilters.id))
+    .orderBy(asc(menuFilters.sortOrder))
+    .all();
+
+  // Build a map of menuItemId -> filters[]
+  const filterMap = new Map<number, typeof menuFilters.$inferSelect[]>();
+  for (const row of itemFilterRows) {
+    if (!filterMap.has(row.menuItemId)) filterMap.set(row.menuItemId, []);
+    filterMap.get(row.menuItemId)!.push(row.filter);
+  }
+
+  // Attach filters to items
+  const itemsWithFilters = items.map(item => ({
+    ...item,
+    filters: filterMap.get(item.id) || [],
+  }));
+
   // Group items by category
   const menu = categories.map(category => ({
     ...category,
-    items: items.filter(item => item.categoryId === category.id),
+    items: itemsWithFilters.filter(item => item.categoryId === category.id),
   }));
 
   // Add uncategorized items (categoryId is null)
-  const uncategorized = items.filter(item => item.categoryId === null);
+  const uncategorized = itemsWithFilters.filter(item => item.categoryId === null);
   if (uncategorized.length > 0) {
     menu.push({
       id: 0,
