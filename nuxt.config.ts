@@ -40,6 +40,10 @@ export default defineNuxtConfig({
     }
   },
   routeRules: {
+    // Prevent Safari from caching SSR HTML (causes hydration errors on redeploy)
+    '/**': { headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' } },
+    // Static assets have content hashes — cache them long-term
+    '/_nuxt/**': { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
     // Permanent redirects - customize these for your store
     '/purchase': { redirect: { to: '/order', statusCode: 301 } },
     '/purchase/': { redirect: { to: '/order', statusCode: 301 } }
