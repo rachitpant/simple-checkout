@@ -1,3 +1,4 @@
+import { TZDate } from '@date-fns/tz';
 import { useDB } from '~~/server/database';
 import { operatingHours, restaurantSettings } from '~~/server/database/schema';
 import { eq } from 'drizzle-orm';
@@ -5,19 +6,19 @@ import { eq } from 'drizzle-orm';
 export default defineEventHandler(async () => {
   const db = useDB();
 
-  const now = new Date();
+  // Get settings (need timezone before creating `now`)
+  const settings = await db.select()
+    .from(restaurantSettings)
+    .where(eq(restaurantSettings.id, 1))
+    .get();
+
+  const now = new TZDate(new Date(), settings?.timezone ?? 'America/New_York');
   const dayOfWeek = now.getDay();
 
   // Get today's hours
   const todayHours = await db.select()
     .from(operatingHours)
     .where(eq(operatingHours.dayOfWeek, dayOfWeek))
-    .get();
-
-  // Get settings
-  const settings = await db.select()
-    .from(restaurantSettings)
-    .where(eq(restaurantSettings.id, 1))
     .get();
 
   const leadMinutes = settings?.minOrderLeadMinutes ?? 20;

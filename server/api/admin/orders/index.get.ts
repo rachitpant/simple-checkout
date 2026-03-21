@@ -1,6 +1,7 @@
 
+import { TZDate } from '@date-fns/tz';
 import { useDB } from '~~/server/database';
-import { orders, orderItems } from '~~/server/database/schema';
+import { orders, orderItems, restaurantSettings } from '~~/server/database/schema';
 import { desc, gte, lte, and } from 'drizzle-orm';
 import { eq } from 'drizzle-orm';
 import { requireAdminSession } from '~~/server/utils/auth';
@@ -11,6 +12,13 @@ export default defineEventHandler(async (event) => {
   const db = useDB();
   const query = getQuery(event);
 
+  // Get restaurant timezone
+  const settings = await db.select({ timezone: restaurantSettings.timezone })
+    .from(restaurantSettings)
+    .where(eq(restaurantSettings.id, 1))
+    .get();
+  const tz = settings?.timezone ?? 'America/New_York';
+
   // Date range filtering
   const range = query.range as string | undefined;
 
@@ -18,16 +26,16 @@ export default defineEventHandler(async (event) => {
   let endDate: Date | undefined;
 
   if (range === 'today') {
-    const now = new Date();
+    const now = new TZDate(new Date(), tz);
     startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   } else if (range === 'week') {
-    const now = new Date();
+    const now = new TZDate(new Date(), tz);
     const dayOfWeek = now.getDay();
     startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek);
     endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   } else if (range === 'month') {
-    const now = new Date();
+    const now = new TZDate(new Date(), tz);
     startDate = new Date(now.getFullYear(), now.getMonth(), 1);
     endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   }

@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 const updateSettingsSchema = z.object({
   restaurantName: z.string().min(1).optional(),
+  timezone: z.string().optional(),
   orderCutoffMinutes: z.number().int().min(0).optional(),
   minOrderLeadMinutes: z.number().int().min(0).optional(),
   pickupSlotInterval: z.number().int().min(5).max(60).optional(),
@@ -36,6 +37,7 @@ export default defineEventHandler(async (event) => {
         .values({
           id: 1,
           restaurantName: validated.restaurantName ?? 'My Restaurant',
+          timezone: validated.timezone ?? 'America/New_York',
           orderCutoffMinutes: validated.orderCutoffMinutes ?? 40,
           minOrderLeadMinutes: validated.minOrderLeadMinutes ?? 20,
           pickupSlotInterval: validated.pickupSlotInterval ?? 15,

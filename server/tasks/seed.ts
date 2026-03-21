@@ -102,6 +102,7 @@ export default defineTask({
     await db.insert(restaurantSettings).values({
       id: 1,
       restaurantName: 'My Restaurant',
+      timezone: 'America/New_York',
       orderCutoffMinutes: 40,
       minOrderLeadMinutes: 20,
       pickupSlotInterval: 15,

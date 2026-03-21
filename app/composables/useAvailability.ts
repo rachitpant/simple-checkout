@@ -1,3 +1,4 @@
+import { TZDate } from '@date-fns/tz';
 import type { MenuItem } from '~~/types';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -9,12 +10,12 @@ function formatTime12h(time24: string): string {
   return minutes === 0 ? `${h} ${suffix}` : `${h}:${minutes.toString().padStart(2, '0')} ${suffix}`;
 }
 
-export function isItemCurrentlyAvailable(item: Pick<MenuItem, 'available' | 'availableStartTime' | 'availableEndTime' | 'availableDays'>): boolean {
+export function isItemCurrentlyAvailable(item: Pick<MenuItem, 'available' | 'availableStartTime' | 'availableEndTime' | 'availableDays'>, timezone?: string): boolean {
   if (!item.available) return false;
 
   if (!item.availableStartTime && !item.availableEndTime && !item.availableDays) return true;
 
-  const now = new Date();
+  const now = timezone ? new TZDate(new Date(), timezone) : new Date();
   const dayOfWeek = now.getDay();
   const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
 

@@ -14,11 +14,40 @@ const success = ref('')
 // Settings form
 const settings = ref<Partial<RestaurantSettings>>({
   restaurantName: '',
+  timezone: 'America/New_York',
   orderCutoffMinutes: 40,
   minOrderLeadMinutes: 20,
   pickupSlotInterval: 15,
   pickupSlotWindowHours: 2.5,
 })
+
+const TIMEZONES = [
+  { value: 'America/New_York', label: 'Eastern Time (ET)' },
+  { value: 'America/Chicago', label: 'Central Time (CT)' },
+  { value: 'America/Denver', label: 'Mountain Time (MT)' },
+  { value: 'America/Los_Angeles', label: 'Pacific Time (PT)' },
+  { value: 'America/Anchorage', label: 'Alaska Time (AKT)' },
+  { value: 'Pacific/Honolulu', label: 'Hawaii Time (HT)' },
+  { value: 'America/Phoenix', label: 'Arizona (no DST)' },
+  { value: 'America/Toronto', label: 'Eastern Canada' },
+  { value: 'America/Vancouver', label: 'Pacific Canada' },
+  { value: 'America/Mexico_City', label: 'Mexico City' },
+  { value: 'Europe/London', label: 'London (GMT/BST)' },
+  { value: 'Europe/Paris', label: 'Central European (CET)' },
+  { value: 'Europe/Berlin', label: 'Berlin (CET)' },
+  { value: 'Europe/Rome', label: 'Rome (CET)' },
+  { value: 'Europe/Madrid', label: 'Madrid (CET)' },
+  { value: 'Europe/Athens', label: 'Eastern European (EET)' },
+  { value: 'Asia/Dubai', label: 'Dubai (GST)' },
+  { value: 'Asia/Kolkata', label: 'India (IST)' },
+  { value: 'Asia/Singapore', label: 'Singapore (SGT)' },
+  { value: 'Asia/Tokyo', label: 'Tokyo (JST)' },
+  { value: 'Asia/Shanghai', label: 'China (CST)' },
+  { value: 'Asia/Seoul', label: 'Seoul (KST)' },
+  { value: 'Australia/Sydney', label: 'Sydney (AEST)' },
+  { value: 'Australia/Melbourne', label: 'Melbourne (AEST)' },
+  { value: 'Pacific/Auckland', label: 'New Zealand (NZST)' },
+]
 
 // Operating hours form - 7 days
 const hours = ref<Array<{
@@ -80,6 +109,7 @@ const saveSettings = async () => {
         method: 'PUT',
         body: {
           restaurantName: settings.value.restaurantName,
+          timezone: settings.value.timezone,
           orderCutoffMinutes: settings.value.orderCutoffMinutes,
           minOrderLeadMinutes: settings.value.minOrderLeadMinutes,
           pickupSlotInterval: settings.value.pickupSlotInterval,
@@ -151,9 +181,19 @@ definePageMeta({
       <div class="bg-white shadow rounded-lg p-6">
         <h2 class="text-lg font-medium text-gray-900 mb-4">Restaurant Settings</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="md:col-span-2">
+          <div>
             <label class="label">Restaurant Name</label>
             <input type="text" v-model="settings.restaurantName" class="input" />
+          </div>
+
+          <div>
+            <label class="label">Timezone</label>
+            <select v-model="settings.timezone" class="input">
+              <option v-for="tz in TIMEZONES" :key="tz.value" :value="tz.value">
+                {{ tz.label }}
+              </option>
+            </select>
+            <p class="mt-1 text-xs text-gray-500">All operating hours and availability are based on this timezone.</p>
           </div>
 
           <div>

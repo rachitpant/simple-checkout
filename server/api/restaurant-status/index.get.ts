@@ -1,22 +1,18 @@
+import { TZDate } from '@date-fns/tz';
 import { useDB } from '~~/server/database';
 import { operatingHours, restaurantSettings } from '~~/server/database/schema';
 import { eq } from 'drizzle-orm';
 
-// TODO: REMOVE - Temporary override for testing outside operating hours
-const FORCE_OPEN = true;
-
 export default defineEventHandler(async () => {
-  if (FORCE_OPEN) {
-    return {
-      isOpen: true,
-      message: 'Open (FORCE_OPEN override)',
-      todayHours: null,
-    };
-  }
-
   const db = useDB();
 
-  const now = new Date();
+  // Get settings for cutoff and timezone
+  const settings = await db.select()
+    .from(restaurantSettings)
+    .where(eq(restaurantSettings.id, 1))
+    .get();
+
+  const now = new TZDate(new Date(), settings?.timezone ?? 'America/New_York');
   const dayOfWeek = now.getDay(); // 0=Sunday, 6=Saturday
   const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
 
@@ -26,13 +22,8 @@ export default defineEventHandler(async () => {
     .where(eq(operatingHours.dayOfWeek, dayOfWeek))
     .get();
 
-  // Get settings for cutoff
-  const settings = await db.select()
-    .from(restaurantSettings)
-    .where(eq(restaurantSettings.id, 1))
-    .get();
-
   const cutoffMinutes = settings?.orderCutoffMinutes ?? 40;
+  const timezone = settings?.timezone ?? 'America/New_York';
 
   // If no hours configured or closed today
   if (!todayHours || todayHours.isClosed) {
@@ -42,6 +33,7 @@ export default defineEventHandler(async () => {
 
     return {
       isOpen: false,
+      timezone,
       message: nextOpen
         ? `Closed today. Opens ${nextOpen.dayName} at ${formatTime(nextOpen.openTime)}`
         : 'Currently closed',
@@ -60,6 +52,7 @@ export default defineEventHandler(async () => {
   if (isBeforeOpen) {
     return {
       isOpen: false,
+      timezone,
       message: `Opens today at ${formatTime(todayHours.openTime)}`,
       todayHours: { openTime: todayHours.openTime, closeTime: todayHours.closeTime, isClosed: false },
     };
@@ -71,6 +64,7 @@ export default defineEventHandler(async () => {
 
     return {
       isOpen: false,
+      timezone,
       message: nextOpen
         ? `Closed for today. Opens ${nextOpen.dayName} at ${formatTime(nextOpen.openTime)}`
         : 'Currently closed',
@@ -81,6 +75,7 @@ export default defineEventHandler(async () => {
   if (isAfterCutoff) {
     return {
       isOpen: false,
+      timezone,
       message: `Orders closed for today. Kitchen closes at ${formatTime(todayHours.closeTime)}`,
       todayHours: { openTime: todayHours.openTime, closeTime: todayHours.closeTime, isClosed: false },
     };
@@ -88,6 +83,7 @@ export default defineEventHandler(async () => {
 
   return {
     isOpen: true,
+    timezone,
     message: `Open until ${formatTime(todayHours.closeTime)}`,
     todayHours: { openTime: todayHours.openTime, closeTime: todayHours.closeTime, isClosed: false },
     lastOrderTime: formatTime(cutoffTime),

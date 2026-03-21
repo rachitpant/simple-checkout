@@ -1,15 +1,17 @@
+import { TZDate } from '@date-fns/tz';
+
 export function isItemCurrentlyAvailable(item: {
   available: boolean;
   availableStartTime?: string | null;
   availableEndTime?: string | null;
   availableDays?: string | null;
-}): boolean {
+}, timezone: string = 'America/New_York'): boolean {
   if (!item.available) return false;
 
   // If no schedule constraints, always available
   if (!item.availableStartTime && !item.availableEndTime && !item.availableDays) return true;
 
-  const now = new Date();
+  const now = new TZDate(new Date(), timezone);
   const dayOfWeek = now.getDay(); // 0=Sun, 6=Sat
   const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
 

@@ -228,6 +228,7 @@ export const operatingHours = sqliteTable('operating_hours', {
 export const restaurantSettings = sqliteTable('restaurant_settings', {
   id: integer('id').primaryKey(),
   restaurantName: text('restaurant_name').notNull().default('My Restaurant'),
+  timezone: text('timezone').notNull().default('America/New_York'),
   orderCutoffMinutes: integer('order_cutoff_minutes').notNull().default(40),
   minOrderLeadMinutes: integer('min_order_lead_minutes').notNull().default(20),
   pickupSlotInterval: integer('pickup_slot_interval').notNull().default(15),

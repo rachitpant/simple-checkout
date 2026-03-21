@@ -43,8 +43,11 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  // Fetch current inventory and calculate cart total
-  const inventory = await $fetch<MenuItem[]>('/api/inventory');
+  // Fetch current inventory, timezone, and calculate cart total
+  const [inventory, timezone] = await Promise.all([
+    $fetch<MenuItem[]>('/api/inventory'),
+    getRestaurantTimezone(),
+  ]);
   const simplifiedCartItems = [];
   let cartTotal = 0;
 
@@ -55,6 +58,12 @@ export default defineEventHandler(async (event) => {
       throw createError({
         statusCode: 422,
         message: `Price mismatch or item not found for item ${menuItem.id}`,
+      });
+    }
+    if (!isItemCurrentlyAvailable(inventoryItem, timezone)) {
+      throw createError({
+        statusCode: 422,
+        message: `Item "${inventoryItem.name}" is not currently available`,
       });
     }
     cartTotal += inventoryItem.price * item.quantity;

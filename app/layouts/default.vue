@@ -104,10 +104,15 @@ const menuStore = useMenuStore();
 
 // Restaurant status for disabling checkout when closed/past cutoff
 const { data: restaurantStatus } = await useAsyncData('restaurant-status', () =>
-  $fetch<{ isOpen: boolean; message: string }>('/api/restaurant-status'),
-  { server: false, default: () => ({ isOpen: true, message: '' }) }
+  $fetch<{ isOpen: boolean; message: string; timezone?: string }>('/api/restaurant-status'),
+  { server: false, default: () => ({ isOpen: true, message: '', timezone: undefined as string | undefined }) }
 );
 const isStoreOpen = computed(() => restaurantStatus.value?.isOpen ?? true);
+
+// Set restaurant timezone for client-side availability checks
+watch(() => restaurantStatus.value?.timezone, (tz) => {
+  if (tz) menuStore.timezone = tz
+}, { immediate: true });
 
 // Watch for changes in loggedIn status
 watch(loggedIn, async (newLoggedInValue) => {

@@ -7,6 +7,7 @@ export const useMenuStore = defineStore('menu', () => {
   const items = ref<MenuItem[]>([])
   const menu = ref<MenuCategoryWithItems[]>([])
   const filters = ref<MenuFilter[]>([])
+  const timezone = ref<string | undefined>()
 
   // Fetch all items (flat list, for admin and cart operations)
   const fetchInventory = async () => {
@@ -52,7 +53,7 @@ export const useMenuStore = defineStore('menu', () => {
   // Get visible items (for Order.vue)
   const getVisibleItems = computed(() => items.value.filter(item => !item.hidden))
 
-  const getVisibleAndAvailableItems = computed(() => items.value.filter(item => !item.hidden && isItemCurrentlyAvailable(item)))
+  const getVisibleAndAvailableItems = computed(() => items.value.filter(item => !item.hidden && isItemCurrentlyAvailable(item, timezone.value)))
 
   // Get categorized menu
   const getMenu = computed(() => menu.value)
@@ -90,6 +91,7 @@ export const useMenuStore = defineStore('menu', () => {
     items,
     menu,
     filters,
+    timezone,
     fetchInventory,
     fetchMenu,
     getAllItems,

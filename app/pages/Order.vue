@@ -35,8 +35,13 @@ await useAsyncData('menu', () => menuStore.fetchMenu())
 
 // Fetch restaurant status
 const { data: restaurantStatus } = await useAsyncData('restaurant-status', () =>
-  $fetch<{ isOpen: boolean, message: string, lastOrderTime?: string }>('/api/restaurant-status')
+  $fetch<{ isOpen: boolean, message: string, lastOrderTime?: string, timezone?: string }>('/api/restaurant-status')
 )
+
+// Set restaurant timezone for client-side availability checks
+if (restaurantStatus.value?.timezone) {
+  menuStore.timezone = restaurantStatus.value.timezone
+}
 
 const isStoreOpen = computed(() => restaurantStatus.value?.isOpen ?? false)
 const statusMessage = computed(() => restaurantStatus.value?.message ?? '')
@@ -158,7 +163,7 @@ const toggleInstructions = (menuItemId: number) => {
   showInstructions.value[menuItemId] = !showInstructions.value[menuItemId]
 }
 
-const isAvailable = (item: MenuItem) => isItemCurrentlyAvailable(item)
+const isAvailable = (item: MenuItem) => isItemCurrentlyAvailable(item, menuStore.timezone)
 const scheduleHint = (item: MenuItem) => getScheduleLabel(item)
 </script>
 
