@@ -98,6 +98,7 @@ const openEditModal = async (item: MenuItem | null) => {
     selectedItem.value = item
     editedItem.value = { ...item }
     isNewProduct.value = false
+    initSchedulePills()
     await fetchItemFilters(item.id)
   } else {
     selectedItem.value = null
@@ -113,6 +114,8 @@ const openEditModal = async (item: MenuItem | null) => {
     }
     editedItemFilters.value = []
     isNewProduct.value = true
+    activePills.value = new Set(['always'])
+    selectedDays.value = []
   }
   showEditModal.value = true
 }
@@ -199,6 +202,114 @@ const handleImageChange = async (event: Event) => {
       console.error('Error uploading file:', error)
     }
   }
+}
+
+// Availability schedule pill logic
+type SchedulePill = 'always' | 'specificTime' | 'weekendsOnly' | 'specificDays'
+
+const activePills = ref<Set<SchedulePill>>(new Set(['always']))
+
+const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+const selectedDays = ref<number[]>([])
+
+function initSchedulePills() {
+  const item = editedItem.value
+  const hasTime = item.availableStartTime && item.availableEndTime
+  const hasDays = item.availableDays
+
+  if (!hasTime && !hasDays) {
+    activePills.value = new Set(['always'])
+    selectedDays.value = []
+    return
+  }
+
+  const pills = new Set<SchedulePill>()
+
+  if (hasTime) pills.add('specificTime')
+
+  if (hasDays) {
+    const days = item.availableDays!.split(',').map(Number).sort()
+    const isWeekends = days.length === 2 && days[0] === 0 && days[1] === 6
+    if (isWeekends) {
+      pills.add('weekendsOnly')
+    } else {
+      pills.add('specificDays')
+    }
+    selectedDays.value = days
+  } else {
+    selectedDays.value = []
+  }
+
+  activePills.value = pills
+}
+
+function togglePill(pill: SchedulePill) {
+  const pills = new Set(activePills.value)
+
+  if (pill === 'always') {
+    // Always is mutually exclusive — clear everything
+    activePills.value = new Set(['always'])
+    editedItem.value.availableStartTime = null
+    editedItem.value.availableEndTime = null
+    editedItem.value.availableDays = null
+    selectedDays.value = []
+    return
+  }
+
+  // Remove always if selecting something else
+  pills.delete('always')
+
+  if (pill === 'weekendsOnly' || pill === 'specificDays') {
+    // These two are mutually exclusive (both control days)
+    pills.delete('weekendsOnly')
+    pills.delete('specificDays')
+
+    if (!activePills.value.has(pill)) {
+      pills.add(pill)
+      if (pill === 'weekendsOnly') {
+        selectedDays.value = [0, 6]
+        editedItem.value.availableDays = '0,6'
+      } else {
+        selectedDays.value = []
+        editedItem.value.availableDays = null
+      }
+    } else {
+      // Toggling off
+      selectedDays.value = []
+      editedItem.value.availableDays = null
+    }
+  } else if (pill === 'specificTime') {
+    if (pills.has('specificTime')) {
+      pills.delete('specificTime')
+      editedItem.value.availableStartTime = null
+      editedItem.value.availableEndTime = null
+    } else {
+      pills.add('specificTime')
+      if (!editedItem.value.availableStartTime) editedItem.value.availableStartTime = '11:00'
+      if (!editedItem.value.availableEndTime) editedItem.value.availableEndTime = '21:00'
+    }
+  }
+
+  // If no pills selected, revert to always
+  if (pills.size === 0) {
+    activePills.value = new Set(['always'])
+    return
+  }
+
+  activePills.value = pills
+}
+
+function toggleDay(day: number) {
+  const idx = selectedDays.value.indexOf(day)
+  if (idx >= 0) {
+    selectedDays.value.splice(idx, 1)
+  } else {
+    selectedDays.value.push(day)
+  }
+  editedItem.value.availableDays = selectedDays.value.length > 0
+    ? selectedDays.value.sort((a, b) => a - b).join(',')
+    : null
 }
 
 // Category name helper
@@ -435,6 +546,71 @@ definePageMeta({
               >
               <label class="ml-2 text-sm text-gray-700">Available for Sale</label>
             </div>
+
+            <!-- Availability Schedule -->
+            <div v-show="editedItem.available" class="space-y-3 pl-6">
+              <label class="text-xs font-medium text-gray-500 uppercase tracking-wide">Availability Schedule</label>
+              <span class="isolate inline-flex rounded-md shadow-xs">
+                <button
+                  v-for="(pill, idx) in ([
+                    { key: 'always', label: 'Always' },
+                    { key: 'specificTime', label: 'Specific Time' },
+                    { key: 'weekendsOnly', label: 'Weekends Only' },
+                    { key: 'specificDays', label: 'Specific Days' },
+                  ] as { key: SchedulePill; label: string }[])"
+                  :key="pill.key"
+                  type="button"
+                  @click="togglePill(pill.key)"
+                  :class="[
+                    'relative inline-flex items-center px-3 py-2 text-sm font-semibold ring-1 ring-inset focus:z-10 transition-colors',
+                    idx === 0 ? 'rounded-l-md' : '-ml-px',
+                    idx === 3 ? 'rounded-r-md' : '',
+                    activePills.has(pill.key)
+                      ? 'bg-primary-light text-white ring-primary-light z-10'
+                      : 'bg-white text-gray-700 ring-gray-300 hover:bg-gray-50'
+                  ]"
+                >
+                  {{ pill.label }}
+                </button>
+              </span>
+
+              <!-- Time range inputs -->
+              <div v-if="activePills.has('specificTime')" class="flex items-center gap-3">
+                <div>
+                  <label class="text-xs text-gray-500">Start</label>
+                  <input type="time" v-model="editedItem.availableStartTime" class="input !py-1.5 text-sm" />
+                </div>
+                <span class="text-gray-400 mt-4">to</span>
+                <div>
+                  <label class="text-xs text-gray-500">End</label>
+                  <input type="time" v-model="editedItem.availableEndTime" class="input !py-1.5 text-sm" />
+                </div>
+              </div>
+
+              <!-- Day selector button group -->
+              <div v-if="activePills.has('specificDays')">
+                <label class="text-xs text-gray-500 mb-1.5 block">Select days</label>
+                <span class="isolate inline-flex rounded-md shadow-xs">
+                  <button
+                    v-for="(label, idx) in DAY_LABELS"
+                    :key="idx"
+                    type="button"
+                    @click="toggleDay(idx)"
+                    :class="[
+                      'relative inline-flex items-center justify-center w-11 py-2 text-sm font-semibold ring-1 ring-inset focus:z-10 transition-colors',
+                      idx === 0 ? 'rounded-l-md' : '-ml-px',
+                      idx === 6 ? 'rounded-r-md' : '',
+                      selectedDays.includes(idx)
+                        ? 'bg-primary-light text-white ring-primary-light z-10'
+                        : 'bg-white text-gray-700 ring-gray-300 hover:bg-gray-50'
+                    ]"
+                  >
+                    {{ label }}
+                  </button>
+                </span>
+              </div>
+            </div>
+
             <div class="flex items-center">
               <input
                 type="checkbox"

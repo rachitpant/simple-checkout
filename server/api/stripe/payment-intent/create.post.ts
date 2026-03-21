@@ -42,6 +42,12 @@ export default defineEventHandler(async (event) => {
             message: `Price mismatch or item not found for item ${menuItem.id}`,
           });
         }
+        if (!isItemCurrentlyAvailable(inventoryItem)) {
+          throw createError({
+            statusCode: 422,
+            message: `Item "${inventoryItem.name}" is not currently available`,
+          });
+        }
         amount += inventoryItem.price * item.quantity;
         simplifiedCartItems.push({
           menuItemId: menuItem.id,

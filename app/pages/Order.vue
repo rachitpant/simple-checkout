@@ -2,6 +2,7 @@
 import { ShoppingCart, Plus, Minus, Loader, Check, AlertCircle, Clock, MessageSquare, X } from 'lucide-vue-next'
 import { ref, computed } from 'vue'
 import { useMenuStore } from '~/stores/menuStore'
+import { isItemCurrentlyAvailable, getScheduleLabel } from '~/composables/useAvailability'
 import type { MenuItem, MenuCategoryWithItems, MenuItemWithFilters } from '~~/types'
 
 useHead({
@@ -156,6 +157,9 @@ const getQuantity = (menuItemId: number) => {
 const toggleInstructions = (menuItemId: number) => {
   showInstructions.value[menuItemId] = !showInstructions.value[menuItemId]
 }
+
+const isAvailable = (item: MenuItem) => isItemCurrentlyAvailable(item)
+const scheduleHint = (item: MenuItem) => getScheduleLabel(item)
 </script>
 
 <template>
@@ -289,10 +293,10 @@ const toggleInstructions = (menuItemId: number) => {
                   class="w-full h-52 object-cover"
                 >
                 <div
-                  v-if="!item.available"
+                  v-if="!isAvailable(item)"
                   class="absolute top-3 right-3 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-medium"
                 >
-                  Unavailable
+                  {{ !item.available ? 'Unavailable' : 'Currently unavailable' }}
                 </div>
               </div>
               <div class="p-5">
@@ -307,6 +311,15 @@ const toggleInstructions = (menuItemId: number) => {
                   class="text-gray-500 text-sm mb-3"
                 >
                   {{ item.description }}
+                </p>
+
+                <!-- Schedule Hint -->
+                <p
+                  v-if="scheduleHint(item)"
+                  class="text-xs text-amber-600 flex items-center gap-1 mb-2"
+                >
+                  <Clock class="w-3 h-3" />
+                  {{ scheduleHint(item) }}
                 </p>
 
                 <!-- Filter Tags -->
@@ -325,7 +338,7 @@ const toggleInstructions = (menuItemId: number) => {
 
                 <!-- Special Instructions Toggle -->
                 <button
-                  v-if="item.available && isStoreOpen"
+                  v-if="isAvailable(item) && isStoreOpen"
                   class="text-sm text-gray-500 hover:text-blue-600 flex items-center gap-1 mb-3"
                   @click="toggleInstructions(item.id)"
                 >
@@ -350,7 +363,7 @@ const toggleInstructions = (menuItemId: number) => {
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-2">
                     <button
-                      :disabled="getQuantity(item.id) <= 1 || !item.available || !isStoreOpen"
+                      :disabled="getQuantity(item.id) <= 1 || !isAvailable(item) || !isStoreOpen"
                       class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:border-blue-600 hover:text-blue-600"
                       @click="decrementQuantity(item.id)"
                     >
@@ -358,7 +371,7 @@ const toggleInstructions = (menuItemId: number) => {
                     </button>
                     <span class="w-8 text-center font-medium">{{ getQuantity(item.id) }}</span>
                     <button
-                      :disabled="!item.available || !isStoreOpen || getQuantity(item.id) >= 10"
+                      :disabled="!isAvailable(item) || !isStoreOpen || getQuantity(item.id) >= 10"
                       class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:border-blue-600 hover:text-blue-600"
                       @click="incrementQuantity(item.id)"
                     >
@@ -366,10 +379,10 @@ const toggleInstructions = (menuItemId: number) => {
                     </button>
                   </div>
                   <button
-                    :disabled="!item.available || !isStoreOpen || addingToCart[item.id]"
+                    :disabled="!isAvailable(item) || !isStoreOpen || addingToCart[item.id]"
                     :class="[
                       'flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300',
-                      !item.available || !isStoreOpen || addingToCart[item.id]
+                      !isAvailable(item) || !isStoreOpen || addingToCart[item.id]
                         ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                         : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95'
                     ]"

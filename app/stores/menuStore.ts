@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import type { MenuItem, MenuCategoryWithItems, MenuFilter } from '~~/types';
+import { isItemCurrentlyAvailable } from '~/composables/useAvailability';
 
 export const useMenuStore = defineStore('menu', () => {
   const items = ref<MenuItem[]>([])
@@ -51,7 +52,7 @@ export const useMenuStore = defineStore('menu', () => {
   // Get visible items (for Order.vue)
   const getVisibleItems = computed(() => items.value.filter(item => !item.hidden))
 
-  const getVisibleAndAvailableItems = computed(() => items.value.filter(item => !item.hidden && item.available))
+  const getVisibleAndAvailableItems = computed(() => items.value.filter(item => !item.hidden && isItemCurrentlyAvailable(item)))
 
   // Get categorized menu
   const getMenu = computed(() => menu.value)

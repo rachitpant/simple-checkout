@@ -38,6 +38,9 @@ export const menuItems = sqliteTable('menu_items', {
   sortOrder: integer('sort_order').notNull().default(0),
   available: integer('available', { mode: 'boolean' }).notNull().default(true),
   hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
+  availableStartTime: text('available_start_time'),  // HH:MM format, e.g. "11:00"
+  availableEndTime: text('available_end_time'),       // HH:MM format, e.g. "21:00"
+  availableDays: text('available_days'),              // Comma-separated day numbers: "0,6" (0=Sun, 6=Sat)
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
