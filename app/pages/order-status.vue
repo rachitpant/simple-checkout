@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useCartStore } from '~/stores/cart';
-import { useMenuStore } from '~/stores/menuStore';
 import { Loader, CheckCircle, AlertTriangle, MapPin, Clock, NotebookPen } from 'lucide-vue-next';
 import type { PaymentIntent } from '@stripe/stripe-js';
 
 const route = useRoute();
 const cartStore = useCartStore();
-const menuStore = useMenuStore();
 
 // State
 const loading = ref(true);
 const paymentIntent = ref<any>(null);
 const orderId = ref<string | null>(null);
+const orderData = ref<any>(null);
 const error = ref('');
 
 // Get payment intent ID directly from URL params
@@ -22,45 +21,19 @@ const paymentIntentId = computed(() => {
 
 // Computed properties for order display
 const cartItems = computed(() => {
-  if (!paymentIntent.value?.metadata?.cartItems) {
+  if (!orderData.value?.items?.length) {
     return [];
   }
 
-  try {
-    const paymentIntentItems = JSON.parse(paymentIntent.value.metadata.cartItems);
-
-    // Get item details from inventory store
-    const items = menuStore.getVisibleItems;
-
-    return paymentIntentItems.map((piItem: any) => {
-      const itemId = piItem.menuItemId || piItem.productId;
-      const item = items.find(p => p.id === itemId);
-
-      if (item) {
-        return {
-          menuItem: {
-            ...item,
-            price: piItem.price // Use price from payment intent
-          },
-          quantity: piItem.quantity
-        };
-      }
-
-      // Fallback if item not found
-      return {
-        menuItem: {
-          id: itemId,
-          name: `Item ${itemId}`,
-          image: '',
-          price: piItem.price
-        },
-        quantity: piItem.quantity
-      };
-    });
-  } catch (error) {
-    console.error('Error parsing payment intent cart items:', error);
-    return [];
-  }
+  return orderData.value.items.map((item: any) => ({
+    menuItem: {
+      id: item.menuItemId,
+      name: item.name,
+      image: item.image,
+      price: item.price,
+    },
+    quantity: item.quantity,
+  }));
 });
 
 const totalAmount = computed(() => {
@@ -79,9 +52,6 @@ const formatPickupTime = (time: string) => {
   const displayH = h === 0 ? 12 : h > 12 ? h - 12 : h;
   return `Today at ${displayH}:${m.toString().padStart(2, '0')} ${period}`;
 };
-
-// Fetch inventory data
-await useAsyncData('inventory', () => menuStore.fetchInventory());
 
 onMounted(async () => {
   // Wait 1 second before querying to allow webhook processing
@@ -103,9 +73,14 @@ onMounted(async () => {
 
     paymentIntent.value = data;
 
-    // Check for order ID in metadata
+    // Check for order ID in metadata and fetch order details
     if (data.metadata?.orderId) {
       orderId.value = data.metadata.orderId;
+      try {
+        orderData.value = await $fetch(`/api/orders/${data.metadata.orderId}`);
+      } catch (orderErr) {
+        console.warn('Could not fetch order details:', orderErr);
+      }
     }
 
     // Verify payment was successful

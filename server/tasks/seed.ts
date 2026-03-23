@@ -1,5 +1,5 @@
 import { defineTask } from 'nitropack/dist/runtime/task'
-import { menuItems, menuCategories, menuFilters, menuItemFilters, operatingHours, restaurantSettings, orderItems, orders, refunds, optionItems, optionGroups } from '../database/schema'
+import { menuItems, menuCategories, menuFilters, menuItemFilters, operatingHours, restaurantSettings, orderItems, orders, refunds, optionItems, optionGroups, pendingCarts } from '../database/schema'
 import { useDB } from '../database'
 
 const seedCategories = [
@@ -60,6 +60,7 @@ export default defineTask({
     const db = useDB()
 
     // Clear existing data (respecting FK dependency order)
+    await db.delete(pendingCarts)
     await db.delete(refunds)
     await db.delete(orderItems)
     await db.delete(orders)

@@ -4,7 +4,7 @@ import Stripe from 'stripe'
 import { eq, and } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { useDB } from '~~/server/database'
-import { orders, orderItems, menuItems, users, refunds } from '~~/server/database/schema'
+import { orders, orderItems, menuItems, users, refunds, pendingCarts } from '~~/server/database/schema'
 import { sendOrderConfirmationEmail, prepareCartItems } from '~~/server/services/orderEmail'
 import { incrementCouponUsage } from '~~/server/utils/couponUtils'
 
@@ -106,13 +106,12 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
   try {
     console.log('PaymentIntent was successful!', paymentIntent.id)
 
-    // Parse cart items from metadata
-    const cartItemsJson = paymentIntent.metadata?.cartItems
-    if (!cartItemsJson) {
-      throw new Error('No cart items found in payment intent metadata')
-    }
+    // Try DB first (new format), fall back to metadata (backward compat)
+    const pendingCart = await db.select().from(pendingCarts)
+      .where(eq(pendingCarts.paymentIntentId, paymentIntent.id))
+      .get()
 
-    const cartItems = JSON.parse(cartItemsJson) as Array<{
+    let cartItems: Array<{
       menuItemId?: number
       productId?: number // backward compat for in-flight intents
       price: number
@@ -120,6 +119,17 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
       selectedOptions?: any[]
       specialInstructions?: string
     }>
+
+    if (pendingCart) {
+      cartItems = JSON.parse(pendingCart.cartItems)
+    } else {
+      // Backward compat: read from metadata for in-flight payment intents
+      const cartItemsJson = paymentIntent.metadata?.cartItems
+      if (!cartItemsJson) {
+        throw new Error('No cart items found for payment intent')
+      }
+      cartItems = JSON.parse(cartItemsJson)
+    }
 
     if (!cartItems || cartItems.length === 0) {
       throw new Error('Cart items are empty')
@@ -260,6 +270,12 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
 
       // Execute all order items in batch
       await db.batch([orderItemsInserts[0], ...orderItemsInserts.slice(1)])
+
+      // Clean up pending cart now that order is created
+      if (pendingCart) {
+        await db.delete(pendingCarts)
+          .where(eq(pendingCarts.paymentIntentId, paymentIntent.id))
+      }
 
       // Update payment intent metadata with order ID
       try {

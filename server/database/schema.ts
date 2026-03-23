@@ -244,6 +244,16 @@ export const restaurantSettings = sqliteTable('restaurant_settings', {
   check('single_row', sql`${table.id} = 1`)
 ]);
 
+// Pending carts: stores full cart JSON keyed by Stripe payment intent ID
+// (avoids Stripe metadata 500-char limit)
+export const pendingCarts = sqliteTable('pending_carts', {
+  paymentIntentId: text('payment_intent_id').primaryKey(),
+  cartItems: text('cart_items').notNull(), // JSON.stringify(simplifiedCartItems)
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+})
+
 // Placeholder tables for future options phase
 export const optionGroups = sqliteTable('option_groups', {
   id: integer('id').primaryKey({ autoIncrement: true }),

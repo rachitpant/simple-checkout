@@ -1,6 +1,8 @@
 import Stripe from 'stripe';
 import { CartItem, MenuItem } from '~~/types';
 import { validateSelectedOptions, getOptionsSurcharge } from '~~/server/utils/optionUtils';
+import { useDB } from '~~/server/database';
+import { pendingCarts } from '~~/server/database/schema';
 
 const config = useRuntimeConfig();
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -72,18 +74,26 @@ export default defineEventHandler(async (event) => {
 
       amount = Math.round(amount * 100); // Convert to cents
 
-      return await stripe.paymentIntents.create({
+      const paymentIntent = await stripe.paymentIntents.create({
         amount,
         currency: 'USD',
         customer: stripeCustomerId,
         payment_method_types: ['card'],
         metadata: {
-          cartItems: JSON.stringify(simplifiedCartItems),
           couponCode: '',
           couponDiscountAmount: "0.00",
           originalAmount: (amount/100).toFixed(2),
         },
       });
+
+      // Store cart items in DB (no size limit, unlike Stripe metadata 500-char limit)
+      const db = useDB()
+      await db.insert(pendingCarts).values({
+        paymentIntentId: paymentIntent.id,
+        cartItems: JSON.stringify(simplifiedCartItems),
+      })
+
+      return paymentIntent
     } else {
       throw createError({
         statusCode: 400,

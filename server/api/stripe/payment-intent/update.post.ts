@@ -2,6 +2,8 @@ import Stripe from 'stripe';
 import { CartItem, MenuItem } from '~~/types';
 import { calculateCouponDiscount } from '~~/server/utils/couponUtils';
 import { validateSelectedOptions, getOptionsSurcharge } from '~~/server/utils/optionUtils';
+import { useDB } from '~~/server/database';
+import { pendingCarts } from '~~/server/database/schema';
 
 const config = useRuntimeConfig();
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -103,14 +105,25 @@ export default defineEventHandler(async (event) => {
     }
 
 
-    return await stripe.paymentIntents.update(paymentIntentId, {
+    const result = await stripe.paymentIntents.update(paymentIntentId, {
       amount: amountInCents,
       customer: stripeCustomerId,
       metadata: {
-        cartItems: JSON.stringify(simplifiedCartItems),
         couponCode: couponCode || '',
         couponDiscountAmount:  couponResult?.discountAmount?.toFixed(2) || "0.00",
         originalAmount: amount.toFixed(2),
       },
     });
+
+    // Upsert cart items in DB (no size limit, unlike Stripe metadata 500-char limit)
+    const db = useDB()
+    await db.insert(pendingCarts).values({
+      paymentIntentId,
+      cartItems: JSON.stringify(simplifiedCartItems),
+    }).onConflictDoUpdate({
+      target: pendingCarts.paymentIntentId,
+      set: { cartItems: JSON.stringify(simplifiedCartItems) },
+    })
+
+    return result
 });
