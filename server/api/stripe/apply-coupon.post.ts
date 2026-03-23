@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import { CartItem, MenuItem } from '~~/types';
 import { calculateCouponDiscount } from '~~/server/utils/couponUtils';
+import { validateSelectedOptions, getOptionsSurcharge } from '~~/server/utils/optionUtils';
 
 const config = useRuntimeConfig();
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -66,11 +67,20 @@ export default defineEventHandler(async (event) => {
         message: `Item "${inventoryItem.name}" is not currently available`,
       });
     }
-    cartTotal += inventoryItem.price * item.quantity;
+
+    let optionsSurcharge = 0;
+    if (item.selectedOptions && item.selectedOptions.length > 0) {
+      optionsSurcharge = validateSelectedOptions(inventoryItem.options, item.selectedOptions);
+    }
+
+    const unitPrice = inventoryItem.price + optionsSurcharge;
+    cartTotal += unitPrice * item.quantity;
     simplifiedCartItems.push({
       menuItemId: menuItem.id,
-      price: inventoryItem.price,
-      quantity: item.quantity
+      price: unitPrice,
+      quantity: item.quantity,
+      ...(item.selectedOptions ? { selectedOptions: item.selectedOptions } : {}),
+      ...(item.specialInstructions ? { specialInstructions: item.specialInstructions } : {}),
     });
   }
 

@@ -322,6 +322,16 @@ definePageMeta({
                   </div>
                   <div>
                     <div class="text-sm font-medium text-gray-900">{{ menuStore.getItemById(item.menuItemId)?.name }}</div>
+                    <template v-if="item.selectedOptions">
+                      <div
+                        v-for="opt in (typeof item.selectedOptions === 'string' ? JSON.parse(item.selectedOptions) : item.selectedOptions)"
+                        :key="opt.groupName"
+                        class="text-xs text-gray-500 mt-0.5"
+                      >
+                        <span class="font-medium">{{ opt.groupName }}:</span>
+                        {{ opt.choices.map((c: any) => c.name + (c.price > 0 ? ` (+$${c.price.toFixed(2)})` : '')).join(', ') }}
+                      </div>
+                    </template>
                     <div v-if="item.specialInstructions" class="text-xs text-blue-600 italic mt-0.5">{{ item.specialInstructions }}</div>
                   </div>
                 </div>
@@ -450,11 +460,11 @@ definePageMeta({
     </div>
 
     <!-- Confirmation Modal -->
-    <div v-if="isConfirmModalOpen" class="fixed z-10 inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div v-if="isConfirmModalOpen" class="fixed z-50 inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
       <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
         <div class="fixed inset-0 bg-gray-500/75 transition-opacity" aria-hidden="true"></div>
         <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+        <div class="relative z-10 inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
           <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
             <div class="sm:flex sm:items-start">
               <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">

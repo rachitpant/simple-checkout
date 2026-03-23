@@ -5,11 +5,32 @@ export interface Image {
   caption: string;
 }
 
+export type MenuItemOptionChoice = {
+  name: string           // "Carrot Sticks"
+  price?: number         // extra cost in dollars (undefined = free)
+  default?: boolean      // pre-selected
+}
+
+export type MenuItemOptionGroup = {
+  name: string           // "Ingredients", "Salad Dressing"
+  choices: MenuItemOptionChoice[]
+  selectionRule?: {
+    type: 'atleast' | 'atmost' | 'exactly'
+    count: number
+  }
+}
+
+export type SelectedCartOption = {
+  groupName: string
+  choices: { name: string; price: number }[]
+}
+
 export type MenuItem = typeof menuItems.$inferSelect;
 export type CartItem = {
   menuItem: MenuItem
   quantity: number
   specialInstructions?: string
+  selectedOptions?: SelectedCartOption[]
 }
 export type UserRow = typeof users.$inferSelect;
 

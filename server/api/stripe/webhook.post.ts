@@ -117,6 +117,8 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
       productId?: number // backward compat for in-flight intents
       price: number
       quantity: number
+      selectedOptions?: any[]
+      specialInstructions?: string
     }>
 
     if (!cartItems || cartItems.length === 0) {
@@ -249,7 +251,9 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
             menuItemId: itemId!,
             image: item.image,
             quantity: cartItem.quantity,
-            price: cartItem.price
+            price: cartItem.price,
+            selectedOptions: cartItem.selectedOptions ? JSON.stringify(cartItem.selectedOptions) : null,
+            specialInstructions: cartItem.specialInstructions || null,
           }) as BatchItem<'sqlite'>
         )
       }

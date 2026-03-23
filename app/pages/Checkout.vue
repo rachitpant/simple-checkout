@@ -15,6 +15,7 @@ import { PencilIcon } from '@heroicons/vue/24/outline'
 import { AlertCircle, X, Clock } from 'lucide-vue-next'
 import { useCartStore } from '~/stores/cart'
 import { showErrorToast } from '~/utils/toast'
+import { getOptionsSurcharge, cartItemKey } from '~/utils/optionUtils'
 import type { PickupSlot } from '~~/types'
 
 const config = useRuntimeConfig()
@@ -506,8 +507,8 @@ async function handleSubmit(event: any) {
         <!-- Cart Items -->
         <div class="space-y-4">
           <div
-            v-for="item in cartItems"
-            :key="item.menuItem.id"
+            v-for="(item, idx) in cartStore.cart"
+            :key="cartItemKey(item)"
             class="flex items-center justify-between"
           >
             <div class="flex items-center space-x-4">
@@ -523,16 +524,25 @@ async function handleSubmit(event: any) {
                 <p class="text-sm text-gray-500">
                   Quantity: {{ item.quantity }}
                 </p>
+                <div v-if="item.selectedOptions && item.selectedOptions.length > 0" class="mt-0.5 space-y-0.5">
+                  <p
+                    v-for="opt in item.selectedOptions"
+                    :key="opt.groupName"
+                    class="text-xs text-gray-500"
+                  >
+                    {{ opt.groupName }}: {{ opt.choices.map(c => c.name + (c.price > 0 ? ` (+$${c.price.toFixed(2)})` : '')).join(', ') }}
+                  </p>
+                </div>
                 <p
-                  v-if="cartStore.cart.find(c => c.menuItem.id === (item.menuItem.id))?.specialInstructions"
+                  v-if="item.specialInstructions"
                   class="text-xs text-blue-600 mt-1 italic"
                 >
-                  {{ cartStore.cart.find(c => c.menuItem.id === (item.menuItem.id))?.specialInstructions }}
+                  {{ item.specialInstructions }}
                 </p>
               </div>
             </div>
             <p class="font-medium">
-              ${{ (item.menuItem.price * item.quantity).toFixed(2) }}
+              ${{ ((item.menuItem.price + getOptionsSurcharge(item.selectedOptions)) * item.quantity).toFixed(2) }}
             </p>
           </div>
         </div>

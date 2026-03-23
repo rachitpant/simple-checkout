@@ -41,6 +41,7 @@ export const menuItems = sqliteTable('menu_items', {
   availableStartTime: text('available_start_time'),  // HH:MM format, e.g. "11:00"
   availableEndTime: text('available_end_time'),       // HH:MM format, e.g. "21:00"
   availableDays: text('available_days'),              // Comma-separated day numbers: "0,6" (0=Sun, 6=Sat)
+  options: text('options'), // JSON: MenuItemOptionGroup[]
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),

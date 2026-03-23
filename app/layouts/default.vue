@@ -4,6 +4,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { type CartItem, ItemUnavailableError } from '~~/types';
 import { showSuccessToast, showErrorToast, showInfoToast, showWarningToast } from '~/utils/toast';
+import { cartItemKey, getOptionsSurcharge } from '~/utils/optionUtils';
 
 const route = useRoute();
 const config = useRuntimeConfig();
@@ -567,8 +568,8 @@ const handlePasswordReset = async () => {
               {{ unavailableError }}
             </div>
             <div
-              v-for="item in cartStore.cart"
-              :key="item.menuItem.id"
+              v-for="(item, idx) in cartStore.cart"
+              :key="cartItemKey(item)"
               class="flex flex-col bg-gray-50 p-4 rounded-xl"
             >
               <!-- Main cart item row in a flex container -->
@@ -580,6 +581,17 @@ const handlePasswordReset = async () => {
                 >
                 <div class="flex-1">
                   <h3 class="font-medium">{{ item.menuItem.name }}</h3>
+                  <!-- Selected options -->
+                  <div v-if="item.selectedOptions && item.selectedOptions.length > 0" class="mt-1 space-y-0.5">
+                    <p
+                      v-for="opt in item.selectedOptions"
+                      :key="opt.groupName"
+                      class="text-xs text-gray-500"
+                    >
+                      <span class="font-medium">{{ opt.groupName }}:</span>
+                      {{ opt.choices.map(c => c.name + (c.price > 0 ? ` (+$${c.price.toFixed(2)})` : '')).join(', ') }}
+                    </p>
+                  </div>
                   <div class="mt-2 flex items-center">
                     <div class="flex items-center space-x-2">
                       <button
@@ -601,9 +613,9 @@ const handlePasswordReset = async () => {
                   </div>
                 </div>
                 <div class="flex flex-col items-end space-y-2">
-                  <p class="font-medium">${{ (item.menuItem.price * item.quantity)?.toFixed(2) }}</p>
+                  <p class="font-medium">${{ ((item.menuItem.price + getOptionsSurcharge(item.selectedOptions)) * item.quantity)?.toFixed(2) }}</p>
                   <button
-                    @click="cartStore.removeItem(item.menuItem.id)"
+                    @click="cartStore.removeItem(item.menuItem.id, cartItemKey(item))"
                     class="text-red-500 hover:text-red-600 transition-colors"
                   >
                     <Trash2 class="w-4 h-4" />

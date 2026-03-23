@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ShoppingCart, Plus, Minus, Loader, Check, AlertCircle, Clock, MessageSquare, X } from 'lucide-vue-next'
+import { ShoppingCart, Plus, Minus, Loader, Check, AlertCircle, Clock, MessageSquare, X, SlidersHorizontal } from 'lucide-vue-next'
 import { ref, computed } from 'vue'
 import { useMenuStore } from '~/stores/menuStore'
 import { isItemCurrentlyAvailable, getScheduleLabel } from '~/composables/useAvailability'
-import type { MenuItem, MenuCategoryWithItems, MenuItemWithFilters } from '~~/types'
+import { parseOptions, getOptionsSurcharge } from '~/utils/optionUtils'
+import type { MenuItem, MenuCategoryWithItems, MenuItemWithFilters, MenuItemOptionGroup, SelectedCartOption } from '~~/types'
 
 useHead({
   title: 'Our Menu — Your Store Name',
@@ -43,7 +44,8 @@ if (restaurantStatus.value?.timezone) {
   menuStore.timezone = restaurantStatus.value.timezone
 }
 
-const isStoreOpen = computed(() => restaurantStatus.value?.isOpen ?? false)
+const devOverrideStoreOpen = true // Set to false to use real restaurant status
+const isStoreOpen = computed(() => devOverrideStoreOpen || (restaurantStatus.value?.isOpen ?? false))
 const statusMessage = computed(() => restaurantStatus.value?.message ?? '')
 
 // Get categorized menu
@@ -165,6 +167,158 @@ const toggleInstructions = (menuItemId: number) => {
 
 const isAvailable = (item: MenuItem) => isItemCurrentlyAvailable(item, menuStore.timezone)
 const scheduleHint = (item: MenuItem) => getScheduleLabel(item)
+
+// Customize modal state
+const showCustomizeModal = ref(false)
+const customizeItem = ref<MenuItem | null>(null)
+const customizeOptions = ref<MenuItemOptionGroup[]>([])
+const customizeSelections = ref<Record<string, Record<string, boolean>>>({}) // groupName -> choiceName -> selected
+const customizeQuantity = ref(1)
+const customizeInstructions = ref('')
+const customizeAdding = ref(false)
+const customizeAdded = ref(false)
+const customizeError = ref('')
+
+const hasOptions = (item: MenuItem) => {
+  return parseOptions(item.options).length > 0
+}
+
+const openCustomizeModal = (item: MenuItem) => {
+  customizeItem.value = item
+  customizeOptions.value = parseOptions(item.options)
+  customizeQuantity.value = 1
+  customizeInstructions.value = ''
+  customizeError.value = ''
+  customizeAdding.value = false
+  customizeAdded.value = false
+
+  // Initialize selections with defaults
+  const selections: Record<string, Record<string, boolean>> = {}
+  for (const group of customizeOptions.value) {
+    selections[group.name] = {}
+    for (const choice of group.choices) {
+      selections[group.name][choice.name] = !!choice.default
+    }
+  }
+  customizeSelections.value = selections
+  showCustomizeModal.value = true
+}
+
+const closeCustomizeModal = () => {
+  showCustomizeModal.value = false
+  customizeItem.value = null
+}
+
+const isRadioGroup = (group: MenuItemOptionGroup) => {
+  return group.selectionRule?.type === 'exactly' && group.selectionRule?.count === 1
+}
+
+const toggleChoice = (group: MenuItemOptionGroup, choiceName: string) => {
+  if (isRadioGroup(group)) {
+    // Radio behavior: deselect all others in group, select this one
+    const groupSelections = customizeSelections.value[group.name]
+    for (const key of Object.keys(groupSelections)) {
+      groupSelections[key] = false
+    }
+    groupSelections[choiceName] = true
+  }
+  else {
+    customizeSelections.value[group.name][choiceName] = !customizeSelections.value[group.name][choiceName]
+  }
+}
+
+const getSelectedOptions = (): SelectedCartOption[] => {
+  const result: SelectedCartOption[] = []
+  for (const group of customizeOptions.value) {
+    const selectedChoices = group.choices
+      .filter(c => customizeSelections.value[group.name]?.[c.name])
+      .map(c => ({ name: c.name, price: c.price || 0 }))
+
+    if (selectedChoices.length > 0) {
+      result.push({ groupName: group.name, choices: selectedChoices })
+    }
+  }
+  return result
+}
+
+const getGroupValidationError = (group: MenuItemOptionGroup): string => {
+  if (!group.selectionRule) return ''
+  const selected = Object.values(customizeSelections.value[group.name] || {}).filter(Boolean).length
+  const { type, count } = group.selectionRule
+
+  if (type === 'exactly' && selected !== count) {
+    return `Select exactly ${count}`
+  }
+  if (type === 'atleast' && selected < count) {
+    return `Select at least ${count}`
+  }
+  if (type === 'atmost' && selected > count) {
+    return `Select at most ${count}`
+  }
+  return ''
+}
+
+const isCustomizeValid = computed(() => {
+  return customizeOptions.value.every(g => !getGroupValidationError(g))
+})
+
+const customizeSurcharge = computed(() => {
+  return getOptionsSurcharge(getSelectedOptions())
+})
+
+const customizeTotal = computed(() => {
+  if (!customizeItem.value) return 0
+  return (customizeItem.value.price + customizeSurcharge.value) * customizeQuantity.value
+})
+
+const getRuleHint = (group: MenuItemOptionGroup): string => {
+  if (!group.selectionRule) return ''
+  const { type, count } = group.selectionRule
+  if (type === 'exactly') return count === 1 ? 'Required, pick 1' : `Pick exactly ${count}`
+  if (type === 'atleast') return `Choose at least ${count}`
+  if (type === 'atmost') return `Choose up to ${count}`
+  return ''
+}
+
+const addCustomizedToCart = async () => {
+  if (!customizeItem.value || customizeAdding.value) return
+  customizeAdding.value = true
+  customizeError.value = ''
+
+  try {
+    const selectedOptions = getSelectedOptions()
+    const instructions = customizeInstructions.value.trim() || undefined
+    await cart.addItem(
+      customizeItem.value,
+      customizeQuantity.value,
+      instructions,
+      selectedOptions.length > 0 ? selectedOptions : undefined
+    )
+    customizeAdded.value = true
+    setTimeout(() => {
+      closeCustomizeModal()
+    }, 1000)
+  }
+  catch (error) {
+    if (error instanceof Error) {
+      customizeError.value = error.message
+    }
+    else {
+      customizeError.value = 'An error occurred while adding to cart'
+    }
+  }
+  finally {
+    customizeAdding.value = false
+  }
+}
+
+const incrementCustomizeQty = () => {
+  if (customizeQuantity.value < 10) customizeQuantity.value++
+}
+
+const decrementCustomizeQty = () => {
+  if (customizeQuantity.value > 1) customizeQuantity.value--
+}
 </script>
 
 <template>
@@ -383,28 +537,44 @@ const scheduleHint = (item: MenuItem) => getScheduleLabel(item)
                       <Plus class="w-4 h-4" />
                     </button>
                   </div>
-                  <button
-                    :disabled="!isAvailable(item) || !isStoreOpen || addingToCart[item.id]"
-                    :class="[
-                      'flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300',
-                      !isAvailable(item) || !isStoreOpen || addingToCart[item.id]
-                        ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                        : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95'
-                    ]"
-                    @click="addToCart(item, getQuantity(item.id))"
-                  >
-                    <template v-if="addingToCart[item.id]">
-                      <Loader class="w-4 h-4 animate-spin" />
-                    </template>
-                    <template v-else-if="addedToCart[item.id]">
-                      <Check class="w-4 h-4" />
-                      Added
-                    </template>
-                    <template v-else>
-                      <ShoppingCart class="w-4 h-4" />
-                      Add
-                    </template>
-                  </button>
+                  <div class="flex items-center gap-2">
+                    <button
+                      v-if="hasOptions(item)"
+                      :disabled="!isAvailable(item) || !isStoreOpen"
+                      :class="[
+                        'flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium transition-all duration-300 border',
+                        !isAvailable(item) || !isStoreOpen
+                          ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                          : 'border-blue-600 text-blue-600 hover:bg-blue-50 active:scale-95'
+                      ]"
+                      @click="openCustomizeModal(item)"
+                    >
+                      <SlidersHorizontal class="w-3.5 h-3.5" />
+                      Customize
+                    </button>
+                    <button
+                      :disabled="!isAvailable(item) || !isStoreOpen || addingToCart[item.id]"
+                      :class="[
+                        'flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300',
+                        !isAvailable(item) || !isStoreOpen || addingToCart[item.id]
+                          ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                          : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95'
+                      ]"
+                      @click="addToCart(item, getQuantity(item.id))"
+                    >
+                      <template v-if="addingToCart[item.id]">
+                        <Loader class="w-4 h-4 animate-spin" />
+                      </template>
+                      <template v-else-if="addedToCart[item.id]">
+                        <Check class="w-4 h-4" />
+                        Added
+                      </template>
+                      <template v-else>
+                        <ShoppingCart class="w-4 h-4" />
+                        Add
+                      </template>
+                    </button>
+                  </div>
                 </div>
                 <div
                   v-if="addToCartError[item.id]"
@@ -442,6 +612,172 @@ const scheduleHint = (item: MenuItem) => getScheduleLabel(item)
         <p class="text-gray-500 text-lg">
           No menu items available at this time.
         </p>
+      </div>
+    </div>
+
+    <!-- Customize Modal -->
+    <div
+      v-if="showCustomizeModal && customizeItem"
+      class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+    >
+      <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-xl">
+        <div class="p-6">
+          <!-- Header -->
+          <div class="flex justify-between items-start mb-4">
+            <div>
+              <h3 class="text-xl font-bold">
+                {{ customizeItem.name }}
+              </h3>
+              <p class="text-blue-600 font-medium">
+                ${{ customizeItem.price.toFixed(2) }}
+              </p>
+            </div>
+            <button
+              class="text-gray-400 hover:text-gray-600"
+              @click="closeCustomizeModal"
+            >
+              <X class="w-6 h-6" />
+            </button>
+          </div>
+
+          <!-- Quantity Selector -->
+          <div class="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100">
+            <span class="text-sm font-medium text-gray-700">Quantity:</span>
+            <button
+              :disabled="customizeQuantity <= 1"
+              class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors disabled:opacity-50 hover:border-blue-600 hover:text-blue-600"
+              @click="decrementCustomizeQty"
+            >
+              <Minus class="w-4 h-4" />
+            </button>
+            <span class="w-8 text-center font-medium">{{ customizeQuantity }}</span>
+            <button
+              :disabled="customizeQuantity >= 10"
+              class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors disabled:opacity-50 hover:border-blue-600 hover:text-blue-600"
+              @click="incrementCustomizeQty"
+            >
+              <Plus class="w-4 h-4" />
+            </button>
+          </div>
+
+          <!-- Option Groups -->
+          <div class="space-y-6">
+            <div
+              v-for="group in customizeOptions"
+              :key="group.name"
+            >
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="font-semibold text-gray-900">
+                  {{ group.name }}
+                </h4>
+                <span
+                  v-if="getRuleHint(group)"
+                  class="text-xs text-gray-500"
+                >
+                  {{ getRuleHint(group) }}
+                </span>
+              </div>
+
+              <div class="space-y-2">
+                <label
+                  v-for="choice in group.choices"
+                  :key="choice.name"
+                  class="flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-colors"
+                  :class="customizeSelections[group.name]?.[choice.name]
+                    ? 'border-blue-500 bg-blue-50'
+                    : 'border-gray-200 hover:border-gray-300'"
+                  @click.prevent="toggleChoice(group, choice.name)"
+                >
+                  <div class="flex items-center gap-3">
+                    <input
+                      v-if="isRadioGroup(group)"
+                      type="radio"
+                      :checked="customizeSelections[group.name]?.[choice.name]"
+                      :name="`group-${group.name}`"
+                      class="h-4 w-4 text-blue-600"
+                      @click.stop
+                      @change="toggleChoice(group, choice.name)"
+                    >
+                    <input
+                      v-else
+                      type="checkbox"
+                      :checked="customizeSelections[group.name]?.[choice.name]"
+                      class="h-4 w-4 rounded text-blue-600"
+                      @click.stop
+                      @change="toggleChoice(group, choice.name)"
+                    >
+                    <span class="text-sm text-gray-900">{{ choice.name }}</span>
+                  </div>
+                  <span
+                    v-if="choice.price && choice.price > 0"
+                    class="text-sm text-gray-500"
+                  >
+                    +${{ choice.price.toFixed(2) }}
+                  </span>
+                </label>
+              </div>
+
+              <p
+                v-if="getGroupValidationError(group)"
+                class="text-red-500 text-xs mt-1"
+              >
+                {{ getGroupValidationError(group) }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Additional Instructions -->
+          <div class="mt-6">
+            <label class="text-sm font-medium text-gray-700 mb-1 block">
+              Additional Instructions
+            </label>
+            <textarea
+              v-model="customizeInstructions"
+              placeholder="e.g., no onions, extra spicy..."
+              rows="2"
+              class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+            />
+          </div>
+
+          <!-- Error -->
+          <div
+            v-if="customizeError"
+            class="mt-3 text-red-600 text-sm flex items-center"
+          >
+            <AlertCircle class="w-4 h-4 mr-1 flex-shrink-0" />
+            {{ customizeError }}
+          </div>
+
+          <!-- Footer with total and add button -->
+          <div class="mt-6 flex items-center justify-between">
+            <div class="text-lg font-bold">
+              ${{ customizeTotal.toFixed(2) }}
+            </div>
+            <button
+              :disabled="!isCustomizeValid || customizeAdding"
+              :class="[
+                'flex items-center gap-2 px-6 py-3 rounded-full font-medium transition-all duration-300',
+                !isCustomizeValid || customizeAdding
+                  ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                  : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95'
+              ]"
+              @click="addCustomizedToCart"
+            >
+              <template v-if="customizeAdding">
+                <Loader class="w-4 h-4 animate-spin" />
+                Adding...
+              </template>
+              <template v-else-if="customizeAdded">
+                <Check class="w-4 h-4" />
+                Added!
+              </template>
+              <template v-else>
+                <ShoppingCart class="w-4 h-4" />
+                Add to Cart
+              </template>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

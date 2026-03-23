@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useMenuStore } from '~/stores/menuStore'
-import type { MenuItem, MenuCategory, MenuFilter } from '~~/types';
+import type { MenuItem, MenuCategory, MenuFilter, MenuItemOptionGroup, MenuItemOptionChoice } from '~~/types';
 import { AlertCircle } from 'lucide-vue-next';
 import VueMultiselect from 'vue-multiselect';
+import { parseOptions } from '~/utils/optionUtils';
 
 const menuStore = useMenuStore()
 
@@ -380,6 +381,67 @@ const onFilterRemoved = async (removed: MenuFilter) => {
   }
 }
 
+// Options editor modal
+const showOptionsModal = ref(false)
+const editedOptions = ref<MenuItemOptionGroup[]>([])
+
+const openOptionsEditor = () => {
+  editedOptions.value = parseOptions(editedItem.value.options as string | null | undefined).map(g => ({
+    ...g,
+    choices: g.choices.map(c => ({ ...c }))
+  }))
+  showOptionsModal.value = true
+}
+
+const addOptionGroup = () => {
+  editedOptions.value.push({
+    name: '',
+    choices: [{ name: '' }],
+  })
+}
+
+const removeOptionGroup = (index: number) => {
+  editedOptions.value.splice(index, 1)
+}
+
+const addChoice = (groupIndex: number) => {
+  editedOptions.value[groupIndex].choices.push({ name: '' })
+}
+
+const removeChoice = (groupIndex: number, choiceIndex: number) => {
+  editedOptions.value[groupIndex].choices.splice(choiceIndex, 1)
+}
+
+const saveOptions = () => {
+  // Clean up: remove empty groups and choices
+  const cleaned = editedOptions.value
+    .filter(g => g.name.trim() !== '')
+    .map(g => ({
+      name: g.name.trim(),
+      choices: g.choices.filter(c => c.name.trim() !== '').map(c => ({
+        name: c.name.trim(),
+        ...(c.price && c.price > 0 ? { price: c.price } : {}),
+        ...(c.default ? { default: true } : {}),
+      })),
+      ...(g.selectionRule && g.selectionRule.type && g.selectionRule.count > 0
+        ? { selectionRule: { type: g.selectionRule.type, count: g.selectionRule.count } }
+        : {}),
+    }))
+    .filter(g => g.choices.length > 0)
+
+  editedItem.value.options = cleaned.length > 0 ? JSON.stringify(cleaned) : null
+  showOptionsModal.value = false
+}
+
+const cancelOptionsEditor = () => {
+  showOptionsModal.value = false
+}
+
+const getOptionsCount = (optionsJson?: string | null) => {
+  const groups = parseOptions(optionsJson)
+  return groups.length
+}
+
 definePageMeta({
   layout: 'dashboard'
 })
@@ -624,6 +686,20 @@ definePageMeta({
                 Items marked as "Hidden from customers" will not be visible on the website. Keep seasonal items hidden when not selling.
               </p>
             </div>
+
+            <!-- Options Editor Button -->
+            <div>
+              <button
+                type="button"
+                @click="openOptionsEditor"
+                class="w-full inline-flex justify-center items-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Edit Customization Options
+                <span v-if="getOptionsCount(editedItem.options as string)" class="ml-2 bg-primary text-white text-xs rounded-full px-2 py-0.5">
+                  {{ getOptionsCount(editedItem.options as string) }} group{{ getOptionsCount(editedItem.options as string) > 1 ? 's' : '' }}
+                </span>
+              </button>
+            </div>
           </div>
 
           <div class="mt-5 sm:mt-6 sm:grid sm:grid-cols-2 sm:gap-3 sm:grid-flow-row-dense">
@@ -636,6 +712,145 @@ definePageMeta({
             <button
               @click="closeEditModal"
               class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary sm:mt-0 sm:col-start-1 sm:text-sm"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Options Editor Modal -->
+    <div v-if="showOptionsModal" class="fixed inset-0 z-[60] overflow-y-auto">
+      <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+          <div class="absolute inset-0 bg-gray-500/75"></div>
+        </div>
+
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true"></span>&#8203;
+
+        <div class="relative z-10 inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full sm:p-6">
+          <h3 class="text-lg font-medium leading-6 text-gray-900 mb-4">
+            Customization Options
+          </h3>
+
+          <div class="space-y-6 max-h-[60vh] overflow-y-auto pr-2">
+            <div
+              v-for="(group, gIdx) in editedOptions"
+              :key="gIdx"
+              class="border border-gray-200 rounded-lg p-4"
+            >
+              <div class="flex items-center gap-3 mb-3">
+                <input
+                  v-model="group.name"
+                  type="text"
+                  placeholder="Group name (e.g. Salad Dressing)"
+                  class="input flex-1"
+                >
+                <button
+                  type="button"
+                  @click="removeOptionGroup(gIdx)"
+                  class="text-red-500 hover:text-red-700 text-sm"
+                >
+                  Remove
+                </button>
+              </div>
+
+              <!-- Selection Rule -->
+              <div class="flex items-center gap-3 mb-3">
+                <label class="text-sm text-gray-600">Selection rule:</label>
+                <select
+                  :value="group.selectionRule?.type || ''"
+                  @change="(e: Event) => {
+                    const val = (e.target as HTMLSelectElement).value
+                    if (val) {
+                      group.selectionRule = { type: val as 'atleast' | 'atmost' | 'exactly', count: group.selectionRule?.count || 1 }
+                    } else {
+                      group.selectionRule = undefined
+                    }
+                  }"
+                  class="input !w-auto h-9 text-sm"
+                >
+                  <option value="">None</option>
+                  <option value="atleast">At Least</option>
+                  <option value="atmost">At Most</option>
+                  <option value="exactly">Exactly</option>
+                </select>
+                <input
+                  v-if="group.selectionRule?.type"
+                  v-model.number="group.selectionRule!.count"
+                  type="number"
+                  min="1"
+                  class="input !w-20 h-9 text-sm"
+                >
+              </div>
+
+              <!-- Choices -->
+              <div class="space-y-2 ml-2">
+                <div
+                  v-for="(choice, cIdx) in group.choices"
+                  :key="cIdx"
+                  class="flex items-center gap-2"
+                >
+                  <input
+                    v-model="choice.name"
+                    type="text"
+                    placeholder="Choice name"
+                    class="input flex-1 !py-1.5 text-sm"
+                  >
+                  <input
+                    v-model.number="choice.price"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    class="input !w-24 !py-1.5 text-sm"
+                  >
+                  <label class="flex items-center gap-1 text-xs text-gray-500 whitespace-nowrap">
+                    <input
+                      v-model="choice.default"
+                      type="checkbox"
+                      class="h-3.5 w-3.5 rounded border-gray-300 text-primary"
+                    >
+                    Default
+                  </label>
+                  <button
+                    type="button"
+                    @click="removeChoice(gIdx, cIdx)"
+                    class="text-red-400 hover:text-red-600 text-xs"
+                  >
+                    &times;
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  @click="addChoice(gIdx)"
+                  class="text-sm text-primary hover:text-primary-dark"
+                >
+                  + Add Choice
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            @click="addOptionGroup"
+            class="mt-4 w-full inline-flex justify-center rounded-md border border-dashed border-gray-300 shadow-sm px-4 py-2 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50"
+          >
+            + Add Option Group
+          </button>
+
+          <div class="mt-5 sm:grid sm:grid-cols-2 sm:gap-3 sm:grid-flow-row-dense">
+            <button
+              @click="saveOptions"
+              class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary text-base font-medium text-white hover:bg-primary-dark focus:outline-none sm:col-start-2 sm:text-sm"
+            >
+              Save Options
+            </button>
+            <button
+              @click="cancelOptionsEditor"
+              class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 sm:mt-0 sm:col-start-1 sm:text-sm"
             >
               Cancel
             </button>

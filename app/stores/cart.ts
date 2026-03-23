@@ -2,7 +2,8 @@
 import { defineStore } from 'pinia'
 import type { Stripe, PaymentIntent } from '@stripe/stripe-js'
 import { useCookie } from '#app'
-import { type CartItem, ItemUnavailableError } from '~~/types'
+import { type CartItem, type SelectedCartOption, ItemUnavailableError } from '~~/types'
+import { getOptionsSurcharge, cartItemKey } from '~/utils/optionUtils'
 import { useMenuStore } from '~/stores/menuStore'
 import type { User } from '#auth-utils'
 
@@ -52,7 +53,7 @@ export const useCartStore = defineStore('cart', () => {
     if (!items || items.length === 0) return []
     return items.map((item) => {
       if (item.product && !item.menuItem) {
-        return { menuItem: item.product, quantity: item.quantity, specialInstructions: item.specialInstructions }
+        return { menuItem: item.product, quantity: item.quantity, specialInstructions: item.specialInstructions, selectedOptions: item.selectedOptions }
       }
       return item
     })
@@ -137,13 +138,14 @@ export const useCartStore = defineStore('cart', () => {
       if (currentItem) {
         updatedCartItems.push({
           menuItem: currentItem,
-          quantity: cartItem.quantity
+          quantity: cartItem.quantity,
+          specialInstructions: cartItem.specialInstructions,
+          selectedOptions: cartItem.selectedOptions
         })
       }
     }
-    // Compare by item IDs and quantities to detect actual stock changes
-    // (avoid false positives from extra fields like filters)
-    const serialize = (items: CartItem[]) => items.map(i => `${i.menuItem.id}:${i.quantity}`).join(',')
+    // Compare by item IDs, quantities, and options to detect actual stock changes
+    const serialize = (items: CartItem[]) => items.map(i => cartItemKey(i) + ':' + i.quantity).join(',')
     if (serialize(updatedCartItems) !== serialize(cart.value)) {
       cart.value = updatedCartItems
       cartUpdated.value = true
@@ -152,7 +154,7 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   // Actions
-  async function addItem(menuItem: CartItem['menuItem'], quantity = 1, specialInstructions?: string) {
+  async function addItem(menuItem: CartItem['menuItem'], quantity = 1, specialInstructions?: string, selectedOptions?: SelectedCartOption[]) {
     // Get updated item
     const updatedItem = menuStore.getVisibleAndAvailableItems.find(p => p.id === menuItem.id)
 
@@ -164,10 +166,15 @@ export const useCartStore = defineStore('cart', () => {
 
       throw new ItemUnavailableError('That item is not available anymore.')
     }
-    const existingQuantity = cart.value.find(item => item.menuItem.id === updatedItem.id)?.quantity ?? 0
-    const finalQuantity = Math.min(existingQuantity + quantity, 10)
 
-    const index = cart.value.findIndex(item => item.menuItem.id === updatedItem.id)
+    // Build a temporary item to compute the key for matching
+    const newItem: CartItem = { menuItem: updatedItem, quantity, specialInstructions, selectedOptions }
+    const newKey = cartItemKey(newItem)
+
+    // Find existing item with same key (same menuItemId + same options)
+    const index = cart.value.findIndex(item => cartItemKey(item) === newKey)
+    const existingQuantity = index !== -1 ? cart.value[index].quantity : 0
+    const finalQuantity = Math.min(existingQuantity + quantity, 10)
 
     if (index !== -1) {
       const existingItem = cart.value[index] as CartItem
@@ -179,7 +186,7 @@ export const useCartStore = defineStore('cart', () => {
       }
     }
     else {
-      cart.value.push({ menuItem, quantity: finalQuantity, specialInstructions })
+      cart.value.push({ menuItem: updatedItem, quantity: finalQuantity, specialInstructions, selectedOptions })
     }
 
     // if the quantity being added is different than the original quantity request to add.
@@ -188,29 +195,37 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
-  function removeItem(menuItemId: number) {
-    cart.value = cart.value.filter(item => item.menuItem.id !== menuItemId)
+  function removeItem(menuItemId: number, key?: string) {
+    if (key) {
+      cart.value = cart.value.filter(item => cartItemKey(item) !== key)
+    }
+    else {
+      cart.value = cart.value.filter(item => item.menuItem.id !== menuItemId)
+    }
   }
 
   async function incrementQuantity(cartItem: CartItem) {
-    await addItem(cartItem.menuItem)
+    await addItem(cartItem.menuItem, 1, undefined, cartItem.selectedOptions)
   }
 
   async function decrementQuantity(cartItem: CartItem) {
-    const itemFromCart = cart.value.find(item => item.menuItem.id === cartItem.menuItem.id)
+    const key = cartItemKey(cartItem)
+    const itemFromCart = cart.value.find(item => cartItemKey(item) === key)
     if (!itemFromCart) return
     itemFromCart.quantity = Math.max(1, itemFromCart.quantity - 1)
   }
 
   function getTotalPrice(): string {
     return cart.value.reduce((total, item) => {
-      return total + item.menuItem.price * item.quantity
+      const unitPrice = item.menuItem.price + getOptionsSurcharge(item.selectedOptions)
+      return total + unitPrice * item.quantity
     }, 0).toFixed(2)
   }
 
   function getTotalStripePrice(): number {
     return cart.value.reduce((total, item) => {
-      return total + item.menuItem.price * item.quantity
+      const unitPrice = item.menuItem.price + getOptionsSurcharge(item.selectedOptions)
+      return total + unitPrice * item.quantity
     }, 0) * 100
   }
 

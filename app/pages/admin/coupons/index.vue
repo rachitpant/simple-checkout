@@ -203,7 +203,7 @@ onMounted(() => {
           <select
             id="statusFilter"
             v-model="statusFilter"
-            class="input"
+            class="input h-11"
           >
             <option value="all">All Coupons</option>
             <option value="active">Active</option>
@@ -321,7 +321,7 @@ onMounted(() => {
               <label class="label">Discount Type</label>
               <select
                 v-model="newCoupon.discountType"
-                class="input"
+                class="input h-11"
               >
                 <option value="percentage">Percentage</option>
                 <option value="flat">Flat Amount</option>

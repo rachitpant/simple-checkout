@@ -141,6 +141,13 @@
       "when": 1774124493199,
       "tag": "0019_tidy_kylun",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1774139007487,
+      "tag": "0020_busy_rockslide",
+      "breakpoints": true
     }
   ]
 }

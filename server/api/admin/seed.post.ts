@@ -10,11 +10,18 @@ const seedCategories = [
 ];
 
 const seedMenuItems = [
-  { name: 'Spring Rolls', description: 'Crispy vegetable spring rolls with sweet chili sauce', price: 8.99, image: '/placeholder-food.jpg', categoryName: 'Appetizers', sortOrder: 0 },
+  { name: 'Spring Rolls', description: 'Crispy vegetable spring rolls with sweet chili sauce', price: 8.99, image: '/placeholder-food.jpg', categoryName: 'Appetizers', sortOrder: 0, options: JSON.stringify([
+    { name: 'Dipping Sauce', choices: [{ name: 'Sweet Chili', default: true }, { name: 'Peanut Sauce' }, { name: 'Soy Ginger' }], selectionRule: { type: 'exactly', count: 1 } }
+  ]) },
   { name: 'Bruschetta', description: 'Toasted bread with fresh tomatoes, basil, and olive oil', price: 9.49, image: 'https://images.unsplash.com/photo-1633478062482-790e3b5dd810?w=800&h=600&fit=crop&q=80', categoryName: 'Appetizers', sortOrder: 1, availableDays: '0,6' },
-  { name: 'Grilled Salmon', description: 'Atlantic salmon with lemon butter sauce and seasonal vegetables', price: 24.99, image: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=800&h=600&fit=crop&q=80', categoryName: 'Mains', sortOrder: 0 },
+  { name: 'Grilled Salmon', description: 'Atlantic salmon with lemon butter sauce and seasonal vegetables', price: 24.99, image: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=800&h=600&fit=crop&q=80', categoryName: 'Mains', sortOrder: 0, options: JSON.stringify([
+    { name: 'Side Dish', choices: [{ name: 'Steamed Rice' }, { name: 'Mashed Potatoes' }, { name: 'Caesar Salad', price: 2.00 }, { name: 'Garden Salad', price: 1.50 }], selectionRule: { type: 'exactly', count: 1 } },
+    { name: 'Sauce', choices: [{ name: 'Lemon Butter', default: true }, { name: 'Garlic Herb' }, { name: 'Teriyaki Glaze', price: 1.00 }] }
+  ]) },
   { name: 'Chicken Parmesan', description: 'Breaded chicken breast with marinara and melted mozzarella', price: 18.99, image: 'https://images.unsplash.com/photo-1632778149955-e80f8ceca2e8?w=800&h=600&fit=crop&q=80', categoryName: 'Mains', sortOrder: 1 },
-  { name: 'Margherita Pizza', description: 'Classic pizza with fresh mozzarella, basil, and tomato sauce', price: 16.99, image: 'https://images.unsplash.com/photo-1664309641932-0e03e0771b97?w=800&h=600&fit=crop&q=80', categoryName: 'Mains', sortOrder: 2 },
+  { name: 'Margherita Pizza', description: 'Classic pizza with fresh mozzarella, basil, and tomato sauce', price: 16.99, image: 'https://images.unsplash.com/photo-1664309641932-0e03e0771b97?w=800&h=600&fit=crop&q=80', categoryName: 'Mains', sortOrder: 2, options: JSON.stringify([
+    { name: 'Extra Toppings', choices: [{ name: 'Mushrooms', price: 1.50 }, { name: 'Olives', price: 1.00 }, { name: 'Peppers', price: 1.00 }, { name: 'Extra Cheese', price: 2.00 }], selectionRule: { type: 'atmost', count: 3 } }
+  ]) },
   { name: 'Pasta Carbonara', description: 'Spaghetti with pancetta, egg, parmesan, and black pepper', price: 17.49, image: 'https://images.unsplash.com/photo-1755594461640-b800c6bafdfa?w=800&h=600&fit=crop&q=80', categoryName: 'Mains', sortOrder: 3, availableStartTime: '17:00', availableEndTime: '22:00' },
   { name: 'Tiramisu', description: 'Classic Italian coffee-flavored layered dessert', price: 10.99, image: 'https://images.unsplash.com/photo-1612182062633-9ff3b3598e96?w=800&h=600&fit=crop&q=80', categoryName: 'Desserts', sortOrder: 0 },
   { name: 'Chocolate Lava Cake', description: 'Warm chocolate cake with a molten center', price: 11.99, image: 'https://images.unsplash.com/photo-1516054575922-f0b8eeadec1a?w=800&h=600&fit=crop&q=80', categoryName: 'Desserts', sortOrder: 1 },

@@ -188,7 +188,7 @@ definePageMeta({
 
           <div>
             <label class="label">Timezone</label>
-            <select v-model="settings.timezone" class="input">
+            <select v-model="settings.timezone" class="input h-11">
               <option v-for="tz in TIMEZONES" :key="tz.value" :value="tz.value">
                 {{ tz.label }}
               </option>
