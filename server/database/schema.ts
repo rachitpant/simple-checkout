@@ -106,6 +106,7 @@ export const orders = sqliteTable('orders', {
   email: text('email').notNull(),
   name: text('name').notNull(),
   paymentIntentId: text('payment_intent_id').unique(),
+  displayOrderId: text('display_order_id'),
   errorMessage: text('error_message'),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()

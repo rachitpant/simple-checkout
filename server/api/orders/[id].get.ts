@@ -12,6 +12,7 @@ export default defineEventHandler(async (event) => {
 
   const order = await db.select({
     id: orders.id,
+    displayOrderId: orders.displayOrderId,
     status: orders.status,
     orderTotal: orders.orderTotal,
     originalAmount: orders.originalAmount,

@@ -249,7 +249,7 @@ definePageMeta({
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
       <div>
         <div class="flex items-center mb-1">
-          <h1 class="text-2xl font-bold text-gray-900 mr-3">Order #{{ order.id }}</h1>
+          <h1 class="text-2xl font-bold text-gray-900 mr-3">Order #{{ order.displayOrderId || order.id }}</h1>
           <a
             v-if="order.paymentIntentId"
             :href="`https://dashboard.stripe.com/payments/${order.paymentIntentId}`"

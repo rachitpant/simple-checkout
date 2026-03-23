@@ -61,6 +61,7 @@ export default defineEventHandler(async (event) => {
         email: orders.email,
         name: orders.name,
         paymentIntentId: orders.paymentIntentId,
+        displayOrderId: orders.displayOrderId,
         errorMessage: orders.errorMessage,
         createdAt: orders.createdAt,
         updatedAt: orders.updatedAt,

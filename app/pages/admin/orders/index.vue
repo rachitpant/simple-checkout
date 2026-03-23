@@ -31,6 +31,7 @@ const filteredOrders = computed(() => {
     const query = searchQuery.value.toLowerCase()
     orders = orders.filter(order =>
       order.id.toString().includes(query) ||
+      order.displayOrderId?.toLowerCase().includes(query) ||
       order.name?.toLowerCase().includes(query) ||
       order.email?.toLowerCase().includes(query)
     )
@@ -73,7 +74,7 @@ const downloadOrders = () => {
     }
 
     return {
-      'Order ID': order.id,
+      'Order ID': order.displayOrderId || order.id,
       'Customer': customerInfo,
       'Order Date': orderStore.getFormattedDate(order.createdAt),
       'Status': order.status.charAt(0).toUpperCase() + order.status.slice(1),
@@ -262,7 +263,7 @@ definePageMeta({
           <tr v-for="order in filteredOrders" :key="order.id" class="hover:bg-gray-50">
             <td class="px-6 py-4 whitespace-nowrap">
               <NuxtLink :to="`/admin/orders/${order.id}`" class="text-sm font-medium text-primary hover:text-primary-dark">
-                #{{ order.id }}
+                #{{ order.displayOrderId || order.id }}
               </NuxtLink>
             </td>
             <td class="px-6 py-4 whitespace-nowrap">

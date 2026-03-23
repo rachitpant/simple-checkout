@@ -225,6 +225,7 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
 
     let newOrder = null
     let orderCreationError = null
+    let displayOrderId: string | null = null
 
     try {
       // Create order first
@@ -242,6 +243,17 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
         name: customerName,
         paymentIntentId: paymentIntent.id
       }).returning()
+
+      // Generate unguessable display order ID from payment intent ID
+      const hash = paymentIntent.id
+        .split('')
+        .reduce((acc, char) => ((acc << 5) - acc + char.charCodeAt(0)) | 0, 0)
+      const shortHash = Math.abs(hash).toString(36).toUpperCase().slice(0, 5).padStart(5, '0')
+      displayOrderId = `${newOrder.id}-${shortHash}`
+
+      await db.update(orders)
+        .set({ displayOrderId })
+        .where(eq(orders.id, newOrder.id))
 
       if (couponCode && couponCode.length > 0 && discountAmount > 0) {
         await incrementCouponUsage(couponCode, discountAmount)
@@ -282,7 +294,7 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
         await stripe.paymentIntents.update(paymentIntent.id, {
           metadata: {
             ...paymentIntent.metadata,
-            orderId: newOrder.id.toString()
+            orderId: displayOrderId
           }
         })
       }
@@ -305,7 +317,7 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
         const emailData = {
           customerName: customerName || 'Valued Customer',
           customerEmail: customerEmail,
-          orderId: newOrder?.id?.toString(),
+          orderId: displayOrderId || newOrder?.id?.toString(),
           cartItems: prepareCartItems(emailCartItems),
           totalAmount: (paymentIntent.amount / 100).toFixed(2)
         }

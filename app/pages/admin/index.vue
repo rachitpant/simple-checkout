@@ -255,7 +255,7 @@ definePageMeta({
           <tr v-for="order in latestOrders" :key="order.id" class="hover:bg-gray-50">
             <td class="px-6 py-4 whitespace-nowrap">
               <NuxtLink :to="`/admin/orders/${order.id}`" class="text-sm font-medium text-primary hover:text-primary-dark">
-                #{{ order.id }}
+                #{{ order.displayOrderId || order.id }}
               </NuxtLink>
             </td>
             <td class="px-6 py-4 whitespace-nowrap">
