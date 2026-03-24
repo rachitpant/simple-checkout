@@ -45,9 +45,10 @@ export default defineEventHandler(async () => {
   const earliestMinutes = Math.max(currentMinutes + leadMinutes, openMinutes);
   const firstSlotMinutes = Math.ceil(earliestMinutes / slotInterval) * slotInterval;
 
-  // Last slot: within windowHours from now, and before cutoff
+  // Last slot: within windowHours from now, and before close
+  // (cutoff gates placing orders, not pickup times — kitchen is open until close)
   const windowEnd = currentMinutes + (windowHours * 60);
-  const lastSlotMinutes = Math.min(windowEnd, cutoffTime);
+  const lastSlotMinutes = Math.min(windowEnd, closeMinutes);
 
   const slots = [];
   for (let t = firstSlotMinutes; t <= lastSlotMinutes; t += slotInterval) {

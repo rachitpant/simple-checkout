@@ -282,7 +282,7 @@ onMounted(async () => {
       if (pickupSlots.value.length === 0) {
         await cartStore.cancelPaymentIntent(false)
         cartStore.cart = []
-        await navigateTo('/')
+        await navigateTo('/order')
         return
       }
     }
