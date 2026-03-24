@@ -33,6 +33,8 @@ const cartItems = computed(() => {
       price: item.price,
     },
     quantity: item.quantity,
+    selectedOptions: item.selectedOptions ? (typeof item.selectedOptions === 'string' ? JSON.parse(item.selectedOptions) : item.selectedOptions) : [],
+    specialInstructions: item.specialInstructions || '',
   }));
 });
 
@@ -168,6 +170,21 @@ definePageMeta({
                 <div>
                   <h3 class="font-medium">{{ item.menuItem.name }}</h3>
                   <p class="text-sm text-gray-500">Quantity: {{ item.quantity }}</p>
+                  <div v-if="item.selectedOptions && item.selectedOptions.length > 0" class="mt-0.5 space-y-0.5">
+                    <p
+                      v-for="opt in item.selectedOptions"
+                      :key="opt.groupName"
+                      class="text-xs text-gray-500"
+                    >
+                      {{ opt.groupName }}: {{ opt.choices.map((c: any) => c.name + (c.price > 0 ? ` (+$${c.price.toFixed(2)})` : '')).join(', ') }}
+                    </p>
+                  </div>
+                  <p
+                    v-if="item.specialInstructions"
+                    class="text-xs text-blue-600 mt-1 italic"
+                  >
+                    {{ item.specialInstructions }}
+                  </p>
                 </div>
               </div>
               <p class="font-medium">${{ (item.menuItem.price * item.quantity).toFixed(2) }}</p>
