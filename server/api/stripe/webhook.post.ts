@@ -106,6 +106,16 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
   try {
     console.log('PaymentIntent was successful!', paymentIntent.id)
 
+    // Idempotency: skip if an order already exists for this payment intent
+    const existingOrder = await db.select({ id: orders.id })
+      .from(orders)
+      .where(eq(orders.paymentIntentId, paymentIntent.id))
+      .get()
+    if (existingOrder) {
+      console.log(`Order ${existingOrder.id} already exists for payment intent ${paymentIntent.id}, skipping`)
+      return existingOrder
+    }
+
     // Try DB first (new format), fall back to metadata (backward compat)
     const pendingCart = await db.select().from(pendingCarts)
       .where(eq(pendingCarts.paymentIntentId, paymentIntent.id))
