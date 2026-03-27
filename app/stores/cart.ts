@@ -59,6 +59,20 @@ export const useCartStore = defineStore('cart', () => {
     })
   }
 
+  /** Strip heavy fields from menuItem to keep cookie under 4KB */
+  function slimCartForCookie(items: CartItem[]) {
+    return items.map(item => ({
+      menuItem: {
+        id: item.menuItem.id,
+        name: item.menuItem.name,
+        price: item.menuItem.price
+      },
+      quantity: item.quantity,
+      ...(item.specialInstructions ? { specialInstructions: item.specialInstructions } : {}),
+      ...(item.selectedOptions ? { selectedOptions: item.selectedOptions } : {})
+    }))
+  }
+
   async function init() {
     if (paymentIntentId.value) {
       const { data } = await useFetch<PaymentIntent | null>(`/api/stripe/payment-intent/${paymentIntentId.value}`, { default: () => null })
@@ -70,7 +84,7 @@ export const useCartStore = defineStore('cart', () => {
 
   // 1. Watch and persist cart to cookie, and update Stripe intent
   watch(cart, async (newCart) => {
-    cartCookie.value = newCart
+    cartCookie.value = slimCartForCookie(newCart) as CartItem[]
     refreshCookie(CART_COOKIE_NAME)
     await nextTick()
     if (paymentIntent && paymentIntent.value?.status == 'succeeded') {
@@ -87,8 +101,8 @@ export const useCartStore = defineStore('cart', () => {
   // If cart cookie has changed , because user updated the cart in a different tab - resulting in cart cookie update , update the cart also.
   watch(cartCookie, async (newCartCookie) => {
     const migrated = migrateCartItems(newCartCookie)
-    // Only update cart if the cookie value is actually different from current cart , to avoid circular updates
-    if (JSON.stringify(migrated) !== JSON.stringify(cart.value)) {
+    // Compare slim versions to avoid circular updates (cookie stores slim data, cart has full menuItem)
+    if (JSON.stringify(slimCartForCookie(migrated as CartItem[])) !== JSON.stringify(slimCartForCookie(cart.value))) {
       cart.value = migrated
     }
   })
@@ -154,9 +168,10 @@ export const useCartStore = defineStore('cart', () => {
     // Compare by item IDs, quantities, and options to detect actual stock changes
     const serialize = (items: CartItem[]) => items.map(i => cartItemKey(i) + ':' + i.quantity).join(',')
     if (serialize(updatedCartItems) !== serialize(cart.value)) {
-      cart.value = updatedCartItems
       cartUpdated.value = true
     }
+    // Always hydrate cart with full menuItem data (cookie only stores slim fields)
+    cart.value = updatedCartItems
     return
   }
 
