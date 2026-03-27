@@ -102,6 +102,13 @@ export const useCartStore = defineStore('cart', () => {
     }
   })
 
+  // When pickup time changes, update the payment intent metadata
+  watch(pickupTime, async () => {
+    if (paymentIntent.value?.id && cart.value.length > 0) {
+      await updatePaymentIntent()
+    }
+  })
+
   // 2. Watch and persist paymentIntent ID to cookie
   watch(paymentIntent, (newPaymentIntent) => {
     paymentIntentId.value = newPaymentIntent ? newPaymentIntent.id : null
@@ -241,7 +248,8 @@ export const useCartStore = defineStore('cart', () => {
   async function createPaymentIntent(): Promise<PaymentIntent> {
     try {
       paymentIntent.value = await $fetch<PaymentIntent>('/api/stripe/payment-intent/create', {
-        method: 'POST'
+        method: 'POST',
+        body: { pickupTime: pickupTime.value }
       })
       paymentIntentId.value = paymentIntent.value?.id
       return paymentIntent.value
@@ -255,7 +263,8 @@ export const useCartStore = defineStore('cart', () => {
     if (paymentIntent.value?.id || paymentIntentId.value) {
       try {
         paymentIntent.value = await $fetch<PaymentIntent>('/api/stripe/payment-intent/update', {
-          method: 'POST'
+          method: 'POST',
+          body: { pickupTime: pickupTime.value }
         })
       }
       catch (error: any) {

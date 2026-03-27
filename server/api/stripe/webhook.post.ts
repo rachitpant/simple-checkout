@@ -138,6 +138,7 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
     const originalAmountStr = paymentIntent.metadata?.originalAmount
     const couponCode = paymentIntent.metadata?.couponCode || ''
     const couponDiscountAmountStr = paymentIntent.metadata?.couponDiscountAmount || '0.00'
+    const pickupTimeStr = paymentIntent.metadata?.pickupTime || ''
     let errorMessage: string = ''
 
     // Get customer information
@@ -229,6 +230,23 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
 
     try {
       // Create order first
+      // Convert HH:MM pickup time to a Date in restaurant's timezone
+      let pickupTimeDate: Date | null = null
+      if (pickupTimeStr) {
+        const [hours, minutes] = pickupTimeStr.split(':').map(Number)
+        if (!isNaN(hours) && !isNaN(minutes)) {
+          const timezone = await getRestaurantTimezone()
+          const now = getRestaurantNow(timezone)
+          // Build a date in the restaurant's local timezone, then convert to UTC
+          const year = now.getFullYear()
+          const month = now.getMonth()
+          const day = now.getDate()
+          // TZDate constructor interprets the components in the given timezone
+          const { TZDate } = await import('@date-fns/tz')
+          pickupTimeDate = new TZDate(year, month, day, hours, minutes, 0, 0, timezone)
+        }
+      }
+
       [newOrder] = await db.insert(orders).values({
         userId: user?.id,
         status: 'pending',
@@ -241,7 +259,8 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
         phoneNumber: customerPhone,
         email: customerEmail,
         name: customerName,
-        paymentIntentId: paymentIntent.id
+        paymentIntentId: paymentIntent.id,
+        ...(pickupTimeDate ? { pickupTime: pickupTimeDate } : {}),
       }).returning()
 
       // Generate unguessable display order ID from payment intent ID
