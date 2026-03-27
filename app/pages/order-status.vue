@@ -78,10 +78,8 @@ onMounted(async () => {
     // Check for order ID in metadata and fetch order details
     if (data.metadata?.orderId) {
       orderId.value = data.metadata.orderId;
-      // Extract integer ID prefix for API fetch (displayOrderId format: "3-TXWR2")
-      const intId = data.metadata.orderId.split('-')[0];
       try {
-        orderData.value = await $fetch(`/api/orders/${intId}`);
+        orderData.value = await $fetch(`/api/orders/${data.metadata.orderId}`);
       } catch (orderErr) {
         console.warn('Could not fetch order details:', orderErr);
       }

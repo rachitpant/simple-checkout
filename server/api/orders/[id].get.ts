@@ -3,8 +3,8 @@ import { useDB } from '~~/server/database'
 import { orders, orderItems, menuItems } from '~~/server/database/schema'
 
 export default defineEventHandler(async (event) => {
-  const id = Number(event.context.params?.id)
-  if (!id || isNaN(id)) {
+  const displayOrderId = event.context.params?.id
+  if (!displayOrderId) {
     throw createError({ statusCode: 400, message: 'Invalid order ID' })
   }
 
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
     createdAt: orders.createdAt
   })
     .from(orders)
-    .where(eq(orders.id, id))
+    .where(eq(orders.displayOrderId, displayOrderId))
     .get()
 
   if (!order) {
@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
     specialInstructions: orderItems.specialInstructions
   })
     .from(orderItems)
-    .where(eq(orderItems.orderId, id))
+    .where(eq(orderItems.orderId, order.id))
     .all()
 
   // Fetch menu item names
