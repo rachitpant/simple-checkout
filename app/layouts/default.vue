@@ -640,6 +640,11 @@ const handlePasswordReset = async () => {
           </div>
         </div>
 
+        <!-- Cart Limit Warning -->
+        <div v-if="cartStore.cartLimitReached" class="px-6 py-3 bg-amber-50 border-t border-amber-200">
+          <p class="text-sm text-amber-800">Cart limit reached (10 unique items). Place a separate order for more.</p>
+        </div>
+
         <!-- Cart Footer -->
         <div class="p-6 border-t border-gray-200">
           <div class="flex justify-between items-center mb-4">

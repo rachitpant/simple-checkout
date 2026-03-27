@@ -369,6 +369,19 @@ const decrementCustomizeQty = () => {
         </div>
       </div>
 
+      <!-- Cart Limit Banner -->
+      <div
+        v-if="cart.cartLimitReached"
+        class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-lg mb-8"
+      >
+        <div class="flex items-center">
+          <AlertCircle class="w-5 h-5 text-amber-600 mr-3 flex-shrink-0" />
+          <p class="text-amber-800 font-medium">
+            Your cart has reached the maximum of 10 unique items. You can still increase quantities, or place a separate order for additional items.
+          </p>
+        </div>
+      </div>
+
       <!-- Category Navigation + Filter Pills (sticky) -->
       <div
         v-if="categorizedMenu.length > 1 || availableFilters.length > 0"

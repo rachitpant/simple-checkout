@@ -11,6 +11,7 @@ const CART_COOKIE_NAME = 'store_shopping_cart'
 const CART_COUPON_CODE_COOKIE_NAME = 'store_cart_coupon_code'
 const CART_PAYMENT_INTENT_COOKIE_NAME = 'store_payment_intent'
 const COOKIE_EXPIRES_HOURS = 2
+const MAX_UNIQUE_CART_ITEMS = 10
 
 export const useCartStore = defineStore('cart', () => {
   // Initialize cart from cookie
@@ -47,6 +48,9 @@ export const useCartStore = defineStore('cart', () => {
 
   // Selected pickup time
   const pickupTime = ref<string | null>(null) // HH:MM format
+
+  // Cart limit
+  const cartLimitReached = computed(() => cart.value.length >= MAX_UNIQUE_CART_ITEMS)
 
   /** Migrate old cart cookies that use `product` key to `menuItem` */
   function migrateCartItems(items: any[]): CartItem[] {
@@ -193,8 +197,14 @@ export const useCartStore = defineStore('cart', () => {
     const newItem: CartItem = { menuItem: updatedItem, quantity, specialInstructions, selectedOptions }
     const newKey = cartItemKey(newItem)
 
-    // Find existing item with same key (same menuItemId + same options)
+    // Find existing item with same key (same menuItemId + same options + same instructions)
     const index = cart.value.findIndex(item => cartItemKey(item) === newKey)
+
+    // Block new unique entries beyond the limit (incrementing existing items is still allowed)
+    if (index === -1 && cart.value.length >= MAX_UNIQUE_CART_ITEMS) {
+      throw new Error(`Cart is limited to ${MAX_UNIQUE_CART_ITEMS} unique items. Please place a separate order for additional items.`)
+    }
+
     const existingQuantity = index !== -1 ? cart.value[index].quantity : 0
     const finalQuantity = Math.min(existingQuantity + quantity, 10)
 
@@ -227,7 +237,7 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   async function incrementQuantity(cartItem: CartItem) {
-    await addItem(cartItem.menuItem, 1, undefined, cartItem.selectedOptions)
+    await addItem(cartItem.menuItem, 1, cartItem.specialInstructions, cartItem.selectedOptions)
   }
 
   async function decrementQuantity(cartItem: CartItem) {
@@ -348,6 +358,7 @@ export const useCartStore = defineStore('cart', () => {
     cancelPaymentIntent,
     updateCartFromInventory,
     cartUpdated,
+    cartLimitReached,
     init
   }
 })
