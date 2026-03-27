@@ -1,6 +1,6 @@
 import Stripe from 'stripe'
 import type { CartItem, MenuItem } from '~~/types'
-import { validateSelectedOptions, getOptionsSurcharge } from '~~/server/utils/optionUtils'
+import { validateSelectedOptions } from '~~/server/utils/optionUtils'
 import { useDB } from '~~/server/database'
 import { pendingCarts } from '~~/server/database/schema'
 

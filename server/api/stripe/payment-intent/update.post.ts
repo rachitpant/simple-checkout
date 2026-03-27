@@ -1,7 +1,7 @@
 import Stripe from 'stripe'
 import type { CartItem, MenuItem } from '~~/types'
 import { calculateCouponDiscount } from '~~/server/utils/couponUtils'
-import { validateSelectedOptions, getOptionsSurcharge } from '~~/server/utils/optionUtils'
+import { validateSelectedOptions } from '~~/server/utils/optionUtils'
 import { useDB } from '~~/server/database'
 import { pendingCarts } from '~~/server/database/schema'
 
