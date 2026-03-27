@@ -1,5 +1,8 @@
 import Stripe from 'stripe';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { useDB } from '~~/server/database';
+import { pendingCarts } from '~~/server/database/schema';
 
 const config = useRuntimeConfig();
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -40,6 +43,11 @@ export default defineEventHandler(async (event) => {
 
     // Cancel the payment intent
     const canceledPaymentIntent = await stripe.paymentIntents.cancel(paymentIntentId);
+
+    // Clean up pending cart for this payment intent
+    const db = useDB()
+    await db.delete(pendingCarts)
+      .where(eq(pendingCarts.paymentIntentId, paymentIntentId))
 
     // Clear the payment intent cookie
     setCookie(event, CART_PAYMENT_INTENT_COOKIE_NAME, '', {
