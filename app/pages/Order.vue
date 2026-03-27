@@ -44,7 +44,7 @@ if (restaurantStatus.value?.timezone) {
   menuStore.timezone = restaurantStatus.value.timezone
 }
 
-const devOverrideStoreOpen = true // Set to false to use real restaurant status
+const devOverrideStoreOpen = false // TODO: Remove this override entirely
 const isStoreOpen = computed(() => devOverrideStoreOpen || (restaurantStatus.value?.isOpen ?? false))
 const statusMessage = computed(() => restaurantStatus.value?.message ?? '')
 
