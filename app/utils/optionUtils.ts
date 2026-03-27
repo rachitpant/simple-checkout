@@ -8,10 +8,11 @@ export function getOptionsSurcharge(selectedOptions?: SelectedCartOption[]): num
   }, 0)
 }
 
-/** Unique key for a cart item based on menuItemId + sorted selectedOptions */
+/** Unique key for a cart item based on menuItemId + sorted selectedOptions + specialInstructions */
 export function cartItemKey(item: CartItem): string {
+  const instructions = item.specialInstructions || ''
   if (!item.selectedOptions || item.selectedOptions.length === 0) {
-    return `${item.menuItem.id}`
+    return instructions ? `${item.menuItem.id}::instructions:${instructions}` : `${item.menuItem.id}`
   }
   // Sort groups and choices for consistent keys
   const normalized = item.selectedOptions
@@ -20,7 +21,8 @@ export function cartItemKey(item: CartItem): string {
       choices: [...g.choices].sort((a, b) => a.name.localeCompare(b.name))
     }))
     .sort((a, b) => a.groupName.localeCompare(b.groupName))
-  return `${item.menuItem.id}::${JSON.stringify(normalized)}`
+  const base = `${item.menuItem.id}::${JSON.stringify(normalized)}`
+  return instructions ? `${base}::instructions:${instructions}` : base
 }
 
 /** Parse options JSON string into typed array */
