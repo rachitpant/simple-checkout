@@ -113,7 +113,7 @@ export async function calculateCouponDiscount(
 export async function incrementCouponUsage(couponCode: string, discountAmount: number): Promise<void> {
   try {
     const db = useDB();
-     db
+    await db
       .update(coupons)
       .set({
         usageCount: sql<number>`${coupons.usageCount} + 1`,
