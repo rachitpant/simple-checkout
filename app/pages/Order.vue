@@ -4,6 +4,7 @@ import { ref, computed } from 'vue'
 import { useMenuStore } from '~/stores/menuStore'
 import { isItemCurrentlyAvailable, getScheduleLabel } from '~/composables/useAvailability'
 import { parseOptions, getOptionsSurcharge } from '~/utils/optionUtils'
+import { ItemUnavailableError } from '~~/types'
 import type { MenuItem, MenuCategoryWithItems, MenuItemWithFilters, MenuItemOptionGroup, SelectedCartOption } from '~~/types'
 
 useHead({
@@ -125,29 +126,54 @@ const addToCart = async (menuItem: MenuItem, quantity: number) => {
   }
   catch (error) {
     console.error('Error adding to cart:', error)
-    if (error instanceof Error) {
+    if (error instanceof ItemUnavailableError) {
       addToCartError.value[menuItem.id] = error.message
+    }
+    else if (error instanceof Error) {
+      // Show "Added" feedback alongside the cap message
+      addedToCart.value[menuItem.id] = true
+      addToCartError.value[menuItem.id] = error.message
+      setTimeout(() => {
+        addedToCart.value[menuItem.id] = false
+        addToCartError.value[menuItem.id] = ''
+        quantities.value[menuItem.id] = 1
+        specialInstructions.value[menuItem.id] = ''
+        showInstructions.value[menuItem.id] = false
+      }, 3000)
     }
     else {
       addToCartError.value[menuItem.id] = 'An error occurred while adding to cart'
     }
 
-    // Clear error after 5 seconds
-    setTimeout(() => {
-      addToCartError.value[menuItem.id] = ''
-    }, 5000)
+    // Clear error after 5 seconds (for non-cap errors)
+    if (!(error instanceof Error) || error instanceof ItemUnavailableError) {
+      setTimeout(() => {
+        addToCartError.value[menuItem.id] = ''
+      }, 5000)
+    }
   }
   finally {
     addingToCart.value[menuItem.id] = false
   }
 }
 
-const incrementQuantity = (menuItemId: number) => {
-  const currentQuantity = quantities.value[menuItemId] || 0
-  const maxAllowed = 10 - cart.getQuantityInCart(menuItemId)
+const getRoomForItem = (menuItemId: number) => {
+  return 10 - cart.getQuantityInCart(menuItemId)
+}
 
-  if (currentQuantity < maxAllowed) {
-    quantities.value[menuItemId] = (quantities.value[menuItemId] || 1) + 1
+const showItemLimitError = (menuItemId: number) => {
+  addToCartError.value[menuItemId] = 'You cannot add more of this item.'
+  setTimeout(() => {
+    addToCartError.value[menuItemId] = ''
+  }, 3000)
+}
+
+const incrementQuantity = (menuItemId: number) => {
+  const currentQuantity = quantities.value[menuItemId] || 1
+  const room = getRoomForItem(menuItemId)
+
+  if (currentQuantity < room) {
+    quantities.value[menuItemId] = currentQuantity + 1
   }
 }
 
@@ -158,7 +184,9 @@ const decrementQuantity = (menuItemId: number) => {
 }
 
 const getQuantity = (menuItemId: number) => {
-  return quantities.value[menuItemId] || 1
+  const room = getRoomForItem(menuItemId)
+  const qty = quantities.value[menuItemId] || 1
+  return Math.min(qty, Math.max(1, room))
 }
 
 const toggleInstructions = (menuItemId: number) => {
@@ -312,8 +340,13 @@ const addCustomizedToCart = async () => {
   }
 }
 
+const customizeMaxQty = computed(() => {
+  if (!customizeItem.value) return 10
+  return getRoomForItem(customizeItem.value.id)
+})
+
 const incrementCustomizeQty = () => {
-  if (customizeQuantity.value < 10) customizeQuantity.value++
+  if (customizeQuantity.value < customizeMaxQty.value) customizeQuantity.value++
 }
 
 const decrementCustomizeQty = () => {
@@ -366,19 +399,6 @@ const decrementCustomizeQty = () => {
               {{ statusMessage }}
             </p>
           </div>
-        </div>
-      </div>
-
-      <!-- Cart Limit Banner -->
-      <div
-        v-if="cart.cartLimitReached"
-        class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-lg mb-8"
-      >
-        <div class="flex items-center">
-          <AlertCircle class="w-5 h-5 text-amber-600 mr-3 flex-shrink-0" />
-          <p class="text-amber-800 font-medium">
-            Your cart has reached the maximum of 10 unique items. You can still increase quantities, or place a separate order for additional items.
-          </p>
         </div>
       </div>
 
@@ -543,9 +563,16 @@ const decrementCustomizeQty = () => {
                     </button>
                     <span class="w-8 text-center font-medium">{{ getQuantity(item.id) }}</span>
                     <button
-                      :disabled="!isAvailable(item) || !isStoreOpen || getQuantity(item.id) >= 10"
-                      class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:border-blue-600 hover:text-blue-600"
-                      @click="incrementQuantity(item.id)"
+                      :disabled="!isAvailable(item) || !isStoreOpen"
+                      :class="[
+                        'w-8 h-8 rounded-full flex items-center justify-center border transition-colors duration-200',
+                        !isAvailable(item) || !isStoreOpen
+                          ? 'opacity-50 cursor-not-allowed'
+                          : getQuantity(item.id) >= getRoomForItem(item.id)
+                            ? 'opacity-50 cursor-not-allowed'
+                            : 'hover:border-blue-600 hover:text-blue-600'
+                      ]"
+                      @click="getQuantity(item.id) >= getRoomForItem(item.id) ? showItemLimitError(item.id) : incrementQuantity(item.id)"
                     >
                       <Plus class="w-4 h-4" />
                     </button>
@@ -558,9 +585,11 @@ const decrementCustomizeQty = () => {
                         'flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium transition-all duration-300 border',
                         !isAvailable(item) || !isStoreOpen
                           ? 'border-gray-200 text-gray-400 cursor-not-allowed'
-                          : 'border-blue-600 text-blue-600 hover:bg-blue-50 active:scale-95'
+                          : getRoomForItem(item.id) <= 0
+                            ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                            : 'border-blue-600 text-blue-600 hover:bg-blue-50 active:scale-95'
                       ]"
-                      @click="openCustomizeModal(item)"
+                      @click="getRoomForItem(item.id) <= 0 ? showItemLimitError(item.id) : openCustomizeModal(item)"
                     >
                       <SlidersHorizontal class="w-3.5 h-3.5" />
                       Customize
@@ -571,9 +600,11 @@ const decrementCustomizeQty = () => {
                         'flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300',
                         !isAvailable(item) || !isStoreOpen || addingToCart[item.id]
                           ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                          : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95'
+                          : getRoomForItem(item.id) <= 0
+                            ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                            : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95'
                       ]"
-                      @click="addToCart(item, getQuantity(item.id))"
+                      @click="getRoomForItem(item.id) <= 0 ? showItemLimitError(item.id) : addToCart(item, getQuantity(item.id))"
                     >
                       <template v-if="addingToCart[item.id]">
                         <Loader class="w-4 h-4 animate-spin" />
@@ -665,7 +696,7 @@ const decrementCustomizeQty = () => {
             </button>
             <span class="w-8 text-center font-medium">{{ customizeQuantity }}</span>
             <button
-              :disabled="customizeQuantity >= 10"
+              :disabled="customizeQuantity >= customizeMaxQty"
               class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors disabled:opacity-50 hover:border-blue-600 hover:text-blue-600"
               @click="incrementCustomizeQty"
             >

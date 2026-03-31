@@ -116,30 +116,25 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
       return existingOrder
     }
 
-    // Try DB first (new format), fall back to metadata (backward compat)
     const pendingCart = await db.select().from(pendingCarts)
       .where(eq(pendingCarts.paymentIntentId, paymentIntent.id))
       .get()
 
+    if (!pendingCart) {
+      throw new Error('No cart items found for payment intent')
+    }
+
     let cartItems: Array<{
-      menuItemId?: number
-      productId?: number // backward compat for in-flight intents
+      menuItemId: number
       price: number
       quantity: number
       selectedOptions?: any[]
       specialInstructions?: string
     }>
 
-    if (pendingCart) {
-      cartItems = JSON.parse(pendingCart.cartItems)
-    } else {
-      // Backward compat: read from metadata for in-flight payment intents
-      const cartItemsJson = paymentIntent.metadata?.cartItems
-      if (!cartItemsJson) {
-        throw new Error('No cart items found for payment intent')
-      }
-      cartItems = JSON.parse(cartItemsJson)
-    }
+    // Prefer validatedCartItems (server-validated prices), fall back to cartItems
+    const itemsJson = pendingCart.validatedCartItems || pendingCart.cartItems
+    cartItems = JSON.parse(itemsJson)
 
     if (!cartItems || cartItems.length === 0) {
       throw new Error('Cart items are empty')
@@ -221,8 +216,8 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
 
     // Prepare email cart items with product details
     const emailCartItems = cartItems.map((cartItem) => {
-      const itemId = cartItem.menuItemId || cartItem.productId
-      const item = menuItemMap.get(itemId!)
+      const itemId = cartItem.menuItemId
+      const item = menuItemMap.get(itemId)
       return {
         menuItem: {
           id: itemId,
@@ -292,14 +287,14 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
       const orderItemsInserts: BatchItem<'sqlite'>[] = []
 
       for (const cartItem of cartItems) {
-        const itemId = cartItem.menuItemId || cartItem.productId
-        const item = menuItemMap.get(itemId!)!
+        const itemId = cartItem.menuItemId
+        const item = menuItemMap.get(itemId)!
 
         // Prepare order item insert
         orderItemsInserts.push(
           db.insert(orderItems).values({
             orderId: newOrder.id,
-            menuItemId: itemId!,
+            menuItemId: itemId,
             image: item.image,
             quantity: cartItem.quantity,
             price: cartItem.price,
@@ -315,7 +310,7 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
       // Clean up pending cart now that order is created
       if (pendingCart) {
         await db.delete(pendingCarts)
-          .where(eq(pendingCarts.paymentIntentId, paymentIntent.id))
+          .where(eq(pendingCarts.cartRefId, pendingCart.cartRefId))
       }
 
       // Update payment intent metadata with order ID

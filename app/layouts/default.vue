@@ -103,6 +103,9 @@ const unavailableError = ref('');
 const cartStore = useCartStore();
 const menuStore = useMenuStore();
 
+// Hydrate cart from DB on app startup
+await cartStore.init();
+
 // Restaurant status for disabling checkout when closed/past cutoff
 const { data: restaurantStatus } = await useAsyncData('restaurant-status', () =>
   $fetch<{ isOpen: boolean; message: string; timezone?: string }>('/api/restaurant-status'),
@@ -638,11 +641,6 @@ const handlePasswordReset = async () => {
               </div>
             </div>
           </div>
-        </div>
-
-        <!-- Cart Limit Warning -->
-        <div v-if="cartStore.cartLimitReached" class="px-6 py-3 bg-amber-50 border-t border-amber-200">
-          <p class="text-sm text-amber-800">Cart limit reached (10 unique items). Place a separate order for more.</p>
         </div>
 
         <!-- Cart Footer -->

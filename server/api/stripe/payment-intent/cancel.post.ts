@@ -44,9 +44,14 @@ export default defineEventHandler(async (event) => {
     // Cancel the payment intent
     const canceledPaymentIntent = await stripe.paymentIntents.cancel(paymentIntentId);
 
-    // Clean up pending cart for this payment intent
+    // Don't delete the pending_carts row — it now represents the user's cart
+    // which exists independently of payment intents. Just clear the PI link.
     const db = useDB()
-    await db.delete(pendingCarts)
+    await db.update(pendingCarts)
+      .set({
+        paymentIntentId: null,
+        validatedCartItems: null,
+      })
       .where(eq(pendingCarts.paymentIntentId, paymentIntentId))
 
     // Clear the payment intent cookie

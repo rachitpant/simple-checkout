@@ -245,12 +245,18 @@ export const restaurantSettings = sqliteTable('restaurant_settings', {
   check('single_row', sql`${table.id} = 1`)
 ]);
 
-// Pending carts: stores full cart JSON keyed by Stripe payment intent ID
-// (avoids Stripe metadata 500-char limit)
+// Pending carts: stores cart JSON keyed by cartRefId (UUID)
+// Cart exists from first item add, before any payment intent
 export const pendingCarts = sqliteTable('pending_carts', {
-  paymentIntentId: text('payment_intent_id').primaryKey(),
-  cartItems: text('cart_items').notNull(), // JSON.stringify(simplifiedCartItems)
+  cartRefId: text('cart_ref_id').primaryKey(),
+  userId: integer('user_id'),
+  paymentIntentId: text('payment_intent_id'),
+  cartItems: text('cart_items').notNull(), // JSON: slim cart for frontend hydration
+  validatedCartItems: text('validated_cart_items'), // JSON: server-validated items for webhook
   createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  lastUpdatedAt: integer('last_updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
 })

@@ -55,52 +55,8 @@ if (loggedIn.value && user.value?.email) {
   phone.value = user.value.phone || ''
 }
 
-// Cart items and total from payment intent metadata
-const cartItems = computed(() => {
-  // This workaround is because the `paymentIntent` object type is missing  `metadata` property in the js Stripe type definitions.
-  const paymentIntent = cartStore.paymentIntent as PaymentIntent & {
-    metadata?: { [key: string]: string }
-  }
-
-  if (!paymentIntent?.metadata?.cartItems) {
-    return []
-  }
-
-  try {
-    const paymentIntentItems = JSON.parse(paymentIntent.metadata.cartItems)
-
-    // Merge with cart store items to get product details (name, image, size)
-    return paymentIntentItems.map((piItem: any) => {
-      const itemId = piItem.menuItemId || piItem.productId
-      const cartItem = cartStore.cart.find(item => item.menuItem.id === itemId)
-
-      if (cartItem) {
-        return {
-          menuItem: {
-            ...cartItem.menuItem,
-            price: piItem.price // Use price from payment intent
-          },
-          quantity: piItem.quantity // Use quantity from payment intent
-        }
-      }
-
-      // Fallback if cart item not found (shouldn't happen in normal flow)
-      return {
-        menuItem: {
-          id: itemId,
-          name: `Item ${itemId}`,
-          image: '',
-          price: piItem.price
-        },
-        quantity: piItem.quantity
-      }
-    })
-  }
-  catch (error) {
-    console.error('Error parsing payment intent cart items:', error)
-    return []
-  }
-})
+// Cart items from cart store (no longer read from payment intent metadata)
+const cartItems = computed(() => cartStore.cart)
 
 const totalAmount = computed(() => {
   if (cartStore.paymentIntent?.amount) {
@@ -152,8 +108,6 @@ const isValidEmail = (email: string) => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   return emailRegex.test(email)
 }
-const CART_COOKIE_NAME = 'store_shopping_cart'
-
 // Extract Stripe elements initialization into a separate function
 const initializeStripeElements = async () => {
   if (!stripe.value || !cartStore.paymentIntent?.client_secret) {
@@ -245,13 +199,12 @@ watch(
 
 // Watch for cart changes and redirect if cart becomes empty
 watch(
-  () => cartStore.cartCookie,
-  async (newCartCookie) => {
-    if (newCartCookie && newCartCookie.length === 0 && !processing.value) {
+  () => cartStore.cart.length,
+  async (newLength) => {
+    if (newLength === 0 && !processing.value) {
       await navigateTo('/order')
     }
-  },
-  { deep: true }
+  }
 )
 
 // Format time from HH:MM to display format
@@ -316,10 +269,7 @@ onMounted(async () => {
       || (cartStore.paymentIntent?.metadata?.couponCode || '') !== cartStore.cartCouponCode
       || (loggedIn.value && !cartStore.paymentIntent?.customer)
     )) {
-      // This is to trigger the watcher for cart , so that the payment intent is updated
-      cartStore.cartCookie = cartStore.cart
-      refreshCookie(CART_COOKIE_NAME)
-      await nextTick()
+      await cartStore.saveCartToServer()
       await cartStore.updatePaymentIntent()
     }
 
