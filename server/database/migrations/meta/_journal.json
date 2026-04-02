@@ -169,6 +169,13 @@
       "when": 1774650713657,
       "tag": "0023_fuzzy_sister_grimm",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1774921165990,
+      "tag": "0024_sturdy_hairball",
+      "breakpoints": true
     }
   ]
 }

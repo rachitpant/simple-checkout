@@ -249,7 +249,7 @@ export const restaurantSettings = sqliteTable('restaurant_settings', {
 // Cart exists from first item add, before any payment intent
 export const pendingCarts = sqliteTable('pending_carts', {
   cartRefId: text('cart_ref_id').primaryKey(),
-  userId: integer('user_id'),
+  userEmail: text('user_email'),
   paymentIntentId: text('payment_intent_id'),
   cartItems: text('cart_items').notNull(), // JSON: slim cart for frontend hydration
   validatedCartItems: text('validated_cart_items'), // JSON: server-validated items for webhook

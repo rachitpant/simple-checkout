@@ -17,6 +17,7 @@ export interface ValidatedCart {
   cartRefId: string
   simplifiedCartItems: SimplifiedCartItem[]
   amount: number // total in dollars
+  pricesUpdated: boolean // true if any item prices were adjusted to current DB prices
 }
 
 const CART_REF_COOKIE = 'store_cart_ref'
@@ -67,15 +68,16 @@ export async function getValidatedCartFromDb(event: H3Event): Promise<ValidatedC
 
   const simplifiedCartItems: SimplifiedCartItem[] = []
   let amount = 0
+  let pricesUpdated = false
 
   for (const item of cartItems) {
     const menuItem = item.menuItem
     const inventoryItem = inventory.find(p => p.id === menuItem.id)
 
-    if (!inventoryItem || inventoryItem.price !== menuItem.price) {
+    if (!inventoryItem) {
       throw createError({
         statusCode: 422,
-        message: `Price mismatch or item not found for item ${menuItem.id}`,
+        message: `Item not found: ${menuItem.id}`,
       })
     }
 
@@ -84,6 +86,11 @@ export async function getValidatedCartFromDb(event: H3Event): Promise<ValidatedC
         statusCode: 422,
         message: `Item "${inventoryItem.name}" is not currently available`,
       })
+    }
+
+    // Use current DB price — if it differs from cart's cached price, flag it
+    if (inventoryItem.price !== menuItem.price) {
+      pricesUpdated = true
     }
 
     let optionsSurcharge = 0
@@ -102,5 +109,5 @@ export async function getValidatedCartFromDb(event: H3Event): Promise<ValidatedC
     })
   }
 
-  return { cartRefId, simplifiedCartItems, amount }
+  return { cartRefId, simplifiedCartItems, amount, pricesUpdated }
 }

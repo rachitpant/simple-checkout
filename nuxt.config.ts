@@ -55,6 +55,11 @@ export default defineNuxtConfig({
       cert: process.env.GROWDADDY_CERT
     }
   },
+  vite: {
+    server: {
+      allowedHosts: ['dev.growdaddy.app']
+    }
+  },
   future: { compatibilityVersion: 4 },
   experimental: {
     viewTransition: true

@@ -57,6 +57,8 @@ export const useCartStore = defineStore('cart', () => {
 
   // Debounce timer
   let saveTimer: ReturnType<typeof setTimeout> | null = null
+  // Track the last timestamp this tab saved, to skip cross-tab watcher for own saves
+  let lastSavedTimestamp: string | null = null
 
   /** Strip heavy fields from menuItem for DB storage */
   function slimCartItems(items: CartItem[]) {
@@ -80,6 +82,15 @@ export const useCartStore = defineStore('cart', () => {
     }, SAVE_DEBOUNCE_MS)
   }
 
+  /** Update payment intent (debounced) */
+  let piTimer: ReturnType<typeof setTimeout> | null = null
+  function debouncedUpdatePI() {
+    if (piTimer) clearTimeout(piTimer)
+    piTimer = setTimeout(() => {
+      updatePaymentIntent()
+    }, SAVE_DEBOUNCE_MS)
+  }
+
   /** Save cart to server immediately */
   async function saveCartToServer() {
     if (saving.value) return
@@ -90,7 +101,8 @@ export const useCartStore = defineStore('cart', () => {
         body: { cartItems: slimCartItems(cart.value) }
       })
       cartRefId.value = result.cartRefId
-      cartLastUpdated.value = String(result.lastUpdatedAt)
+      lastSavedTimestamp = String(result.lastUpdatedAt)
+      cartLastUpdated.value = lastSavedTimestamp
     }
     catch (error) {
       console.error('Failed to save cart to server:', error)
@@ -177,20 +189,47 @@ export const useCartStore = defineStore('cart', () => {
     if (newCart.length > 0) {
       debouncedSave()
     }
-    await nextTick()
+    else if (cartRefId.value) {
+      // Last item removed — clear DB row and cookies
+      if (saveTimer) clearTimeout(saveTimer)
+      try {
+        await $fetch('/api/cart/clear', { method: 'POST' })
+      }
+      catch (error) {
+        console.error('Failed to clear cart on server:', error)
+      }
+      cartRefId.value = null
+      cartLastUpdated.value = null
+    }
     if (paymentIntent.value?.status == 'succeeded') {
       return
     }
     if (newCart.length > 0) {
-      await updatePaymentIntent()
+      debouncedUpdatePI()
     }
     else {
+      if (piTimer) { clearTimeout(piTimer); piTimer = null }
       await cancelPaymentIntent(false)
     }
   }, { deep: true })
 
+  // Cross-tab sync: watch cartRefId cookie — if another tab clears the cart, this goes null
+  watch(cartRefId, (newVal, oldVal) => {
+    if (!newVal && oldVal && cart.value.length > 0) {
+      // Another tab cleared the cart
+      cart.value = []
+      paymentIntent.value = null
+      paymentIntentId.value = null
+      cartCouponCode.value = ''
+      cartLastUpdated.value = null
+    }
+  })
+
   // Cross-tab sync: watch cartLastUpdated cookie for changes from other tabs
   watch(cartLastUpdated, async (newVal, oldVal) => {
+    if (newVal && newVal === lastSavedTimestamp) {
+      return
+    }
     if (newVal && oldVal && newVal !== oldVal && cartRefId.value) {
       try {
         const data = await $fetch<{ cartItems: any[]; lastUpdatedAt: number }>(`/api/cart/${cartRefId.value}`)
@@ -261,7 +300,7 @@ export const useCartStore = defineStore('cart', () => {
         })
       }
     }
-    const serialize = (items: CartItem[]) => items.map(i => cartItemKey(i) + ':' + i.quantity).join(',')
+    const serialize = (items: CartItem[]) => items.map(i => cartItemKey(i) + ':' + i.quantity + ':' + i.menuItem.price).join(',')
     if (serialize(updatedCartItems) !== serialize(cart.value)) {
       cartUpdated.value = true
     }

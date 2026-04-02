@@ -24,8 +24,8 @@ export default defineEventHandler(async (event) => {
     cartRefId = crypto.randomUUID()
   }
 
-  const userId = await getUserSession(event)
-    .then(session => session.user?.id ?? null)
+  const userEmail = await getUserSession(event)
+    .then(session => session.user?.email ?? null)
     .catch(() => null)
 
   const now = new Date()
@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
 
   await db.insert(pendingCarts).values({
     cartRefId,
-    userId,
+    userEmail,
     cartItems: JSON.stringify(cartItems),
     lastUpdatedAt: now,
   }).onConflictDoUpdate({
@@ -41,7 +41,7 @@ export default defineEventHandler(async (event) => {
     set: {
       cartItems: JSON.stringify(cartItems),
       lastUpdatedAt: now,
-      ...(userId ? { userId } : {}),
+      userEmail,
     },
   })
 

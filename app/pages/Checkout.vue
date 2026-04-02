@@ -432,7 +432,7 @@ async function handleSubmit(event: any) {
         class="mt-2 text-red-600 flex bg-orange-200 p-6 rounded-2xl mb-2"
       >
         <AlertCircle /> &nbsp;
-        Your cart has been updated to reflect the latest available stock. You haven't been charged yet.
+        Your cart has been updated to reflect the latest prices and availability. You haven't been charged yet.
         <button
           class="text-gray-500 hover:text-gray-700 transition-colors"
           @click="cartStore.cartUpdated = false"

@@ -16,6 +16,15 @@ const { loggedIn, user, clear, fetch: refreshSession } = useUserSession()
 const isUserMenuOpen = ref(false);
 const profileMenuRef = ref(null);
 
+// Sync sign-in/sign-out status when switching back to this tab
+if (import.meta.client) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      refreshSession()
+    }
+  })
+}
+
 // Handle verification status on mount
 onMounted(() => {
   const verified = route.query.verified as string;
@@ -65,7 +74,13 @@ const handleLogout = async () => {
   await refreshSession();
   // cancel the payment intent if any to detach the user from the payment intent
   await cartStore.cancelPaymentIntent()
-  // You might want to redirect the user or perform other actions after logout
+  // Clear user_email on the pending_carts row (session is now cleared).
+  // Only needed when there's no PI — otherwise cancelPaymentIntent(true)
+  // already triggers saveCartToServer() via createPaymentIntent().
+  if (cartStore.cart.length > 0 && !cartStore.paymentIntentId) {
+    await cartStore.saveCartToServer()
+  }
+  navigateTo('/order')
 };
 
 // Close the user menu when clicking outside
@@ -132,7 +147,7 @@ const isCartOpen = ref(false);
 const toggleCart = () => {
   // Everytime we open the side panel, we should update inventory and cart
   if (!isCartOpen.value) {
-    menuStore.fetchInventory().then(() => {cartStore.updateCartFromInventory();});
+    cartStore.updateCartFromInventory();
   }
   isCartOpen.value = !isCartOpen.value;
 };
@@ -551,7 +566,7 @@ const handlePasswordReset = async () => {
           <div v-if="cartStore.cartUpdated" class="mt-2 text-red-600 flex bg-orange-200 p-4 rounded-xl mb-2">
 
             <AlertCircle/> &nbsp;
-            Your cart has been updated to reflect the latest available stock.
+            Your cart has been updated to reflect the latest prices and availability.
             <button
               @click="cartStore.cartUpdated = false"
               class="text-gray-500 hover:text-gray-700 transition-colors"

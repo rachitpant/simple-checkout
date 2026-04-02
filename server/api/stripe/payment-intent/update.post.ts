@@ -70,7 +70,7 @@ export default defineEventHandler(async (event) => {
   await db.update(pendingCarts)
     .set({
       paymentIntentId,
-      validatedCartItems: JSON.stringify(simplifiedCartItems),
+      validatedCartItems: JSON.stringify(simplifiedCartItems)
     })
     .where(eq(pendingCarts.cartRefId, cartRefId))
 
