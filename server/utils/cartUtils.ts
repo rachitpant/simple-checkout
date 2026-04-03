@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3'
 import { eq } from 'drizzle-orm'
-import type { CartItem, MenuItem } from '~~/types'
+import type { CartItem, MenuItem, SelectedCartOption } from '~~/types'
 import { validateSelectedOptions } from '~~/server/utils/optionUtils'
 import { useDB } from '~~/server/database'
 import { pendingCarts } from '~~/server/database/schema'
@@ -9,7 +9,7 @@ export interface SimplifiedCartItem {
   menuItemId: number
   price: number
   quantity: number
-  selectedOptions?: any[]
+  selectedOptions?: SelectedCartOption[]
   specialInstructions?: string
 }
 
@@ -32,7 +32,7 @@ export async function getValidatedCartFromDb(event: H3Event): Promise<ValidatedC
   if (!cartRefId) {
     throw createError({
       statusCode: 400,
-      message: 'No cart reference found',
+      message: 'No cart reference found'
     })
   }
 
@@ -46,7 +46,7 @@ export async function getValidatedCartFromDb(event: H3Event): Promise<ValidatedC
     throw createError({
       statusCode: 400,
       statusMessage: 'CART_EMPTY',
-      message: 'Cart not found',
+      message: 'Cart not found'
     })
   }
 
@@ -56,14 +56,14 @@ export async function getValidatedCartFromDb(event: H3Event): Promise<ValidatedC
     throw createError({
       statusCode: 400,
       statusMessage: 'CART_EMPTY',
-      message: 'Cart is empty',
+      message: 'Cart is empty'
     })
   }
 
   // Fetch current inventory and timezone
   const [inventory, timezone] = await Promise.all([
     $fetch<MenuItem[]>('/api/inventory'),
-    getRestaurantTimezone(),
+    getRestaurantTimezone()
   ])
 
   const simplifiedCartItems: SimplifiedCartItem[] = []
@@ -77,14 +77,14 @@ export async function getValidatedCartFromDb(event: H3Event): Promise<ValidatedC
     if (!inventoryItem) {
       throw createError({
         statusCode: 422,
-        message: `Item not found: ${menuItem.id}`,
+        message: `Item not found: ${menuItem.id}`
       })
     }
 
     if (!isItemCurrentlyAvailable(inventoryItem, timezone)) {
       throw createError({
         statusCode: 422,
-        message: `Item "${inventoryItem.name}" is not currently available`,
+        message: `Item "${inventoryItem.name}" is not currently available`
       })
     }
 
@@ -105,7 +105,7 @@ export async function getValidatedCartFromDb(event: H3Event): Promise<ValidatedC
       price: unitPrice,
       quantity: item.quantity,
       ...(item.selectedOptions ? { selectedOptions: item.selectedOptions } : {}),
-      ...(item.specialInstructions ? { specialInstructions: item.specialInstructions } : {}),
+      ...(item.specialInstructions ? { specialInstructions: item.specialInstructions } : {})
     })
   }
 

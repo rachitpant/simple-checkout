@@ -1,16 +1,16 @@
 // stores/cart.ts
 import { defineStore } from 'pinia'
-import type { Stripe, PaymentIntent } from '@stripe/stripe-js'
+import type { PaymentIntent } from '@stripe/stripe-js'
 import { useCookie } from '#app'
 import { type CartItem, type SelectedCartOption, ItemUnavailableError } from '~~/types'
 import { getOptionsSurcharge, cartItemKey } from '~/utils/optionUtils'
 import { useMenuStore } from '~/stores/menuStore'
-import type { User } from '#auth-utils'
 
 const CART_REF_COOKIE_NAME = 'store_cart_ref'
 const CART_UPDATED_COOKIE_NAME = 'store_cart_updated'
 const CART_COUPON_CODE_COOKIE_NAME = 'store_cart_coupon_code'
 const CART_PAYMENT_INTENT_COOKIE_NAME = 'store_payment_intent'
+const CART_PICKUP_TIME_COOKIE_NAME = 'store_pickup_time'
 const COOKIE_EXPIRES_HOURS = 2
 const SAVE_DEBOUNCE_MS = 500
 
@@ -52,9 +52,11 @@ export const useCartStore = defineStore('cart', () => {
     customer?: string | null
   }) | null>(null)
 
-  const pickupTime = ref<string | null>(null)
-
-
+  const pickupTime = useCookie<string | null>(CART_PICKUP_TIME_COOKIE_NAME, {
+    default: () => null,
+    maxAge: COOKIE_EXPIRES_HOURS * 60 * 60,
+    sameSite: 'lax'
+  })
   // Debounce timer
   let saveTimer: ReturnType<typeof setTimeout> | null = null
   // Track the last timestamp this tab saved, to skip cross-tab watcher for own saves
@@ -78,7 +80,7 @@ export const useCartStore = defineStore('cart', () => {
   function debouncedSave() {
     if (saveTimer) clearTimeout(saveTimer)
     saveTimer = setTimeout(() => {
-      saveCartToServer()
+      void saveCartToServer()
     }, SAVE_DEBOUNCE_MS)
   }
 
@@ -87,7 +89,7 @@ export const useCartStore = defineStore('cart', () => {
   function debouncedUpdatePI() {
     if (piTimer) clearTimeout(piTimer)
     piTimer = setTimeout(() => {
-      updatePaymentIntent()
+      void updatePaymentIntent()
     }, SAVE_DEBOUNCE_MS)
   }
 
@@ -96,7 +98,7 @@ export const useCartStore = defineStore('cart', () => {
     if (saving.value) return
     saving.value = true
     try {
-      const result = await $fetch<{ cartRefId: string; lastUpdatedAt: number }>('/api/cart/save', {
+      const result = await $fetch<{ cartRefId: string, lastUpdatedAt: number }>('/api/cart/save', {
         method: 'POST',
         body: { cartItems: slimCartItems(cart.value) }
       })
@@ -118,6 +120,7 @@ export const useCartStore = defineStore('cart', () => {
     paymentIntent.value = null
     paymentIntentId.value = null
     cartCouponCode.value = ''
+    pickupTime.value = null
     if (saveTimer) clearTimeout(saveTimer)
     try {
       await $fetch('/api/cart/clear', { method: 'POST' })
@@ -133,14 +136,15 @@ export const useCartStore = defineStore('cart', () => {
     // Hydrate cart from DB if cartRefId exists
     if (cartRefId.value) {
       try {
-        const data = await $fetch<{ cartItems: any[]; lastUpdatedAt: number }>(`/api/cart/${cartRefId.value}`)
+        const data = await $fetch<{ cartItems: CartItem[], lastUpdatedAt: number }>(`/api/cart/${cartRefId.value}`)
         cart.value = data.cartItems || []
         cartLastUpdated.value = String(data.lastUpdatedAt)
         // Hydrate slim items with full menuItem data from store
         await hydrateCartFromMenu()
       }
-      catch (error: any) {
-        if (error.statusCode === 404) {
+      catch (error: unknown) {
+        const err = error as { statusCode?: number }
+        if (err.statusCode === 404) {
           // Cart was deleted (e.g. order placed), clear local state
           cartRefId.value = null
           cartLastUpdated.value = null
@@ -208,7 +212,10 @@ export const useCartStore = defineStore('cart', () => {
       debouncedUpdatePI()
     }
     else {
-      if (piTimer) { clearTimeout(piTimer); piTimer = null }
+      if (piTimer) {
+        clearTimeout(piTimer)
+        piTimer = null
+      }
       await cancelPaymentIntent(false)
     }
   }, { deep: true })
@@ -221,6 +228,7 @@ export const useCartStore = defineStore('cart', () => {
       paymentIntent.value = null
       paymentIntentId.value = null
       cartCouponCode.value = ''
+      pickupTime.value = null
       cartLastUpdated.value = null
     }
   })
@@ -232,7 +240,7 @@ export const useCartStore = defineStore('cart', () => {
     }
     if (newVal && oldVal && newVal !== oldVal && cartRefId.value) {
       try {
-        const data = await $fetch<{ cartItems: any[]; lastUpdatedAt: number }>(`/api/cart/${cartRefId.value}`)
+        const data = await $fetch<{ cartItems: CartItem[], lastUpdatedAt: number }>(`/api/cart/${cartRefId.value}`)
         // Compare slim versions to avoid circular updates
         if (JSON.stringify(slimCartItems(data.cartItems as CartItem[])) !== JSON.stringify(slimCartItems(cart.value))) {
           cart.value = data.cartItems || []
@@ -322,11 +330,10 @@ export const useCartStore = defineStore('cart', () => {
     const index = cart.value.findIndex(item => cartItemKey(item) === newKey)
 
     // Total quantity across ALL variants of the same menuItemId
-    const thisVariantQty = index !== -1 ? cart.value[index].quantity : 0
+    const thisVariantQty = index !== -1 ? cart.value[index]!.quantity : 0
     const otherVariantsQty = cart.value
       .filter((item, i) => item.menuItem.id === updatedItem.id && i !== index)
       .reduce((sum, item) => sum + item.quantity, 0)
-    const totalForItem = thisVariantQty + otherVariantsQty
     const room = 10 - otherVariantsQty
     const finalQuantity = Math.min(thisVariantQty + quantity, room)
 
@@ -378,13 +385,6 @@ export const useCartStore = defineStore('cart', () => {
     }, 0).toFixed(2)
   }
 
-  function getTotalStripePrice(): number {
-    return cart.value.reduce((total, item) => {
-      const unitPrice = item.menuItem.price + getOptionsSurcharge(item.selectedOptions)
-      return total + unitPrice * item.quantity
-    }, 0) * 100
-  }
-
   function getQuantityInCart(menuItemId?: number): number {
     if (menuItemId) {
       return cart.value
@@ -427,8 +427,9 @@ export const useCartStore = defineStore('cart', () => {
           body: { pickupTime: pickupTime.value }
         })
       }
-      catch (error: any) {
-        if (error.data?.statusMessage == 'CART_EMPTY') {
+      catch (error: unknown) {
+        const err = error as { data?: { statusMessage?: string } }
+        if (err.data?.statusMessage == 'CART_EMPTY') {
           await cancelPaymentIntent(false)
         }
         throw error
@@ -455,8 +456,9 @@ export const useCartStore = defineStore('cart', () => {
         await createPaymentIntent()
       }
     }
-    catch (error: any) {
-      if (error.data?.statusMessage == 'payment_intent_unexpected_state') {
+    catch (error: unknown) {
+      const err = error as { data?: { statusMessage?: string } }
+      if (err.data?.statusMessage == 'payment_intent_unexpected_state') {
         paymentIntent.value = null
         paymentIntentId.value = null
       }
@@ -478,7 +480,6 @@ export const useCartStore = defineStore('cart', () => {
     incrementQuantity,
     decrementQuantity,
     getTotalPrice,
-    getTotalStripePrice,
     getQuantityInCart,
     paymentIntent,
     paymentIntentId,

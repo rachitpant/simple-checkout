@@ -55,11 +55,6 @@ export default defineNuxtConfig({
       cert: process.env.GROWDADDY_CERT
     }
   },
-  vite: {
-    server: {
-      allowedHosts: ['dev.growdaddy.app']
-    }
-  },
   future: { compatibilityVersion: 4 },
   experimental: {
     viewTransition: true
@@ -81,6 +76,11 @@ export default defineNuxtConfig({
     // Configure hub for custom domain
     url: process.env.NODE_ENV === 'development' ? 'https://local.growdaddy.app:3000' : undefined
 
+  },
+  vite: {
+    server: {
+      allowedHosts: ['dev.growdaddy.app']
+    }
   },
   postcss: {
     plugins: {

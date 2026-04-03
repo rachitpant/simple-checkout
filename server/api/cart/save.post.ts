@@ -1,4 +1,3 @@
-import { eq } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
 import { pendingCarts } from '~~/server/database/schema'
 
@@ -13,12 +12,11 @@ export default defineEventHandler(async (event) => {
   if (!cartItems || !Array.isArray(cartItems)) {
     throw createError({
       statusCode: 400,
-      message: 'cartItems array is required',
+      message: 'cartItems array is required'
     })
   }
 
   let cartRefId = getCookie(event, CART_REF_COOKIE)
-  const isNew = !cartRefId
 
   if (!cartRefId) {
     cartRefId = crypto.randomUUID()
@@ -35,14 +33,14 @@ export default defineEventHandler(async (event) => {
     cartRefId,
     userEmail,
     cartItems: JSON.stringify(cartItems),
-    lastUpdatedAt: now,
+    lastUpdatedAt: now
   }).onConflictDoUpdate({
     target: pendingCarts.cartRefId,
     set: {
       cartItems: JSON.stringify(cartItems),
       lastUpdatedAt: now,
-      userEmail,
-    },
+      userEmail
+    }
   })
 
   const lastUpdatedAt = Math.floor(now.getTime() / 1000)
@@ -51,12 +49,12 @@ export default defineEventHandler(async (event) => {
   setCookie(event, CART_REF_COOKIE, cartRefId, {
     maxAge: COOKIE_MAX_AGE,
     path: '/',
-    sameSite: 'lax',
+    sameSite: 'lax'
   })
   setCookie(event, CART_UPDATED_COOKIE, String(lastUpdatedAt), {
     maxAge: COOKIE_MAX_AGE,
     path: '/',
-    sameSite: 'lax',
+    sameSite: 'lax'
   })
 
   return { cartRefId, lastUpdatedAt }

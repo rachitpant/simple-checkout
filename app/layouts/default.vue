@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { ShoppingCart, X, Plus, Minus, Trash2, Mail, Lock, AlertCircle, ChevronDown, LogOut, Settings } from 'lucide-vue-next';
-import { ref, computed, onMounted } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import { type CartItem, ItemUnavailableError } from '~~/types';
-import { showSuccessToast, showErrorToast, showInfoToast, showWarningToast } from '~/utils/toast';
-import { cartItemKey, getOptionsSurcharge } from '~/utils/optionUtils';
+import { ShoppingCart, X, Plus, Minus, Trash2, Mail, Lock, AlertCircle, ChevronDown, LogOut, Settings } from 'lucide-vue-next'
+import { ref, computed, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { type CartItem, ItemUnavailableError } from '~~/types'
+import { showSuccessToast, showErrorToast, showInfoToast, showWarningToast } from '~/utils/toast'
+import { cartItemKey, getOptionsSurcharge } from '~/utils/optionUtils'
 
-const route = useRoute();
-const config = useRuntimeConfig();
+const route = useRoute()
+const config = useRuntimeConfig()
 
 // Add computed property to check if current page is checkout
-const isCheckoutPage = computed(() => route.path === '/checkout');
+const isCheckoutPage = computed(() => route.path === '/checkout')
 
 const { loggedIn, user, clear, fetch: refreshSession } = useUserSession()
-const isUserMenuOpen = ref(false);
-const profileMenuRef = ref(null);
+const isUserMenuOpen = ref(false)
+const profileMenuRef = ref(null)
 
 // Sync sign-in/sign-out status when switching back to this tab
 if (import.meta.client) {
@@ -27,51 +27,53 @@ if (import.meta.client) {
 
 // Handle verification status on mount
 onMounted(() => {
-  const verified = route.query.verified as string;
-  const resetError = route.query.resetError as string;
-  const action = route.query.action as string;
+  const verified = route.query.verified as string
+  const resetError = route.query.resetError as string
+  const action = route.query.action as string
 
   if (verified === 'success') {
-    showSuccessToast("🎉 Email verified successfully! Welcome!");
+    showSuccessToast('🎉 Email verified successfully! Welcome!')
 
     // Clean up URL by removing the query parameter
-    const newUrl = new URL(window.location.href);
-    newUrl.searchParams.delete('verified');
-    window.history.replaceState({}, '', newUrl.toString());
-  } else if (verified === 'already') {
-    showInfoToast("ℹ️ Your email is already verified!", { duration: 3000 });
+    const newUrl = new URL(window.location.href)
+    newUrl.searchParams.delete('verified')
+    window.history.replaceState({}, '', newUrl.toString())
+  }
+  else if (verified === 'already') {
+    showInfoToast('ℹ️ Your email is already verified!', { duration: 3000 })
 
     // Clean up URL
-    const newUrl = new URL(window.location.href);
-    newUrl.searchParams.delete('verified');
-    window.history.replaceState({}, '', newUrl.toString());
+    const newUrl = new URL(window.location.href)
+    newUrl.searchParams.delete('verified')
+    window.history.replaceState({}, '', newUrl.toString())
   }
 
   if (resetError === 'invalid') {
-    showWarningToast("⚠️ Password reset failed! Please try again.", { duration: 3000 });
+    showWarningToast('⚠️ Password reset failed! Please try again.', { duration: 3000 })
   }
 
   if (action === 'resetPassword') {
-    const email = route.query.email as string;
-    const token = route.query.token as string;
+    const email = route.query.email as string
+    const token = route.query.token as string
 
     if (email && token) {
-      showResetPasswordModal.value = true;
-    } else {
+      showResetPasswordModal.value = true
+    }
+    else {
       // Invalid reset link
-      showErrorToast("❌ Invalid password reset link. Please request a new one.");
+      showErrorToast('❌ Invalid password reset link. Please request a new one.')
     }
   }
-});
+})
 
 const toggleUserMenu = () => {
-  isUserMenuOpen.value = !isUserMenuOpen.value;
-};
+  isUserMenuOpen.value = !isUserMenuOpen.value
+}
 
 const handleLogout = async () => {
-  await clear();
-  isUserMenuOpen.value = false;
-  await refreshSession();
+  await clear()
+  isUserMenuOpen.value = false
+  await refreshSession()
   // cancel the payment intent if any to detach the user from the payment intent
   await cartStore.cancelPaymentIntent()
   // Clear user_email on the pending_carts row (session is now cleared).
@@ -81,120 +83,120 @@ const handleLogout = async () => {
     await cartStore.saveCartToServer()
   }
   navigateTo('/order')
-};
+}
 
 // Close the user menu when clicking outside
 onClickOutside(profileMenuRef, () => {
-  isUserMenuOpen.value = false;
-});
+  isUserMenuOpen.value = false
+})
 
-const router = useRouter();
+const router = useRouter()
 
-const showAuthModal = ref(false);
-const isSignUp = ref(false);
-const rememberMe = ref(false);
-const showForgotPassword = ref(false);
-const showResetPasswordModal = ref(false);
+const showAuthModal = ref(false)
+const isSignUp = ref(false)
+const rememberMe = ref(false)
+const showForgotPassword = ref(false)
+const showResetPasswordModal = ref(false)
 // This one is on the form to set new password.
-const resetPasswordError = ref('');
-const isResettingPassword = ref(false);
+const resetPasswordError = ref('')
+const isResettingPassword = ref(false)
 
 const authForm = ref({
   email: '',
   password: '',
   confirmPassword: '',
   name: ''
-});
+})
 
 const resetPasswordForm = ref({
   password: '',
   confirmPassword: ''
-});
+})
 
-const authError = ref('');
+const authError = ref('')
 // This one is on the form to trigger password reset
-const passwordResetError = ref('');
-const unavailableError = ref('');
-const cartStore = useCartStore();
-const menuStore = useMenuStore();
+const passwordResetError = ref('')
+const unavailableError = ref('')
+const cartStore = useCartStore()
+const menuStore = useMenuStore()
 
 // Hydrate cart from DB on app startup
-await cartStore.init();
+await cartStore.init()
 
 // Restaurant status for disabling checkout when closed/past cutoff
 const { data: restaurantStatus } = await useAsyncData('restaurant-status', () =>
-  $fetch<{ isOpen: boolean; message: string; timezone?: string }>('/api/restaurant-status'),
-  { server: false, default: () => ({ isOpen: true, message: '', timezone: undefined as string | undefined }) }
-);
-const isStoreOpen = computed(() => restaurantStatus.value?.isOpen ?? true);
+  $fetch<{ isOpen: boolean, message: string, timezone?: string }>('/api/restaurant-status'),
+{ server: false, default: () => ({ isOpen: true, message: '', timezone: undefined as string | undefined }) }
+)
+const isStoreOpen = computed(() => restaurantStatus.value?.isOpen ?? true)
 
 // Set restaurant timezone for client-side availability checks
 watch(() => restaurantStatus.value?.timezone, (tz) => {
   if (tz) menuStore.timezone = tz
-}, { immediate: true });
+}, { immediate: true })
 
 // Watch for changes in loggedIn status
 watch(loggedIn, async (newLoggedInValue) => {
   if (newLoggedInValue && user.value && route.path !== '/order-status') {
     // User just logged in, update payment intent to associate with user
-    await cartStore.updatePaymentIntent();
+    await cartStore.updatePaymentIntent()
   }
-}, { immediate: false });
+}, { immediate: false })
 
-const addMoreError = ref<{ [key: number]: string }>({});
-const isCartOpen = ref(false);
+const addMoreError = ref<{ [key: number]: string }>({})
+const isCartOpen = ref(false)
 
 const toggleCart = () => {
   // Everytime we open the side panel, we should update inventory and cart
   if (!isCartOpen.value) {
-    cartStore.updateCartFromInventory();
+    cartStore.updateCartFromInventory()
   }
-  isCartOpen.value = !isCartOpen.value;
-};
+  isCartOpen.value = !isCartOpen.value
+}
 
 const closeResetPasswordModal = () => {
-  showResetPasswordModal.value = false;
+  showResetPasswordModal.value = false
   resetPasswordForm.value = {
     password: '',
     confirmPassword: ''
-  };
-  resetPasswordError.value = '';
+  }
+  resetPasswordError.value = ''
 
   // Clean up URL parameters
-  const newUrl = new URL(window.location.href);
-  newUrl.searchParams.delete('action');
-  newUrl.searchParams.delete('email');
-  newUrl.searchParams.delete('token');
-  window.history.replaceState({}, '', newUrl.toString());
-};
+  const newUrl = new URL(window.location.href)
+  newUrl.searchParams.delete('action')
+  newUrl.searchParams.delete('email')
+  newUrl.searchParams.delete('token')
+  window.history.replaceState({}, '', newUrl.toString())
+}
 
 const handleNewPasswordSubmit = async () => {
   // Validate passwords
   if (!resetPasswordForm.value.password || !resetPasswordForm.value.confirmPassword) {
-    resetPasswordError.value = 'Please fill in all fields';
-    return;
+    resetPasswordError.value = 'Please fill in all fields'
+    return
   }
 
   if (resetPasswordForm.value.password !== resetPasswordForm.value.confirmPassword) {
-    resetPasswordError.value = 'Passwords do not match';
-    return;
+    resetPasswordError.value = 'Passwords do not match'
+    return
   }
 
   if (resetPasswordForm.value.password.length < 6) {
-    resetPasswordError.value = 'Password must be at least 6 characters long';
-    return;
+    resetPasswordError.value = 'Password must be at least 6 characters long'
+    return
   }
 
-  const email = route.query.email as string;
-  const token = route.query.token as string;
+  const email = route.query.email as string
+  const token = route.query.token as string
 
   if (!email || !token) {
-    resetPasswordError.value = 'Invalid reset link. Please request a new password reset.';
-    return;
+    resetPasswordError.value = 'Invalid reset link. Please request a new password reset.'
+    return
   }
 
-  isResettingPassword.value = true;
-  resetPasswordError.value = '';
+  isResettingPassword.value = true
+  resetPasswordError.value = ''
 
   try {
     await $fetch('/api/auth/set-new-password', {
@@ -204,22 +206,24 @@ const handleNewPasswordSubmit = async () => {
         token,
         password: resetPasswordForm.value.password
       }
-    });
+    })
 
     // Show success toast
-    showSuccessToast("🎉 Password updated successfully and you are now logged in!");
+    showSuccessToast('🎉 Password updated successfully and you are now logged in!')
 
     // Close modal and open sign in
-    closeResetPasswordModal();
-    await refreshSession();
-
-  } catch (error: any) {
-    console.error('Password reset error:', error);
-    resetPasswordError.value = error.data?.message || error.message || 'Failed to update password. Please try again.';
-  } finally {
-    isResettingPassword.value = false;
+    closeResetPasswordModal()
+    await refreshSession()
   }
-};
+  catch (error: unknown) {
+    const err = error as { data?: { message?: string }, message?: string }
+    console.error('Password reset error:', error)
+    resetPasswordError.value = err.data?.message || err.message || 'Failed to update password. Please try again.'
+  }
+  finally {
+    isResettingPassword.value = false
+  }
+}
 
 const addMoreToCart = async (cartItem: CartItem) => {
   try {
@@ -227,18 +231,18 @@ const addMoreToCart = async (cartItem: CartItem) => {
   }
   catch (error) {
     if (error instanceof ItemUnavailableError) {
-      unavailableError.value = error.message;
+      unavailableError.value = error.message
     }
     else if (error instanceof Error) {
-      addMoreError.value[cartItem.menuItem.id] = error.message;
+      addMoreError.value[cartItem.menuItem.id] = error.message
     }
     else {
-      addMoreError.value[cartItem.menuItem.id] = 'An error occurred while adding more items.';
+      addMoreError.value[cartItem.menuItem.id] = 'An error occurred while adding more items.'
     }
     setTimeout(() => {
-      addMoreError.value[cartItem.menuItem.id] = '';
+      addMoreError.value[cartItem.menuItem.id] = ''
       unavailableError.value = ''
-    }, 3000);
+    }, 3000)
   }
 }
 
@@ -248,39 +252,39 @@ const reduceQuantity = async (cartItem: CartItem) => {
   }
   catch (error) {
     if (error instanceof ItemUnavailableError) {
-      unavailableError.value = error.message;
+      unavailableError.value = error.message
     }
     setTimeout(() => {
-      unavailableError.value = '';
-    }, 3000);
+      unavailableError.value = ''
+    }, 3000)
   }
 }
 
 const proceedToCheckout = () => {
-  isCartOpen.value = false;
-  router.push('/checkout');
-};
+  isCartOpen.value = false
+  router.push('/checkout')
+}
 
 const openAuthModal = () => {
-  showAuthModal.value = true;
-  isSignUp.value = false;
-  authError.value = '';
-  resetAuthForm();
-};
+  showAuthModal.value = true
+  isSignUp.value = false
+  authError.value = ''
+  resetAuthForm()
+}
 
 const closeAuthModal = () => {
-  showAuthModal.value = false;
-  showForgotPassword.value = false;
-  authError.value = '';
-  passwordResetError.value = '';
-  resetAuthForm();
-};
+  showAuthModal.value = false
+  showForgotPassword.value = false
+  authError.value = ''
+  passwordResetError.value = ''
+  resetAuthForm()
+}
 
 const toggleAuthMode = () => {
-  isSignUp.value = !isSignUp.value;
-  authError.value = '';
-  resetAuthForm();
-};
+  isSignUp.value = !isSignUp.value
+  authError.value = ''
+  resetAuthForm()
+}
 
 const resetAuthForm = () => {
   authForm.value = {
@@ -288,26 +292,24 @@ const resetAuthForm = () => {
     password: '',
     confirmPassword: '',
     name: ''
-  };
-};
-
-
+  }
+}
 
 const handleSubmit = async () => {
   // Validate form
   if (!authForm.value.email || !authForm.value.password) {
-    authError.value = 'Please fill in all required fields';
-    return;
+    authError.value = 'Please fill in all required fields'
+    return
   }
 
   if (isSignUp.value && authForm.value.password !== authForm.value.confirmPassword) {
-    authError.value = 'Passwords do not match';
-    return;
+    authError.value = 'Passwords do not match'
+    return
   }
 
   if (isSignUp.value && authForm.value.password.length < 6) {
-    authError.value = 'Password must be at least 6 characters long';
-    return;
+    authError.value = 'Password must be at least 6 characters long'
+    return
   }
 
   try {
@@ -319,55 +321,56 @@ const handleSubmit = async () => {
           email: authForm.value.email,
           password: authForm.value.password,
           name: authForm.value.name,
-          redirectUrl: window.location.toString(),
-        },
-      });
+          redirectUrl: window.location.toString()
+        }
+      })
       // Show success message and switch to login
-      authError.value = 'Check your email for a verification link.';
-      isSignUp.value = false;
-    } else {
+      authError.value = 'Check your email for a verification link.'
+      isSignUp.value = false
+    }
+    else {
       // Login
       await $fetch('/api/auth/login', {
         method: 'POST',
         body: {
           email: authForm.value.email,
-          password: authForm.value.password,
-        },
-      });
+          password: authForm.value.password
+        }
+      })
       // Close modal and refresh user session
-      closeAuthModal();
-      await refreshSession();
+      closeAuthModal()
+      await refreshSession()
     }
-  } catch (error: any) {
-    authError.value = error.data?.message || error.message || 'An error occurred';
   }
-
-};
+  catch (error: unknown) {
+    const err = error as { data?: { message?: string }, message?: string }
+    authError.value = err.data?.message || err.message || 'An error occurred'
+  }
+}
 
 const handleOAuthSignIn = (provider: string) => {
-
-  const oauthProxyUrl = config.public.oauthProxyUrl as string;
-  const currentPath = window.location.pathname;
-  const origin = window.location.origin;
+  const oauthProxyUrl = config.public.oauthProxyUrl as string
+  const currentPath = window.location.pathname
+  const origin = window.location.origin
 
   if (oauthProxyUrl) {
     // Use OAuth proxy for centralized authentication
-    navigateTo(`${oauthProxyUrl}/${provider}?origin=${encodeURIComponent(origin)}&state=${encodeURIComponent(currentPath)}`, { external: true });
+    navigateTo(`${oauthProxyUrl}/${provider}?origin=${encodeURIComponent(origin)}&state=${encodeURIComponent(currentPath)}`, { external: true })
   }
   else {
     // Fallback to direct OAuth (for local development or direct OAuth setup)
-    navigateTo(`/api/auth/${provider}?state=${encodeURIComponent(currentPath)}`, { external: true });
+    navigateTo(`/api/auth/${provider}?state=${encodeURIComponent(currentPath)}`, { external: true })
   }
 }
 
 const handleForgotPassword = () => {
-  showForgotPassword.value = true;
-};
+  showForgotPassword.value = true
+}
 
 const handlePasswordReset = async () => {
   if (!authForm.value.email) {
-    passwordResetError.value = 'Please enter the email address associated with your account.';
-    return;
+    passwordResetError.value = 'Please enter the email address associated with your account.'
+    return
   }
 
   try {
@@ -375,26 +378,26 @@ const handlePasswordReset = async () => {
       method: 'POST',
       body: {
         email: authForm.value.email,
-        redirectUrl: window.location.toString(),
-      },
-    });
+        redirectUrl: window.location.toString()
+      }
+    })
 
     // Show success toast
-    showSuccessToast("📧 Password reset instructions sent! Check your email.");
+    showSuccessToast('📧 Password reset instructions sent! Check your email.')
 
     // Close the forgot password form and go back to sign in
-    showForgotPassword.value = false;
-    passwordResetError.value = '';
-
-  } catch (error: any) {
-    console.error('Password reset error:', error);
+    showForgotPassword.value = false
+    passwordResetError.value = ''
+  }
+  catch (error: unknown) {
+    console.error('Password reset error:', error)
 
     // Show error toast
-    showErrorToast("❌ Failed to send reset email. Please try again.");
+    showErrorToast('❌ Failed to send reset email. Please try again.')
 
-    passwordResetError.value = error.data?.message || error.message || 'Failed to send password reset email';
+    passwordResetError.value = error.data?.message || error.message || 'Failed to send password reset email'
   }
-};
+}
 </script>
 
 <template>
@@ -402,14 +405,17 @@ const handlePasswordReset = async () => {
     <!-- Navigation -->
     <nav class="fixed top-0 left-0 right-0 z-50 h-40">
       <!-- Gradient background -->
-      <div class="absolute inset-0 h-38 bg-gradient-to-b from-white via-white/98 via-white/97 via-white/96 via-white/95 via-white/90 via-white/80 via-white/60 via-white/40 via-white/20 to-transparent"></div>
+      <div class="absolute inset-0 h-38 bg-gradient-to-b from-white via-white/98 via-white/97 via-white/96 via-white/95 via-white/90 via-white/80 via-white/60 via-white/40 via-white/20 to-transparent" />
 
       <!-- Navigation content -->
       <!-- Navigation content -->
       <div class="relative max-w-7xl mx-auto px-4 flex items-start justify-between pt-4">
         <!-- Logo -->
         <div class="flex items-center">
-          <NuxtLink to="/" class="text-3xl font-bold text-blue-600 hover:text-blue-700 transition-colors">
+          <NuxtLink
+            to="/"
+            class="text-3xl font-bold text-blue-600 hover:text-blue-700 transition-colors"
+          >
             Your Store
           </NuxtLink>
         </div>
@@ -417,9 +423,18 @@ const handlePasswordReset = async () => {
         <!-- Navigation Links -->
         <button class="hidden md:flex bg-white/10 backdrop-blur-md text-white px-8 py-4 rounded-full text-xl border-2 border-white/30 hover:bg-white/20 transition-all">
           <div class="flex-1 flex justify-center space-x-12">
-            <NuxtLink to="/order" class="text-[#003366] hover:text-blue-600 font-bold transition-colors text-2xl">Order</NuxtLink>
-            <NuxtLink to="/features" class="text-[#003366] hover:text-blue-600 font-medium transition-colors text-2xl">Features</NuxtLink>
-            <NuxtLink to="/about" class="text-[#003366] hover:text-blue-600 font-bold transition-colors text-2xl">About</NuxtLink>
+            <NuxtLink
+              to="/order"
+              class="text-[#003366] hover:text-blue-600 font-bold transition-colors text-2xl"
+            >Order</NuxtLink>
+            <NuxtLink
+              to="/features"
+              class="text-[#003366] hover:text-blue-600 font-medium transition-colors text-2xl"
+            >Features</NuxtLink>
+            <NuxtLink
+              to="/about"
+              class="text-[#003366] hover:text-blue-600 font-bold transition-colors text-2xl"
+            >About</NuxtLink>
           </div>
         </button>
 
@@ -442,16 +457,26 @@ const handlePasswordReset = async () => {
             </span>
           </button>
           <ClientOnly>
-            <div v-if="!loggedIn" class="relative">
-              <button @click="openAuthModal" class="bg-blue-600 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-blue-700 transition-colors">
+            <div
+              v-if="!loggedIn"
+              class="relative"
+            >
+              <button
+                class="bg-blue-600 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-blue-700 transition-colors"
+                @click="openAuthModal"
+              >
                 Sign In
               </button>
             </div>
 
-            <div v-else-if="user" class="relative profile-menu" ref="profileMenuRef">
+            <div
+              v-else-if="user"
+              ref="profileMenuRef"
+              class="relative profile-menu"
+            >
               <button
-                @click.stop="toggleUserMenu"
                 class="flex items-center space-x-2 focus:outline-none"
+                @click.stop="toggleUserMenu"
               >
                 <img
                   :src="user.picture"
@@ -470,21 +495,25 @@ const handlePasswordReset = async () => {
                 class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 ring-1 ring-black ring-opacity-5"
               >
                 <div class="px-4 py-2 text-sm text-gray-700 border-b border-gray-100">
-                  <p class="font-medium">{{ user.name }}</p>
-                  <p class="text-gray-500 text-xs">{{ user.email }}</p>
+                  <p class="font-medium">
+                    {{ user.name }}
+                  </p>
+                  <p class="text-gray-500 text-xs">
+                    {{ user.email }}
+                  </p>
                 </div>
                 <button
                   v-if="!isCheckoutPage && user.isAdmin"
-                  @click="navigateTo('/admin')"
                   class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                  @click="navigateTo('/admin')"
                 >
                   <Settings class="w-4 h-4 mr-2" />
                   Admin
                 </button>
                 <button
                   v-if="!isCheckoutPage"
-                  @click="handleLogout"
                   class="w-full flex items-center px-4 py-2 text-sm text-gray-700"
+                  @click="handleLogout"
                 >
                   <LogOut class="w-4 h-4 mr-2" />
                   Sign out
@@ -497,7 +526,7 @@ const handlePasswordReset = async () => {
     </nav>
 
     <!-- Gradient Overlay -->
-    <div class="fixed top-0 left-0 right-0 h-32 bg-gradient-to-b from-white to-transparent pointer-events-none"></div>
+    <div class="fixed top-0 left-0 right-0 h-32 bg-gradient-to-b from-white to-transparent pointer-events-none" />
 
     <!-- Page Content -->
     <slot />
@@ -507,24 +536,56 @@ const handlePasswordReset = async () => {
       <div class="max-w-7xl mx-auto px-4">
         <div class="grid md:grid-cols-4 gap-12">
           <div class="col-span-2">
-            <h3 class="text-3xl font-bold mb-6">Your Store Name</h3>
-            <p class="text-gray-400 mb-4">Premium products from our family business. Your tagline or description goes here.</p>
+            <h3 class="text-3xl font-bold mb-6">
+              Your Store Name
+            </h3>
+            <p class="text-gray-400 mb-4">
+              Premium products from our family business. Your tagline or description goes here.
+            </p>
             <div class="flex space-x-4">
-              <a href="#" class="text-gray-400 hover:text-white transition-colors">Facebook</a>
-              <a href="#" class="text-gray-400 hover:text-white transition-colors">Instagram</a>
-              <a href="#" class="text-gray-400 hover:text-white transition-colors">Twitter</a>
+              <a
+                href="#"
+                class="text-gray-400 hover:text-white transition-colors"
+              >Facebook</a>
+              <a
+                href="#"
+                class="text-gray-400 hover:text-white transition-colors"
+              >Instagram</a>
+              <a
+                href="#"
+                class="text-gray-400 hover:text-white transition-colors"
+              >Twitter</a>
             </div>
           </div>
           <div>
-            <h3 class="text-xl font-bold mb-6">Quick Links</h3>
+            <h3 class="text-xl font-bold mb-6">
+              Quick Links
+            </h3>
             <ul class="space-y-4">
-              <li><NuxtLink to="/about" class="text-gray-400 hover:text-white transition-colors">About Us</NuxtLink></li>
-              <li><NuxtLink to="/order" class="text-gray-400 hover:text-white transition-colors">Our Products</NuxtLink></li>
-              <li><a href="#" class="text-gray-400 hover:text-white transition-colors">Contact</a></li>
+              <li>
+                <NuxtLink
+                  to="/about"
+                  class="text-gray-400 hover:text-white transition-colors"
+                >About Us</NuxtLink>
+              </li>
+              <li>
+                <NuxtLink
+                  to="/order"
+                  class="text-gray-400 hover:text-white transition-colors"
+                >Our Products</NuxtLink>
+              </li>
+              <li>
+                <a
+                  href="#"
+                  class="text-gray-400 hover:text-white transition-colors"
+                >Contact</a>
+              </li>
             </ul>
           </div>
           <div>
-            <h3 class="text-xl font-bold mb-6">Contact</h3>
+            <h3 class="text-xl font-bold mb-6">
+              Contact
+            </h3>
             <ul class="space-y-4 text-gray-400">
               <li>Your City, State</li>
               <li>contact@yourstore.com</li>
@@ -543,7 +604,7 @@ const handlePasswordReset = async () => {
       v-if="isCartOpen"
       class="fixed inset-0 bg-black/50 z-50"
       @click="toggleCart"
-    ></div>
+    />
     <div
       class="fixed top-0 right-0 h-full w-96 bg-white shadow-2xl transform transition-transform duration-300 z-50"
       :class="isCartOpen ? 'translate-x-0' : 'translate-x-full'"
@@ -551,10 +612,12 @@ const handlePasswordReset = async () => {
       <div class="h-full flex flex-col">
         <!-- Cart Header -->
         <div class="p-6 border-b border-gray-200 flex justify-between items-center">
-          <h2 class="text-2xl font-bold">Your Cart</h2>
+          <h2 class="text-2xl font-bold">
+            Your Cart
+          </h2>
           <button
-            @click="toggleCart"
             class="text-gray-500 hover:text-gray-700 transition-colors"
+            @click="toggleCart"
           >
             <X class="w-6 h-6" />
           </button>
@@ -562,22 +625,29 @@ const handlePasswordReset = async () => {
 
         <!-- Cart Items -->
         <div class="flex-1 overflow-y-auto p-6">
-
-          <div v-if="cartStore.cartUpdated" class="mt-2 text-red-600 flex bg-orange-200 p-4 rounded-xl mb-2">
-
-            <AlertCircle/> &nbsp;
+          <div
+            v-if="cartStore.cartUpdated"
+            class="mt-2 text-red-600 flex bg-orange-200 p-4 rounded-xl mb-2"
+          >
+            <AlertCircle /> &nbsp;
             Your cart has been updated to reflect the latest prices and availability.
             <button
-              @click="cartStore.cartUpdated = false"
               class="text-gray-500 hover:text-gray-700 transition-colors"
+              @click="cartStore.cartUpdated = false"
             >
               <X class="w-4 h-4" />
             </button>
           </div>
-          <div v-if="cartStore.cart?.length === 0" class="text-center text-gray-500 mt-8">
+          <div
+            v-if="cartStore.cart?.length === 0"
+            class="text-center text-gray-500 mt-8"
+          >
             Your cart is empty
           </div>
-          <div v-else class="space-y-6">
+          <div
+            v-else
+            class="space-y-6"
+          >
             <div
               v-if="unavailableError.length > 0"
               class="mt-2 text-red-600 text-sm flex items-center"
@@ -586,7 +656,7 @@ const handlePasswordReset = async () => {
               {{ unavailableError }}
             </div>
             <div
-              v-for="(item, idx) in cartStore.cart"
+              v-for="item in cartStore.cart"
               :key="cartItemKey(item)"
               class="flex flex-col bg-gray-50 p-4 rounded-xl"
             >
@@ -598,9 +668,14 @@ const handlePasswordReset = async () => {
                   class="w-20 h-20 object-cover rounded-lg"
                 >
                 <div class="flex-1">
-                  <h3 class="font-medium">{{ item.menuItem.name }}</h3>
+                  <h3 class="font-medium">
+                    {{ item.menuItem.name }}
+                  </h3>
                   <!-- Selected options -->
-                  <div v-if="item.selectedOptions && item.selectedOptions.length > 0" class="mt-1 space-y-0.5">
+                  <div
+                    v-if="item.selectedOptions && item.selectedOptions.length > 0"
+                    class="mt-1 space-y-0.5"
+                  >
                     <p
                       v-for="opt in item.selectedOptions"
                       :key="opt.groupName"
@@ -613,17 +688,17 @@ const handlePasswordReset = async () => {
                   <div class="mt-2 flex items-center">
                     <div class="flex items-center space-x-2">
                       <button
-                        @click="reduceQuantity(item)"
                         class="w-8 h-8 rounded-full flex items-center justify-center border hover:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         :disabled="item.quantity <= 1"
+                        @click="reduceQuantity(item)"
                       >
                         <Minus class="w-4 h-4" />
                       </button>
                       <span class="w-8 text-center">{{ item.quantity }}</span>
                       <button
-                        @click="addMoreToCart(item)"
                         class="w-8 h-8 rounded-full flex items-center justify-center border hover:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         :disabled="item.quantity >= 10"
+                        @click="addMoreToCart(item)"
                       >
                         <Plus class="w-4 h-4" />
                       </button>
@@ -631,10 +706,12 @@ const handlePasswordReset = async () => {
                   </div>
                 </div>
                 <div class="flex flex-col items-end space-y-2">
-                  <p class="font-medium">${{ ((item.menuItem.price + getOptionsSurcharge(item.selectedOptions)) * item.quantity)?.toFixed(2) }}</p>
+                  <p class="font-medium">
+                    ${{ ((item.menuItem.price + getOptionsSurcharge(item.selectedOptions)) * item.quantity)?.toFixed(2) }}
+                  </p>
                   <button
-                    @click="cartStore.removeItem(item.menuItem.id, cartItemKey(item))"
                     class="text-red-500 hover:text-red-600 transition-colors"
+                    @click="cartStore.removeItem(item.menuItem.id, cartItemKey(item))"
                   >
                     <Trash2 class="w-4 h-4" />
                   </button>
@@ -642,7 +719,10 @@ const handlePasswordReset = async () => {
               </div>
 
               <!-- Special instructions -->
-              <p v-if="item.specialInstructions" class="mt-2 text-xs text-blue-600 italic">
+              <p
+                v-if="item.specialInstructions"
+                class="mt-2 text-xs text-blue-600 italic"
+              >
                 {{ item.specialInstructions }}
               </p>
 
@@ -664,7 +744,10 @@ const handlePasswordReset = async () => {
             <span class="text-lg font-medium">Total</span>
             <span class="text-2xl font-bold">${{ cartStore.getTotalPrice() }}</span>
           </div>
-          <p v-if="!isStoreOpen && cartStore.cart.length > 0" class="text-sm text-red-600 text-center mb-2">
+          <p
+            v-if="!isStoreOpen && cartStore.cart.length > 0"
+            class="text-sm text-red-600 text-center mb-2"
+          >
             {{ restaurantStatus?.message || 'Restaurant is currently closed' }}
           </p>
           <button
@@ -678,23 +761,33 @@ const handlePasswordReset = async () => {
       </div>
     </div>
     <!-- Auth Modal -->
-    <div v-if="showAuthModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
+    <div
+      v-if="showAuthModal"
+      class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center"
+    >
       <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 relative">
         <button
-          @click="closeAuthModal"
           class="absolute top-4 right-4 text-gray-500 hover:text-gray-700"
+          @click="closeAuthModal"
         >
           <X class="w-6 h-6" />
         </button>
 
         <!-- Forgot Password Form -->
         <div v-if="showForgotPassword">
-          <h2 class="text-2xl font-bold mb-6">Reset Password</h2>
-          <div v-if="passwordResetError" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start">
+          <h2 class="text-2xl font-bold mb-6">
+            Reset Password
+          </h2>
+          <div
+            v-if="passwordResetError"
+            class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start"
+          >
             <AlertCircle class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
             <p>{{ passwordResetError }}</p>
           </div>
-          <p class="text-gray-600 mb-6">Enter your email address and we'll send you instructions to reset your password.</p>
+          <p class="text-gray-600 mb-6">
+            Enter your email address and we'll send you instructions to reset your password.
+          </p>
 
           <div class="space-y-4">
             <div>
@@ -704,8 +797,8 @@ const handlePasswordReset = async () => {
               <div class="relative">
                 <Mail class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="email"
                   v-model="authForm.email"
+                  type="email"
                   class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   placeholder="Enter your email"
                 >
@@ -713,15 +806,15 @@ const handlePasswordReset = async () => {
             </div>
 
             <button
-              @click="handlePasswordReset"
               class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors"
+              @click="handlePasswordReset"
             >
               Send Reset Instructions
             </button>
 
             <button
-              @click="showForgotPassword = false"
               class="w-full text-gray-600 hover:text-gray-800"
+              @click="showForgotPassword = false"
             >
               Back to Sign In
             </button>
@@ -730,34 +823,50 @@ const handlePasswordReset = async () => {
 
         <!-- Sign In/Sign Up Forms -->
         <div v-else>
-          <h2 class="text-2xl font-bold mb-6">{{ isSignUp ? 'Create Account' : 'Welcome Back' }}</h2>
+          <h2 class="text-2xl font-bold mb-6">
+            {{ isSignUp ? 'Create Account' : 'Welcome Back' }}
+          </h2>
 
           <!-- OAuth Buttons -->
           <div class="space-y-3 mb-6">
             <button
-              @click="handleOAuthSignIn('google')"
               class="w-full flex items-center justify-center gap-3 bg-white border border-gray-300 p-2 rounded-lg hover:bg-gray-50 transition-colors"
+              @click="handleOAuthSignIn('google')"
             >
-              <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" class="w-6 h-6">
+              <img
+                src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg"
+                alt="Google"
+                class="w-6 h-6"
+              >
               Continue with Google
             </button>
             <button
-              @click="handleOAuthSignIn('facebook')"
               class="w-full flex items-center justify-center gap-3 bg-[#1877F2] text-white p-2 rounded-lg hover:bg-[#1865F2] transition-colors"
+              @click="handleOAuthSignIn('facebook')"
             >
-             <img src="https://upload.wikimedia.org/wikipedia/commons/b/b9/2023_Facebook_icon.svg" alt="Facebook" class="w-6 h-6">
+              <img
+                src="https://upload.wikimedia.org/wikipedia/commons/b/b9/2023_Facebook_icon.svg"
+                alt="Facebook"
+                class="w-6 h-6"
+              >
               Continue with Facebook
             </button>
           </div>
 
           <div class="relative flex items-center justify-center mb-6">
-            <div class="border-t border-gray-300 absolute w-full"></div>
+            <div class="border-t border-gray-300 absolute w-full" />
             <span class="bg-white px-4 text-sm text-gray-500 relative">or continue with email</span>
           </div>
 
-          <form @submit.prevent="handleSubmit" class="space-y-4">
+          <form
+            class="space-y-4"
+            @submit.prevent="handleSubmit"
+          >
             <!-- Auth Error -->
-            <div v-if="authError" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start">
+            <div
+              v-if="authError"
+              class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start"
+            >
               <AlertCircle class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
               <p>{{ authError }}</p>
             </div>
@@ -767,8 +876,8 @@ const handlePasswordReset = async () => {
                 Full name
               </label>
               <input
-                type="text"
                 v-model="authForm.name"
+                type="text"
                 class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 placeholder="Enter your name"
               >
@@ -781,8 +890,8 @@ const handlePasswordReset = async () => {
               <div class="relative">
                 <Mail class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="email"
                   v-model="authForm.email"
+                  type="email"
                   class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   placeholder="Enter your email"
                 >
@@ -796,8 +905,8 @@ const handlePasswordReset = async () => {
               <div class="relative">
                 <Lock class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="password"
                   v-model="authForm.password"
+                  type="password"
                   class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   placeholder="Enter your password"
                 >
@@ -811,27 +920,30 @@ const handlePasswordReset = async () => {
               <div class="relative">
                 <Lock class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="password"
                   v-model="authForm.confirmPassword"
+                  type="password"
                   class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   placeholder="Confirm your password"
                 >
               </div>
             </div>
 
-            <div v-if="!isSignUp" class="flex items-center justify-between">
+            <div
+              v-if="!isSignUp"
+              class="flex items-center justify-between"
+            >
               <label class="flex items-center">
                 <input
-                  type="checkbox"
                   v-model="rememberMe"
+                  type="checkbox"
                   class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                 >
                 <span class="ml-2 text-sm text-gray-600">Remember me</span>
               </label>
               <button
                 type="button"
-                @click="handleForgotPassword"
                 class="text-sm text-blue-600 hover:text-blue-700"
+                @click="handleForgotPassword"
               >
                 Forgot password?
               </button>
@@ -848,8 +960,8 @@ const handlePasswordReset = async () => {
           <p class="mt-4 text-center text-sm text-gray-600">
             {{ isSignUp ? 'Already have an account?' : "Don't have an account?" }}
             <button
-              @click="toggleAuthMode"
               class="text-blue-600 hover:text-blue-700 font-medium"
+              @click="toggleAuthMode"
             >
               {{ isSignUp ? 'Sign in' : 'Sign up' }}
             </button>
@@ -858,25 +970,38 @@ const handlePasswordReset = async () => {
       </div>
     </div>
     <!-- Reset Password Modal -->
-    <div v-if="showResetPasswordModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
+    <div
+      v-if="showResetPasswordModal"
+      class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center"
+    >
       <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 relative">
         <button
-          @click="closeResetPasswordModal"
           class="absolute top-4 right-4 text-gray-500 hover:text-gray-700"
+          @click="closeResetPasswordModal"
         >
           <X class="w-6 h-6" />
         </button>
 
-        <h2 class="text-2xl font-bold mb-6">Set New Password</h2>
+        <h2 class="text-2xl font-bold mb-6">
+          Set New Password
+        </h2>
 
-        <div v-if="resetPasswordError" class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start">
+        <div
+          v-if="resetPasswordError"
+          class="mb-6 bg-red-50 text-red-600 p-4 rounded-lg flex items-start"
+        >
           <AlertCircle class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
           <p>{{ resetPasswordError }}</p>
         </div>
 
-        <p class="text-gray-600 mb-6">Enter your new password below.</p>
+        <p class="text-gray-600 mb-6">
+          Enter your new password below.
+        </p>
 
-        <form @submit.prevent="handleNewPasswordSubmit" class="space-y-4">
+        <form
+          class="space-y-4"
+          @submit.prevent="handleNewPasswordSubmit"
+        >
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">
               New Password
@@ -884,8 +1009,8 @@ const handlePasswordReset = async () => {
             <div class="relative">
               <Lock class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
-                type="password"
                 v-model="resetPasswordForm.password"
+                type="password"
                 class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 placeholder="Enter new password"
                 required
@@ -900,8 +1025,8 @@ const handlePasswordReset = async () => {
             <div class="relative">
               <Lock class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
-                type="password"
                 v-model="resetPasswordForm.confirmPassword"
+                type="password"
                 class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 placeholder="Confirm new password"
                 required
@@ -921,6 +1046,7 @@ const handlePasswordReset = async () => {
     </div>
   </div>
 </template>
+
 <style>
 .cart-enter-active,
 .cart-leave-active {

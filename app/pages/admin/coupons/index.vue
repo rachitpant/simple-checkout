@@ -45,7 +45,8 @@ const formatDateForInput = (dateValue: string | Date | null | undefined): string
     const date = dateValue instanceof Date ? dateValue : new Date(dateValue)
     // Format for datetime-local input (YYYY-MM-DDTHH:mm)
     return date.toISOString().slice(0, 16)
-  } catch {
+  }
+  catch {
     return ''
   }
 }
@@ -57,9 +58,11 @@ const filteredCoupons = computed(() => {
   // Filter by status
   if (statusFilter.value === 'active') {
     coupons = coupons.filter(coupon => coupon.isActive && !couponStore.isCouponExpired(coupon))
-  } else if (statusFilter.value === 'inactive') {
+  }
+  else if (statusFilter.value === 'inactive') {
     coupons = coupons.filter(coupon => !coupon.isActive)
-  } else if (statusFilter.value === 'expired') {
+  }
+  else if (statusFilter.value === 'expired') {
     coupons = coupons.filter(coupon => couponStore.isCouponExpired(coupon))
   }
 
@@ -107,7 +110,8 @@ const createCoupon = async () => {
     await couponStore.createCoupon(couponData)
     showCreateModal.value = false
     resetCreateForm()
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Failed to create coupon:', error)
   }
 }
@@ -136,7 +140,8 @@ const updateCoupon = async () => {
     await couponStore.updateCoupon(selectedCoupon.value.id, updateData)
     showEditModal.value = false
     selectedCoupon.value = null
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Failed to update coupon:', error)
   }
 }
@@ -145,9 +150,11 @@ const updateCoupon = async () => {
 const getStatusBadgeClass = (coupon: Coupon) => {
   if (couponStore.isCouponExpired(coupon)) {
     return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800'
-  } else if (coupon.isActive) {
+  }
+  else if (coupon.isActive) {
     return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-light text-success-dark'
-  } else {
+  }
+  else {
     return 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800'
   }
 }
@@ -156,9 +163,11 @@ const getStatusBadgeClass = (coupon: Coupon) => {
 const getStatusText = (coupon: Coupon) => {
   if (couponStore.isCouponExpired(coupon)) {
     return 'Expired'
-  } else if (coupon.isActive) {
+  }
+  else if (coupon.isActive) {
     return 'Active'
-  } else {
+  }
+  else {
     return 'Inactive'
   }
 }
@@ -178,11 +187,13 @@ onMounted(() => {
 <template>
   <div>
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
-      <h1 class="text-2xl font-bold text-gray-900">Coupons</h1>
+      <h1 class="text-2xl font-bold text-gray-900">
+        Coupons
+      </h1>
       <div class="mt-3 sm:mt-0 space-x-4">
         <button
-          @click="openCreateModal"
           class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+          @click="openCreateModal"
         >
           Create Coupon
         </button>
@@ -199,25 +210,39 @@ onMounted(() => {
     <div class="bg-white shadow rounded-lg p-6 mb-6">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label for="statusFilter" class="label">Status</label>
+          <label
+            for="statusFilter"
+            class="label"
+          >Status</label>
           <select
             id="statusFilter"
             v-model="statusFilter"
             class="input h-11"
           >
-            <option value="all">All Coupons</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-            <option value="expired">Expired</option>
+            <option value="all">
+              All Coupons
+            </option>
+            <option value="active">
+              Active
+            </option>
+            <option value="inactive">
+              Inactive
+            </option>
+            <option value="expired">
+              Expired
+            </option>
           </select>
         </div>
 
         <div>
-          <label for="searchCoupon" class="label">Search</label>
+          <label
+            for="searchCoupon"
+            class="label"
+          >Search</label>
           <input
             id="searchCoupon"
-            type="text"
             v-model="searchQuery"
+            type="text"
             placeholder="Search by coupon code"
             class="input"
           >
@@ -230,79 +255,117 @@ onMounted(() => {
       <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
           <thead class="bg-gray-50">
-          <tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Code</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Discount</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Min Amount</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Usage</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valid Until</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-          </tr>
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Code
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Discount
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Min Amount
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Usage
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Valid Until
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Status
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Actions
+              </th>
+            </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
-          <tr v-for="coupon in filteredCoupons" :key="coupon.id" class="hover:bg-gray-50">
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="text-sm font-medium text-gray-900 font-mono bg-gray-100 px-2 py-1 rounded inline-block">
-                {{ coupon.code }}
-              </div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="text-sm text-gray-900">{{ couponStore.getDiscountDisplay(coupon) }}</div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="text-sm text-gray-900">
-                {{ coupon.minimumAmount ? `$${coupon.minimumAmount.toFixed(2)}` : 'None' }}
-              </div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="text-sm text-gray-900">
-                {{ coupon.usageCount }}{{ coupon.usageLimit ? `/${coupon.usageLimit}` : '' }}
-                <div v-if="coupon.usageLimit" class="w-full bg-gray-200 rounded-full h-2 mt-1">
-                  <div
-                    class="bg-primary h-2 rounded-full"
-                    :style="{ width: `${getUsagePercentage(coupon)}%` }"
-                  ></div>
+            <tr
+              v-for="coupon in filteredCoupons"
+              :key="coupon.id"
+              class="hover:bg-gray-50"
+            >
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm font-medium text-gray-900 font-mono bg-gray-100 px-2 py-1 rounded inline-block">
+                  {{ coupon.code }}
                 </div>
-              </div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="text-sm text-gray-900">
-                {{ coupon.validUntil ? couponStore.formatDate(coupon.validUntil) : 'No expiry' }}
-              </div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">
+                  {{ couponStore.getDiscountDisplay(coupon) }}
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">
+                  {{ coupon.minimumAmount ? `$${coupon.minimumAmount.toFixed(2)}` : 'None' }}
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">
+                  {{ coupon.usageCount }}{{ coupon.usageLimit ? `/${coupon.usageLimit}` : '' }}
+                  <div
+                    v-if="coupon.usageLimit"
+                    class="w-full bg-gray-200 rounded-full h-2 mt-1"
+                  >
+                    <div
+                      class="bg-primary h-2 rounded-full"
+                      :style="{ width: `${getUsagePercentage(coupon)}%` }"
+                    />
+                  </div>
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">
+                  {{ coupon.validUntil ? couponStore.formatDate(coupon.validUntil) : 'No expiry' }}
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
                 <span :class="getStatusBadgeClass(coupon)">
                   {{ getStatusText(coupon) }}
                 </span>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-              <button
-                @click="openEditModal(coupon)"
-                class="text-primary hover:text-primary-dark mr-3"
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                <button
+                  class="text-primary hover:text-primary-dark mr-3"
+                  @click="openEditModal(coupon)"
+                >
+                  Edit
+                </button>
+              </td>
+            </tr>
+            <tr v-if="filteredCoupons.length === 0">
+              <td
+                colspan="7"
+                class="px-6 py-4 text-center text-gray-500"
               >
-                Edit
-              </button>
-            </td>
-          </tr>
-          <tr v-if="filteredCoupons.length === 0">
-            <td colspan="7" class="px-6 py-4 text-center text-gray-500">
-              <div v-if="couponStore.loading">Loading coupons...</div>
-              <div v-else>No coupons found</div>
-            </td>
-          </tr>
+                <div v-if="couponStore.loading">
+                  Loading coupons...
+                </div>
+                <div v-else>
+                  No coupons found
+                </div>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
     </div>
 
     <!-- Create Coupon Modal -->
-    <div v-if="showCreateModal" class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50">
+    <div
+      v-if="showCreateModal"
+      class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50"
+    >
       <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
         <div class="mt-3">
-          <h3 class="text-lg font-medium text-gray-900 mb-4">Create New Coupon</h3>
+          <h3 class="text-lg font-medium text-gray-900 mb-4">
+            Create New Coupon
+          </h3>
 
-          <form @submit.prevent="createCoupon" class="space-y-4">
+          <form
+            class="space-y-4"
+            @submit.prevent="createCoupon"
+          >
             <!-- Coupon Code -->
             <div>
               <label class="label">Coupon Code</label>
@@ -323,13 +386,20 @@ onMounted(() => {
                 v-model="newCoupon.discountType"
                 class="input h-11"
               >
-                <option value="percentage">Percentage</option>
-                <option value="flat">Flat Amount</option>
+                <option value="percentage">
+                  Percentage
+                </option>
+                <option value="flat">
+                  Flat Amount
+                </option>
               </select>
             </div>
 
             <!-- Percentage Discount -->
-            <div v-if="newCoupon.discountType === 'percentage'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div
+              v-if="newCoupon.discountType === 'percentage'"
+              class="grid grid-cols-1 md:grid-cols-2 gap-4"
+            >
               <div>
                 <label class="label">Percentage Discount (%)</label>
                 <input
@@ -352,7 +422,9 @@ onMounted(() => {
                   placeholder="50.00"
                   class="input"
                 >
-                <p class="mt-1 text-sm text-gray-500">Leave empty for no maximum discount limit</p>
+                <p class="mt-1 text-sm text-gray-500">
+                  Leave empty for no maximum discount limit
+                </p>
               </div>
             </div>
 
@@ -381,7 +453,9 @@ onMounted(() => {
                 placeholder="25.00"
                 class="input"
               >
-              <p class="mt-1 text-sm text-gray-500">Leave empty for no minimum order requirement</p>
+              <p class="mt-1 text-sm text-gray-500">
+                Leave empty for no minimum order requirement
+              </p>
             </div>
 
             <!-- Usage Limit -->
@@ -394,18 +468,33 @@ onMounted(() => {
                 placeholder="100"
                 class="input"
               >
-              <p class="mt-1 text-sm text-gray-500">Leave empty for unlimited usage</p>
+              <p class="mt-1 text-sm text-gray-500">
+                Leave empty for unlimited usage
+              </p>
             </div>
 
             <!-- Valid Until -->
             <div>
               <label class="label">Valid Until</label>
+              <div class="flex items-center mb-2">
+                <input
+                  id="create-no-expiry"
+                  type="checkbox"
+                  :checked="!newCoupon.validUntil"
+                  class="focus:ring-primary h-4 w-4 text-primary border-gray-300 rounded"
+                  @change="newCoupon.validUntil = ($event.target as HTMLInputElement).checked ? '' : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)"
+                >
+                <label
+                  for="create-no-expiry"
+                  class="ml-2 block text-sm text-gray-500"
+                >No expiry date</label>
+              </div>
               <input
+                v-if="newCoupon.validUntil"
                 v-model="newCoupon.validUntil"
                 type="datetime-local"
                 class="input"
               >
-              <p class="mt-1 text-sm text-gray-500">Leave empty for no expiry date</p>
             </div>
 
             <!-- Is Active -->
@@ -424,8 +513,8 @@ onMounted(() => {
             <div class="flex justify-end space-x-3 pt-4">
               <button
                 type="button"
-                @click="showCreateModal = false"
                 class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+                @click="showCreateModal = false"
               >
                 Cancel
               </button>
@@ -443,15 +532,25 @@ onMounted(() => {
     </div>
 
     <!-- Edit Coupon Modal -->
-    <div v-if="showEditModal && selectedCoupon" class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50">
+    <div
+      v-if="showEditModal && selectedCoupon"
+      class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50"
+    >
       <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-1/2 shadow-lg rounded-md bg-white">
         <div class="mt-3">
-          <h3 class="text-lg font-medium text-gray-900 mb-4">Edit Coupon: {{ selectedCoupon.code }}</h3>
+          <h3 class="text-lg font-medium text-gray-900 mb-4">
+            Edit Coupon: {{ selectedCoupon.code }}
+          </h3>
 
-          <form @submit.prevent="updateCoupon" class="space-y-4">
+          <form
+            class="space-y-4"
+            @submit.prevent="updateCoupon"
+          >
             <!-- Coupon Details (Read-only) -->
             <div class="bg-gray-50 p-4 rounded-md">
-              <h4 class="text-sm font-medium text-gray-700 mb-2">Coupon Details</h4>
+              <h4 class="text-sm font-medium text-gray-700 mb-2">
+                Coupon Details
+              </h4>
               <div class="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <span class="text-gray-500">Code:</span>
@@ -475,12 +574,25 @@ onMounted(() => {
             <!-- Valid Until -->
             <div>
               <label class="label">Valid Until</label>
+              <div class="flex items-center mb-2">
+                <input
+                  id="edit-no-expiry"
+                  type="checkbox"
+                  :checked="!editCoupon.validUntil"
+                  class="focus:ring-primary h-4 w-4 text-primary border-gray-300 rounded"
+                  @change="editCoupon.validUntil = ($event.target as HTMLInputElement).checked ? '' : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)"
+                >
+                <label
+                  for="edit-no-expiry"
+                  class="ml-2 block text-sm text-gray-500"
+                >No expiry date</label>
+              </div>
               <input
+                v-if="editCoupon.validUntil"
                 v-model="editCoupon.validUntil"
                 type="datetime-local"
                 class="input"
               >
-              <p class="mt-1 text-sm text-gray-500">Leave empty for no expiry date</p>
             </div>
 
             <!-- Is Active -->
@@ -499,8 +611,8 @@ onMounted(() => {
             <div class="flex justify-end space-x-3 pt-4">
               <button
                 type="button"
-                @click="showEditModal = false"
                 class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+                @click="showEditModal = false"
               >
                 Cancel
               </button>
@@ -518,4 +630,3 @@ onMounted(() => {
     </div>
   </div>
 </template>
-

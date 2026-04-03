@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from 'vue'
 import { vMaska } from 'maska/vue'
 import {
   loadStripe,
-  type PaymentIntent,
   type StripeElements,
   type StripeExpressCheckoutElement,
   type Stripe,
@@ -55,9 +54,6 @@ if (loggedIn.value && user.value?.email) {
   phone.value = user.value.phone || ''
 }
 
-// Cart items from cart store (no longer read from payment intent metadata)
-const cartItems = computed(() => cartStore.cart)
-
 const totalAmount = computed(() => {
   if (cartStore.paymentIntent?.amount) {
     return (cartStore.paymentIntent.amount / 100).toFixed(2)
@@ -76,6 +72,7 @@ const discountAmount = computed(() => {
 const hasDiscount = computed(() => {
   if (cartStore.paymentIntent?.metadata?.couponDiscountAmount)
     return parseFloat(cartStore.paymentIntent?.metadata?.couponDiscountAmount) > 0
+  return false
 })
 
 const handleApplyCoupon = async () => {
@@ -87,8 +84,9 @@ const handleApplyCoupon = async () => {
   try {
     await cartStore.applyCoupon()
   }
-  catch (error: any) {
-    couponErrorMessage.value = error.data?.message || error.message || 'Invalid coupon code'
+  catch (error: unknown) {
+    const err = error as { data?: { message?: string }, message?: string }
+    couponErrorMessage.value = err.data?.message || err.message || 'Invalid coupon code'
   }
   finally {
     applyingCoupon.value = false
@@ -168,7 +166,7 @@ const initializeStripeElements = async () => {
       console.log('Express checkout element is ready')
     })
 
-    expressCheckoutElement.value.on('confirm', (event: any) => handleSubmit(event))
+    expressCheckoutElement.value.on('confirm', event => handleSubmit(event))
     expressCheckoutElement.value.on('cancel', () => {
       handleNoCartItemAvailable()
     })
@@ -179,8 +177,8 @@ const initializeStripeElements = async () => {
       await initializePaymentElement()
     }
   }
-  catch (error: any) {
-    errorMessage.value = error.message || 'Failed to initialize Stripe elements'
+  catch (error: unknown) {
+    errorMessage.value = error instanceof Error ? error.message : 'Failed to initialize Stripe elements'
   }
 }
 
@@ -209,7 +207,9 @@ watch(
 
 // Format time from HH:MM to display format
 const formatSlotTime = (time: string) => {
-  const [h, m] = time.split(':').map(Number)
+  const parts = time.split(':').map(Number)
+  const h = parts[0] ?? 0
+  const m = parts[1] ?? 0
   const period = h >= 12 ? 'PM' : 'AM'
   const displayH = h === 0 ? 12 : h > 12 ? h - 12 : h
   return `${displayH}:${m.toString().padStart(2, '0')} ${period}`
@@ -227,9 +227,12 @@ onMounted(async () => {
       const slotsData = await $fetch<{ data: PickupSlot[], message?: string }>('/api/pickup-slots')
       pickupSlots.value = slotsData.data
       slotsMessage.value = slotsData.message || ''
-      // Auto-select first available slot if none selected
-      if (!cartStore.pickupTime && pickupSlots.value.length > 0) {
-        cartStore.pickupTime = pickupSlots.value[0].time
+      // Auto-select first available slot if none selected, or if saved slot is no longer available
+      if (pickupSlots.value.length > 0) {
+        const savedTimeAvailable = cartStore.pickupTime && pickupSlots.value.some(s => s.time === cartStore.pickupTime)
+        if (!savedTimeAvailable) {
+          cartStore.pickupTime = pickupSlots.value[0]!.time
+        }
       }
       // If no pickup slots available, cancel payment intent, clear cart, and redirect
       if (pickupSlots.value.length === 0) {
@@ -250,7 +253,8 @@ onMounted(async () => {
     stripe.value = await loadStripe(config.public.stripePublishableKey as string)
     // First ensure that cart items are available and update the cart if needed.
     cartStore.cartUpdated = false
-    await menuStore.fetchInventory().then(() => { cartStore.updateCartFromInventory() })
+    await menuStore.fetchInventory()
+    cartStore.updateCartFromInventory()
 
     // If there is an existing payment intent, update payment intent if:
     // User is not logged in but payment intent has a customer attached
@@ -282,11 +286,12 @@ onMounted(async () => {
     // Initialize Stripe elements
     await initializeStripeElements()
   }
-  catch (error: any) {
-    if (error.data?.statusMessage == 'CART_EMPTY') {
+  catch (error: unknown) {
+    const err = error as { data?: { statusMessage?: string, message?: string }, message?: string }
+    if (err.data?.statusMessage == 'CART_EMPTY') {
       await navigateTo('/order')
     }
-    errorMessage.value = error.data?.message || error.message || 'Failed to initialize payment system'
+    errorMessage.value = err.data?.message || err.message || 'Failed to initialize payment system'
   }
 })
 
@@ -316,13 +321,9 @@ const handleContactSubmit = async () => {
     contactFormSubmitted.value = true
     await initializePaymentElement()
   }
-  catch (error: any) {
-    if (error.data?.message) {
-      errorMessage.value = error.data.message
-    }
-    else {
-      errorMessage.value = error.message || 'Failed to initialize payment. Please try again.'
-    }
+  catch (error: unknown) {
+    const err = error as { data?: { message?: string }, message?: string }
+    errorMessage.value = err.data?.message || err.message || 'Failed to initialize payment. Please try again.'
   }
 }
 
@@ -353,17 +354,14 @@ const initializePaymentElement = async () => {
 
     paymentElement.value?.mount('#payment-element')
   }
-  catch (error: any) {
-    if (error.data?.message) {
-      errorMessage.value = error.data.message
-    }
-    else {
-      errorMessage.value = error.message || 'Failed to initialize payment. Please try again.'
-    }
+  catch (error: unknown) {
+    const err = error as { data?: { message?: string }, message?: string }
+    errorMessage.value = err.data?.message || err.message || 'Failed to initialize payment. Please try again.'
   }
 }
 
 // Handle payment submission
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function handleSubmit(event: any) {
   if (processing.value) return
   processing.value = true
@@ -372,7 +370,8 @@ async function handleSubmit(event: any) {
   try {
     // Update payment intent with customer information
     cartStore.cartUpdated = false
-    await menuStore.fetchInventory().then(() => { cartStore.updateCartFromInventory() })
+    await menuStore.fetchInventory()
+    cartStore.updateCartFromInventory()
 
     // Cancel the payment processing if cart got updated.
     if (cartStore.cartUpdated) {
@@ -390,6 +389,7 @@ async function handleSubmit(event: any) {
     }
 
     if (stripe.value && elements.value) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const confirmParams: any = {
         return_url: `${window.location.origin}/order-status`
       }
@@ -404,7 +404,7 @@ async function handleSubmit(event: any) {
         }
       }
       const result = await stripe.value.confirmPayment({
-        elements: elements.value,
+        elements: elements.value!,
         confirmParams
       })
       if (result.error) {
@@ -412,8 +412,8 @@ async function handleSubmit(event: any) {
       }
     }
   }
-  catch (error: any) {
-    errorMessage.value = error.message || 'Payment failed'
+  catch (error: unknown) {
+    errorMessage.value = error instanceof Error ? error.message : 'Payment failed'
   }
   finally {
     processing.value = false
@@ -457,7 +457,7 @@ async function handleSubmit(event: any) {
         <!-- Cart Items -->
         <div class="space-y-4">
           <div
-            v-for="(item, idx) in cartStore.cart"
+            v-for="item in cartStore.cart"
             :key="cartItemKey(item)"
             class="flex items-center justify-between"
           >
@@ -474,7 +474,10 @@ async function handleSubmit(event: any) {
                 <p class="text-sm text-gray-500">
                   Quantity: {{ item.quantity }}
                 </p>
-                <div v-if="item.selectedOptions && item.selectedOptions.length > 0" class="mt-0.5 space-y-0.5">
+                <div
+                  v-if="item.selectedOptions && item.selectedOptions.length > 0"
+                  class="mt-0.5 space-y-0.5"
+                >
                   <p
                     v-for="opt in item.selectedOptions"
                     :key="opt.groupName"
