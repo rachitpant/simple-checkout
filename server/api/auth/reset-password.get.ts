@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
   try {
     // Verify the token
     const payload = await verifyEmailToken(token)
-    
+
     if (!payload || payload.type !== 'forgot_password') {
       throw createError({
         statusCode: 400,
@@ -40,14 +40,15 @@ export default defineEventHandler(async (event) => {
     url.searchParams.set('token', token)
 
     return sendRedirect(event, url.toString())
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Password reset verification error:', error)
-    
+
     // Redirect to home with error
     const baseUrl = getRequestURL(event).origin
     const errorUrl = new URL(baseUrl)
     errorUrl.searchParams.set('resetError', 'invalid')
-    
+
     return sendRedirect(event, errorUrl.toString())
   }
 })

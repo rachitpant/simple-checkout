@@ -1,50 +1,50 @@
-
-import { TZDate } from '@date-fns/tz';
-import { useDB } from '~~/server/database';
-import { orders, orderItems, restaurantSettings } from '~~/server/database/schema';
-import { desc, gte, lte, and } from 'drizzle-orm';
-import { eq } from 'drizzle-orm';
-import { requireAdminSession } from '~~/server/utils/auth';
+import { TZDate } from '@date-fns/tz'
+import { desc, gte, lte, and, eq } from 'drizzle-orm'
+import { useDB } from '~~/server/database'
+import { orders, orderItems, restaurantSettings } from '~~/server/database/schema'
+import { requireAdminSession } from '~~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
-  await requireAdminSession(event);
+  await requireAdminSession(event)
 
-  const db = useDB();
-  const query = getQuery(event);
+  const db = useDB()
+  const query = getQuery(event)
 
   // Get restaurant timezone
   const settings = await db.select({ timezone: restaurantSettings.timezone })
     .from(restaurantSettings)
     .where(eq(restaurantSettings.id, 1))
-    .get();
-  const tz = settings?.timezone ?? 'America/New_York';
+    .get()
+  const tz = settings?.timezone ?? 'America/New_York'
 
   // Date range filtering
-  const range = query.range as string | undefined;
+  const range = query.range as string | undefined
 
-  let startDate: Date | undefined;
-  let endDate: Date | undefined;
+  let startDate: Date | undefined
+  let endDate: Date | undefined
 
   if (range === 'today') {
-    const now = new TZDate(new Date(), tz);
-    startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  } else if (range === 'week') {
-    const now = new TZDate(new Date(), tz);
-    const dayOfWeek = now.getDay();
-    startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek);
-    endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  } else if (range === 'month') {
-    const now = new TZDate(new Date(), tz);
-    startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-    endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const now = new TZDate(new Date(), tz)
+    startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  }
+  else if (range === 'week') {
+    const now = new TZDate(new Date(), tz)
+    const dayOfWeek = now.getDay()
+    startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek)
+    endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  }
+  else if (range === 'month') {
+    const now = new TZDate(new Date(), tz)
+    startDate = new Date(now.getFullYear(), now.getMonth(), 1)
+    endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   }
   // 'all-time' or no range = no date filter
 
   try {
-    const conditions = [];
-    if (startDate) conditions.push(gte(orders.createdAt, startDate));
-    if (endDate) conditions.push(lte(orders.createdAt, endDate));
+    const conditions = []
+    if (startDate) conditions.push(gte(orders.createdAt, startDate))
+    if (endDate) conditions.push(lte(orders.createdAt, endDate))
 
     const ordersResult = await db
       .select({
@@ -64,12 +64,12 @@ export default defineEventHandler(async (event) => {
         displayOrderId: orders.displayOrderId,
         errorMessage: orders.errorMessage,
         createdAt: orders.createdAt,
-        updatedAt: orders.updatedAt,
+        updatedAt: orders.updatedAt
       })
       .from(orders)
       .where(conditions.length > 0 ? and(...conditions) : undefined)
       .orderBy(desc(orders.createdAt))
-      .all();
+      .all()
 
     // Fetch order items for each order
     const ordersWithItems = await Promise.all(
@@ -78,21 +78,22 @@ export default defineEventHandler(async (event) => {
           .select()
           .from(orderItems)
           .where(eq(orderItems.orderId, order.id))
-          .all();
+          .all()
 
         return {
           ...order,
           items
-        };
+        }
       })
-    );
+    )
 
-    return { data: ordersWithItems };
-  } catch (error) {
-    console.error('Error fetching orders:', error);
+    return { data: ordersWithItems }
+  }
+  catch (error) {
+    console.error('Error fetching orders:', error)
     throw createError({
       statusCode: 500,
       statusMessage: 'Failed to fetch orders'
-    });
+    })
   }
-});
+})

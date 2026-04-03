@@ -28,7 +28,8 @@ export const useOrderStore = defineStore('order', () => {
     try {
       const date = typeof timestamp === 'number' ? new Date(timestamp * 1000) : timestamp
       return format(date, 'MMM dd')
-    } catch {
+    }
+    catch {
       return 'Invalid date'
     }
   }
@@ -37,7 +38,8 @@ export const useOrderStore = defineStore('order', () => {
     try {
       const date = typeof timestamp === 'number' ? new Date(timestamp * 1000) : timestamp
       return format(date, 'MMM d, yyyy h:mm a')
-    } catch {
+    }
+    catch {
       return 'Invalid date'
     }
   }
@@ -61,11 +63,13 @@ export const useOrderStore = defineStore('order', () => {
       })
 
       orders.value = data
-    } catch (err: any) {
+    }
+    catch (err: any) {
       error.value = err.message || 'Failed to fetch orders'
       console.error('Error fetching orders:', err)
       throw err
-    } finally {
+    }
+    finally {
       loading.value = false
     }
   }
@@ -76,7 +80,7 @@ export const useOrderStore = defineStore('order', () => {
     if (order) {
       order.status = status
       if (status === 'completed') {
-        order.updatedAt = new Date();
+        order.updatedAt = new Date()
       }
     }
   }

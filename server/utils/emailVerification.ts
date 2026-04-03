@@ -34,7 +34,7 @@ export const generateVerificationToken = async (email: string, verificationType:
     iat: now,
     exp: now + VERIFICATION_TOKEN_EXPIRY
   }
-  
+
   return await jwt.sign(payload, JWT_SECRET)
 }
 
@@ -47,26 +47,27 @@ export const generatePasswordResetToken = async (email: string, redirectUrl?: st
     iat: now,
     exp: now + PASSWORD_RESET_TOKEN_EXPIRY
   }
-  
+
   return await jwt.sign(payload, JWT_SECRET)
 }
 
 export const verifyEmailToken = async (token: string): Promise<VerificationTokenPayload | null> => {
   try {
     const isValid = await jwt.verify(token, JWT_SECRET)
-    
+
     if (!isValid) {
       return null
     }
-    
+
     const decoded = jwt.decode(token) as DecodedJWT
-    
+
     if (!decoded.payload || !['email_verification', 'forgot_password'].includes(decoded.payload.type)) {
       return null
     }
-    
+
     return decoded.payload
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Token verification failed:', error)
     return null
   }

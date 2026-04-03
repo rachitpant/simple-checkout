@@ -23,8 +23,8 @@ export const sendWelcomeEmail = async (event: H3Event, data: WelcomeEmailData) =
 
     console.log('Welcome email sent successfully')
     return result
-
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Error sending welcome email:', error)
     throw error
   }

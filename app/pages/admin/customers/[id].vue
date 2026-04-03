@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useCustomerStore } from '~/stores/customerStore'
-import { useOrderStore } from '~/stores/orderStore'
 import { useRouter } from 'vue-router'
 import { format, parseISO } from 'date-fns'
+import { useCustomerStore } from '~/stores/customerStore'
+import { useOrderStore } from '~/stores/orderStore'
 
 const route = useRoute()
 const router = useRouter()
@@ -47,12 +47,19 @@ definePageMeta({
   <div v-if="customer">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900 mb-1">{{ customer.name }}</h1>
-        <p class="text-gray-500">Customer since {{ formatDate(customer.joinDate) }}</p>
+        <h1 class="text-2xl font-bold text-gray-900 mb-1">
+          {{ customer.name }}
+        </h1>
+        <p class="text-gray-500">
+          Customer since {{ formatDate(customer.joinDate) }}
+        </p>
       </div>
 
       <div class="mt-4 sm:mt-0">
-        <button @click="goBack" class="btn-secondary">
+        <button
+          class="btn-secondary"
+          @click="goBack"
+        >
           Back
         </button>
       </div>
@@ -61,43 +68,71 @@ definePageMeta({
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
       <!-- Customer Information -->
       <div class="card">
-        <h2 class="text-lg font-semibold text-gray-900 mb-4">Customer Information</h2>
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">
+          Customer Information
+        </h2>
         <div class="space-y-4">
           <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Name</p>
-            <p class="text-sm font-medium text-gray-900">{{ customer.name }}</p>
+            <p class="text-sm font-medium text-gray-500 mb-1">
+              Name
+            </p>
+            <p class="text-sm font-medium text-gray-900">
+              {{ customer.name }}
+            </p>
           </div>
           <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Email</p>
-            <p class="text-sm font-medium text-gray-900">{{ customer.email }}</p>
+            <p class="text-sm font-medium text-gray-500 mb-1">
+              Email
+            </p>
+            <p class="text-sm font-medium text-gray-900">
+              {{ customer.email }}
+            </p>
           </div>
           <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Phone</p>
-            <p class="text-sm font-medium text-gray-900">{{ customer.phone }}</p>
+            <p class="text-sm font-medium text-gray-500 mb-1">
+              Phone
+            </p>
+            <p class="text-sm font-medium text-gray-900">
+              {{ customer.phone }}
+            </p>
           </div>
         </div>
       </div>
 
       <!-- Order Statistics -->
       <div class="card">
-        <h2 class="text-lg font-semibold text-gray-900 mb-4">Order Statistics</h2>
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">
+          Order Statistics
+        </h2>
         <div class="space-y-4">
           <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Total Orders</p>
-            <p class="text-xl font-bold text-gray-900">{{ customer.orderCount }}</p>
+            <p class="text-sm font-medium text-gray-500 mb-1">
+              Total Orders
+            </p>
+            <p class="text-xl font-bold text-gray-900">
+              {{ customer.orderCount }}
+            </p>
           </div>
           <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Total Spent</p>
-            <p class="text-xl font-bold text-gray-900">${{ customer.totalSpent.toFixed(2) }}</p>
+            <p class="text-sm font-medium text-gray-500 mb-1">
+              Total Spent
+            </p>
+            <p class="text-xl font-bold text-gray-900">
+              ${{ customer.totalSpent.toFixed(2) }}
+            </p>
           </div>
           <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Last Order</p>
+            <p class="text-sm font-medium text-gray-500 mb-1">
+              Last Order
+            </p>
             <p class="text-sm font-medium text-gray-900">
               {{ customer.lastOrderDate ? formatDate(customer.lastOrderDate) : 'No orders yet' }}
             </p>
           </div>
           <div>
-            <p class="text-sm font-medium text-gray-500 mb-1">Average Order Value</p>
+            <p class="text-sm font-medium text-gray-500 mb-1">
+              Average Order Value
+            </p>
             <p class="text-sm font-medium text-gray-900">
               ${{ customer.orderCount > 0 ? (customer.totalSpent / customer.orderCount).toFixed(2) : '0.00' }}
             </p>
@@ -108,34 +143,63 @@ definePageMeta({
 
     <!-- Recent Orders -->
     <div class="card">
-      <h2 class="text-lg font-semibold text-gray-900 mb-4">Recent Orders</h2>
+      <h2 class="text-lg font-semibold text-gray-900 mb-4">
+        Recent Orders
+      </h2>
       <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
           <thead class="bg-gray-50">
             <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Order ID
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Date
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Total
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Status
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
-            <tr v-for="order in customerOrders" :key="order.id">
-              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ order.id }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ formatDate(order.date) }}</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${{ order.total.toFixed(2) }}</td>
+            <tr
+              v-for="order in customerOrders"
+              :key="order.id"
+            >
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                {{ order.id }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {{ formatDate(order.date) }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                ${{ order.total.toFixed(2) }}
+              </td>
               <td class="px-6 py-4 whitespace-nowrap">
                 <span :class="`badge ${order.status === 'completed' ? 'badge-success' : 'badge-warning'}`">
                   {{ order.status }}
                 </span>
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                <NuxtLink :to="`/admin/orders/${order.id}`" class="text-primary hover:text-primary-dark">View</NuxtLink>
+                <NuxtLink
+                  :to="`/admin/orders/${order.id}`"
+                  class="text-primary hover:text-primary-dark"
+                >View</NuxtLink>
               </td>
             </tr>
             <tr v-if="customerOrders.length === 0">
-              <td colspan="5" class="px-6 py-4 text-center text-sm text-gray-500">No orders found</td>
+              <td
+                colspan="5"
+                class="px-6 py-4 text-center text-sm text-gray-500"
+              >
+                No orders found
+              </td>
             </tr>
           </tbody>
         </table>

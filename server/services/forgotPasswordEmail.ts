@@ -25,8 +25,8 @@ export async function sendForgotPasswordEmail(event: H3Event, data: ForgotPasswo
 
     console.log('Password reset email sent successfully')
     return result
-
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Error sending password reset email:', error)
     throw error
   }

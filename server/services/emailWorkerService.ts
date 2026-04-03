@@ -56,7 +56,8 @@ function getEmailWorkerBinding(event: H3Event): ServiceBinding | null {
   try {
     const cloudflare = (event.context as any).cloudflare
     return cloudflare?.env?.EMAIL_WORKER || null
-  } catch {
+  }
+  catch {
     return null
   }
 }
@@ -72,15 +73,15 @@ async function sendViaServiceBinding(
 ): Promise<EmailWorkerResponse> {
   // Get email secret from Cloudflare environment
   // @ts-ignore
-  const emailSecret = event.context.cloudflare?.env?.NUXT_EMAIL_WORKER_SECRET;
+  const emailSecret = event.context.cloudflare?.env?.NUXT_EMAIL_WORKER_SECRET
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json'
-  };
+  }
 
   // Add Authorization header if available (backup in case CF-Worker header isn't set)
   if (emailSecret) {
-    headers['Authorization'] = `Bearer ${emailSecret}`;
+    headers['Authorization'] = `Bearer ${emailSecret}`
   }
 
   const response = await binding.fetch(
@@ -139,7 +140,8 @@ async function sendViaHttp(
     }
 
     return JSON.parse(responseText) as EmailWorkerResponse
-  } catch (error) {
+  }
+  catch (error) {
     console.error(`[EmailWorker] Fetch error:`, error)
     throw error
   }

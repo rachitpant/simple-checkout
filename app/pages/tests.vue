@@ -43,9 +43,9 @@ function formatText(text: string): string {
   return text.replace(/`([^`]+)`/g, '<code class="bg-gray-100 px-1 rounded text-xs font-mono text-pink-600">$1</code>')
 }
 
-interface VerifyItem { id: string; text: string }
-interface TestCase { id: string; title: string; steps: string[]; verifyItems: VerifyItem[] }
-interface Section { id: string; title: string; tests: TestCase[] }
+interface VerifyItem { id: string, text: string }
+interface TestCase { id: string, title: string, steps: string[], verifyItems: VerifyItem[] }
+interface Section { id: string, title: string, tests: TestCase[] }
 
 const sections = computed<Section[]>(() => {
   if (!rawContent.value) return []
@@ -137,7 +137,9 @@ function sectionVisible(section: Section) {
     <div class="sticky top-0 z-10 bg-white border-b border-gray-200 shadow-sm">
       <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
         <div>
-          <h1 class="text-lg font-semibold text-gray-900">Backend Cart Test Plan</h1>
+          <h1 class="text-lg font-semibold text-gray-900">
+            Backend Cart Test Plan
+          </h1>
           <div class="flex items-center gap-3 mt-1">
             <span class="text-sm text-gray-500">
               {{ stats.checked }}/{{ stats.total }} ({{ stats.percent }}%)
@@ -152,23 +154,43 @@ function sectionVisible(section: Section) {
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <select v-model="filterMode" class="text-sm border border-gray-300 rounded px-2 py-1">
-            <option value="all">All</option>
-            <option value="unchecked">Unchecked</option>
-            <option value="checked">Checked</option>
+          <select
+            v-model="filterMode"
+            class="text-sm border border-gray-300 rounded px-2 py-1"
+          >
+            <option value="all">
+              All
+            </option>
+            <option value="unchecked">
+              Unchecked
+            </option>
+            <option value="checked">
+              Checked
+            </option>
           </select>
-          <button @click="resetAll" class="text-sm text-red-600 hover:text-red-800 px-2 py-1">Reset</button>
+          <button
+            class="text-sm text-red-600 hover:text-red-800 px-2 py-1"
+            @click="resetAll"
+          >
+            Reset
+          </button>
         </div>
       </div>
     </div>
 
     <!-- Sections -->
     <div class="max-w-4xl mx-auto px-4 py-6 space-y-4">
-      <template v-for="section in sections" :key="section.id">
-        <div v-if="sectionVisible(section)" class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+      <template
+        v-for="section in sections"
+        :key="section.id"
+      >
+        <div
+          v-if="sectionVisible(section)"
+          class="bg-white rounded-lg border border-gray-200 overflow-hidden"
+        >
           <button
-            @click="toggleSection(section.id)"
             class="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-50 text-left"
+            @click="toggleSection(section.id)"
           >
             <span class="font-semibold text-gray-900">{{ section.title }}</span>
             <div class="flex items-center gap-2">
@@ -188,19 +210,38 @@ function sectionVisible(section: Section) {
           </button>
 
           <div v-show="expandedSections[section.id] !== false">
-            <template v-for="test in section.tests" :key="test.id">
-              <div v-if="testVisible(test)" class="border-t border-gray-100 px-4 py-3">
-                <h3 class="font-medium text-gray-800 text-sm mb-2">{{ test.title }}</h3>
+            <template
+              v-for="test in section.tests"
+              :key="test.id"
+            >
+              <div
+                v-if="testVisible(test)"
+                class="border-t border-gray-100 px-4 py-3"
+              >
+                <h3 class="font-medium text-gray-800 text-sm mb-2">
+                  {{ test.title }}
+                </h3>
 
-                <div v-if="test.steps.length" class="mb-2">
-                  <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Steps</div>
+                <div
+                  v-if="test.steps.length"
+                  class="mb-2"
+                >
+                  <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">
+                    Steps
+                  </div>
                   <ol class="list-decimal list-inside text-sm text-gray-600 space-y-0.5 ml-1">
-                    <li v-for="(step, i) in test.steps" :key="i" v-html="formatText(step)" />
+                    <li
+                      v-for="(step, i) in test.steps"
+                      :key="i"
+                      v-html="formatText(step)"
+                    />
                   </ol>
                 </div>
 
                 <div>
-                  <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Verify</div>
+                  <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">
+                    Verify
+                  </div>
                   <div class="space-y-1.5">
                     <label
                       v-for="item in test.verifyItems"
@@ -210,9 +251,9 @@ function sectionVisible(section: Section) {
                       <input
                         type="checkbox"
                         :checked="checks[item.id] || false"
-                        @change="toggleCheck(item.id)"
                         class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 shrink-0"
-                      />
+                        @change="toggleCheck(item.id)"
+                      >
                       <span
                         class="group-hover:text-gray-900"
                         :class="checks[item.id] ? 'line-through text-gray-400' : 'text-gray-700'"

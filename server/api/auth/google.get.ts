@@ -1,8 +1,8 @@
+import { sql } from 'drizzle-orm'
 import { normalizeGoogleUser } from '~~/server/utils/auth'
 import { getStripeCustomer } from '~~/server/utils/stripeUtils'
 import { useDB } from '~~/server/database'
 import { users } from '~~/server/database/schema'
-import { sql } from 'drizzle-orm'
 import { sendWelcomeEmail } from '~~/server/services/welcomeEmail'
 import { sendVerifyUserEmail } from '~~/server/services/verifyUserEmail'
 import { generateVerificationToken, generateVerificationUrl } from '~~/server/utils/emailVerification'
@@ -12,13 +12,13 @@ export default defineOAuthGoogleEventHandler({
     const normalizedUser = normalizeGoogleUser(user)
     type NewUser = typeof users.$inferInsert
     const db = useDB()
-    
+
     // Check if user already exists before insert/update
     const existingUser = await db.query.users.findFirst({
       where: (users, { eq }) => eq(users.email, normalizedUser.email)
     })
     const isNewUser = !existingUser
-    
+
     await db.insert(users)
       .values({
         email: normalizedUser.email,
@@ -26,7 +26,7 @@ export default defineOAuthGoogleEventHandler({
         firstName: normalizedUser.givenName,
         lastName: normalizedUser.familyName,
         picture: normalizedUser.picture,
-        emailVerified: normalizedUser.emailVerified,
+        emailVerified: normalizedUser.emailVerified
       } as NewUser)
       .onConflictDoUpdate({
         target: users.email,
@@ -35,7 +35,7 @@ export default defineOAuthGoogleEventHandler({
           firstName: normalizedUser.givenName,
           lastName: normalizedUser.familyName,
           picture: normalizedUser.picture,
-          emailVerified: sql`CASE WHEN ${users.emailVerified} = 0 THEN ${normalizedUser.emailVerified} ELSE ${users.emailVerified} END`,
+          emailVerified: sql`CASE WHEN ${users.emailVerified} = 0 THEN ${normalizedUser.emailVerified} ELSE ${users.emailVerified} END`
         }
       })
 
@@ -46,9 +46,9 @@ export default defineOAuthGoogleEventHandler({
 
     if (normalizedUser.emailVerified || finalUser?.emailVerified) {
       normalizedUser.stripeCustomerId = await getStripeCustomer(user.email)
-      normalizedUser.isAdmin = finalUser?.isAdmin || false;
+      normalizedUser.isAdmin = finalUser?.isAdmin || false
       await setUserSession(event, { user: normalizedUser })
-      
+
       // Send welcome email for new users
       if (isNewUser) {
         try {
@@ -56,38 +56,41 @@ export default defineOAuthGoogleEventHandler({
             customerName: normalizedUser.name,
             customerEmail: normalizedUser.email
           })
-        } catch (error) {
+        }
+        catch (error) {
           console.error('Failed to send welcome email:', error)
         }
       }
-      
+
       const query = getQuery(event)
       const redirect = query.state ? decodeURIComponent(query.state as string) : '/order'
-      if(!redirect.includes('checkout') && normalizedUser.isAdmin )  {
+      if (!redirect.includes('checkout') && normalizedUser.isAdmin) {
         return sendRedirect(event, '/admin')
       }
       return sendRedirect(event, redirect)
-    } else {
+    }
+    else {
       // Email is not verified through OAuth, send verification email
       try {
         const baseUrl = getHeader(event, 'origin') || process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000'
         const query = getQuery(event)
         const redirectUrl = query.state ? decodeURIComponent(query.state as string) : '/order'
-        const verificationToken = await generateVerificationToken(normalizedUser.email,'oauth', redirectUrl)
-        const verificationUrl =  generateVerificationUrl(baseUrl, verificationToken)
+        const verificationToken = await generateVerificationToken(normalizedUser.email, 'oauth', redirectUrl)
+        const verificationUrl = generateVerificationUrl(baseUrl, verificationToken)
 
         await sendVerifyUserEmail(event, {
           customerName: normalizedUser.name,
           customerEmail: normalizedUser.email,
           verificationUrl
         })
-      } catch (error) {
+      }
+      catch (error) {
         console.error('Failed to send verification email:', error)
       }
 
       throw createError({
         statusCode: 403,
-        message: 'Check your email for a verification link.',
+        message: 'Check your email for a verification link.'
       })
     }
   }

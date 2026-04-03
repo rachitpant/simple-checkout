@@ -1,19 +1,21 @@
 <script setup lang="ts">
-import { Users } from 'lucide-vue-next';
+import { Users } from 'lucide-vue-next'
 
 useHead({
   title: 'Your Store Name',
   meta: [
-    { name: 'description', content: 'Your store description goes here.' },
-  ],
-});
+    { name: 'description', content: 'Your store description goes here.' }
+  ]
+})
 </script>
 
 <template>
   <!-- Hero Section -->
   <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-600 to-blue-800 pt-20">
     <div class="text-center text-white px-4">
-      <h1 class="text-6xl md:text-8xl font-bold mb-6">Your Store Name</h1>
+      <h1 class="text-6xl md:text-8xl font-bold mb-6">
+        Your Store Name
+      </h1>
       <p class="text-xl md:text-2xl mb-8 text-blue-100 max-w-2xl mx-auto">
         Your tagline or value proposition goes here. Describe what makes your store special.
       </p>
@@ -37,28 +39,42 @@ useHead({
   <!-- Features Section -->
   <div class="py-20 bg-white">
     <div class="max-w-6xl mx-auto px-4">
-      <h2 class="text-4xl font-bold text-center mb-12">Why Choose Us</h2>
+      <h2 class="text-4xl font-bold text-center mb-12">
+        Why Choose Us
+      </h2>
       <div class="grid md:grid-cols-3 gap-8">
         <div class="text-center p-6">
           <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <span class="text-2xl">1</span>
           </div>
-          <h3 class="text-xl font-bold mb-2">Feature One</h3>
-          <p class="text-gray-600">Description of your first key feature or benefit.</p>
+          <h3 class="text-xl font-bold mb-2">
+            Feature One
+          </h3>
+          <p class="text-gray-600">
+            Description of your first key feature or benefit.
+          </p>
         </div>
         <div class="text-center p-6">
           <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <span class="text-2xl">2</span>
           </div>
-          <h3 class="text-xl font-bold mb-2">Feature Two</h3>
-          <p class="text-gray-600">Description of your second key feature or benefit.</p>
+          <h3 class="text-xl font-bold mb-2">
+            Feature Two
+          </h3>
+          <p class="text-gray-600">
+            Description of your second key feature or benefit.
+          </p>
         </div>
         <div class="text-center p-6">
           <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <span class="text-2xl">3</span>
           </div>
-          <h3 class="text-xl font-bold mb-2">Feature Three</h3>
-          <p class="text-gray-600">Description of your third key feature or benefit.</p>
+          <h3 class="text-xl font-bold mb-2">
+            Feature Three
+          </h3>
+          <p class="text-gray-600">
+            Description of your third key feature or benefit.
+          </p>
         </div>
       </div>
     </div>
@@ -67,7 +83,9 @@ useHead({
   <!-- Testimonials Section -->
   <div class="py-20 bg-gray-50">
     <div class="max-w-7xl mx-auto px-4">
-      <h2 class="text-4xl font-bold text-center mb-12">What Our Customers Say</h2>
+      <h2 class="text-4xl font-bold text-center mb-12">
+        What Our Customers Say
+      </h2>
       <div class="grid md:grid-cols-3 gap-8">
         <div class="bg-white p-8 rounded-3xl shadow-lg">
           <div class="flex items-center mb-6">
@@ -75,8 +93,12 @@ useHead({
               <Users class="w-6 h-6 text-blue-600" />
             </div>
             <div class="ml-4">
-              <h3 class="font-bold text-lg">Customer Name</h3>
-              <p class="text-gray-500">Location</p>
+              <h3 class="font-bold text-lg">
+                Customer Name
+              </h3>
+              <p class="text-gray-500">
+                Location
+              </p>
             </div>
           </div>
           <p class="text-gray-600 text-lg">
@@ -89,8 +111,12 @@ useHead({
               <Users class="w-6 h-6 text-blue-600" />
             </div>
             <div class="ml-4">
-              <h3 class="font-bold text-lg">Customer Name</h3>
-              <p class="text-gray-500">Location</p>
+              <h3 class="font-bold text-lg">
+                Customer Name
+              </h3>
+              <p class="text-gray-500">
+                Location
+              </p>
             </div>
           </div>
           <p class="text-gray-600 text-lg">
@@ -103,8 +129,12 @@ useHead({
               <Users class="w-6 h-6 text-blue-600" />
             </div>
             <div class="ml-4">
-              <h3 class="font-bold text-lg">Customer Name</h3>
-              <p class="text-gray-500">Location</p>
+              <h3 class="font-bold text-lg">
+                Customer Name
+              </h3>
+              <p class="text-gray-500">
+                Location
+              </p>
             </div>
           </div>
           <p class="text-gray-600 text-lg">
@@ -118,7 +148,9 @@ useHead({
   <!-- CTA Section -->
   <div class="py-20 bg-blue-600">
     <div class="max-w-4xl mx-auto px-4 text-center">
-      <h2 class="text-4xl font-bold mb-4 text-white">Ready to Get Started?</h2>
+      <h2 class="text-4xl font-bold mb-4 text-white">
+        Ready to Get Started?
+      </h2>
       <p class="text-xl text-blue-100 mb-8">
         Join our customers and experience the difference.
       </p>

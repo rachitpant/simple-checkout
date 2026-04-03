@@ -62,7 +62,8 @@ const toggleFilter = (filterId: number) => {
   const idx = activeFilters.value.indexOf(filterId)
   if (idx >= 0) {
     activeFilters.value.splice(idx, 1)
-  } else {
+  }
+  else {
     activeFilters.value.push(filterId)
   }
 }
@@ -81,7 +82,7 @@ const filteredMenu = computed(() => {
       items: category.items.filter((item: MenuItemWithFilters) => {
         const itemFilterIds = (item.filters || []).map(f => f.id)
         return activeFilters.value.every(fId => itemFilterIds.includes(fId))
-      }),
+      })
     }))
     .filter(category => category.items.length > 0)
 })
@@ -426,7 +427,7 @@ const decrementCustomizeQty = () => {
           <div
             v-if="categorizedMenu.length > 1 && availableFilters.length > 0"
             class="w-px h-6 bg-gray-300 mx-1 flex-shrink-0"
-          ></div>
+          />
 
           <button
             v-for="filter in availableFilters"

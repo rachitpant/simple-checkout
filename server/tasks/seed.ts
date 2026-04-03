@@ -30,14 +30,14 @@ const seedMenuItems = [
 
 const seedFilters = [
   { name: 'Vegan', sortOrder: 0 },
-  { name: 'Vegetarian', sortOrder: 1 },
+  { name: 'Vegetarian', sortOrder: 1 }
 ]
 
 const seedItemFilters: Record<string, string[]> = {
   'Spring Rolls': ['Vegan', 'Vegetarian'],
   'Bruschetta': ['Vegetarian'],
   'Margherita Pizza': ['Vegetarian'],
-  'Fresh Lemonade': ['Vegan', 'Vegetarian'],
+  'Fresh Lemonade': ['Vegan', 'Vegetarian']
 }
 
 const seedOperatingHours = [
@@ -90,7 +90,7 @@ export default defineTask({
     const filterMap = new Map(insertedFilters.map(f => [f.name, f.id]))
 
     // Insert item-filter associations
-    const itemFilterValues: { menuItemId: number; filterId: number }[] = []
+    const itemFilterValues: { menuItemId: number, filterId: number }[] = []
     for (const [itemName, filterNames] of Object.entries(seedItemFilters)) {
       const itemId = itemMap.get(itemName)
       if (!itemId) continue

@@ -1,12 +1,12 @@
-import { useDB } from '~~/server/database';
-import { restaurantSettings } from '~~/server/database/schema';
-import { requireAdminSession } from '~~/server/utils/auth';
-import { eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm'
+import { useDB } from '~~/server/database'
+import { restaurantSettings } from '~~/server/database/schema'
+import { requireAdminSession } from '~~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
-  await requireAdminSession(event);
+  await requireAdminSession(event)
 
-  let settings = await useDB().select().from(restaurantSettings).where(eq(restaurantSettings.id, 1)).get();
+  let settings = await useDB().select().from(restaurantSettings).where(eq(restaurantSettings.id, 1)).get()
 
   // Auto-create default settings row if it doesn't exist
   if (!settings) {
@@ -19,11 +19,11 @@ export default defineEventHandler(async (event) => {
         pickupSlotInterval: 15,
         pickupSlotWindowHours: 2.5,
         createdAt: new Date(),
-        updatedAt: new Date(),
+        updatedAt: new Date()
       })
       .returning()
-      .get();
+      .get()
   }
 
-  return { data: settings };
-});
+  return { data: settings }
+})

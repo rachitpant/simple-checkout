@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
     if (user) {
       // Generate password reset token
       const token = await generatePasswordResetToken(lowercaseEmail, redirectUrl)
-      
+
       // Generate reset URL
       const baseUrl = getHeader(event, 'origin') || process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000'
       const resetUrl = generatePasswordResetUrl(baseUrl, token)
@@ -43,7 +43,8 @@ export default defineEventHandler(async (event) => {
       success: true,
       message: 'If an account with that email exists, we have sent a password reset link.'
     }
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Forgot password error:', error)
     throw createError({
       statusCode: 500,

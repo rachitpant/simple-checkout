@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
   if (!couponCode || typeof couponCode !== 'string') {
     throw createError({
       statusCode: 400,
-      message: 'Coupon code is required',
+      message: 'Coupon code is required'
     })
   }
 
@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
   if (!paymentIntentId || paymentIntentId.length === 0) {
     throw createError({
       statusCode: 400,
-      message: 'No active payment intent found',
+      message: 'No active payment intent found'
     })
   }
 
@@ -41,7 +41,7 @@ export default defineEventHandler(async (event) => {
   if (!couponResult.isValid) {
     throw createError({
       statusCode: 400,
-      message: couponResult.errorMessage || 'Invalid coupon',
+      message: couponResult.errorMessage || 'Invalid coupon'
     })
   }
 
@@ -56,8 +56,8 @@ export default defineEventHandler(async (event) => {
     metadata: {
       couponCode: couponResult.couponCode,
       couponDiscountAmount: couponResult.discountAmount.toFixed(2),
-      originalAmount: cartTotal.toFixed(2),
-    },
+      originalAmount: cartTotal.toFixed(2)
+    }
   })
 
   // Update the existing pending_carts row with validated cart items
@@ -65,7 +65,7 @@ export default defineEventHandler(async (event) => {
   await db.update(pendingCarts)
     .set({
       paymentIntentId,
-      validatedCartItems: JSON.stringify(simplifiedCartItems),
+      validatedCartItems: JSON.stringify(simplifiedCartItems)
     })
     .where(eq(pendingCarts.cartRefId, cartRefId))
 

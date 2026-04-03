@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   if (!cartRefId) {
     throw createError({
       statusCode: 400,
-      message: 'cartRefId is required',
+      message: 'cartRefId is required'
     })
   }
 
@@ -21,12 +21,12 @@ export default defineEventHandler(async (event) => {
   if (!row) {
     throw createError({
       statusCode: 404,
-      message: 'Cart not found',
+      message: 'Cart not found'
     })
   }
 
   return {
     cartItems: JSON.parse(row.cartItems),
-    lastUpdatedAt: row.lastUpdatedAt ? Math.floor(row.lastUpdatedAt.getTime() / 1000) : 0,
+    lastUpdatedAt: row.lastUpdatedAt ? Math.floor(row.lastUpdatedAt.getTime() / 1000) : 0
   }
 })

@@ -1,5 +1,5 @@
-import { sql } from 'drizzle-orm';
-import { integer, sqliteTable, text, real, check, unique, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm'
+import { integer, sqliteTable, text, real, check, unique, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const menuCategories = sqliteTable('menu_categories', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -13,7 +13,7 @@ export const menuCategories = sqliteTable('menu_categories', {
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
-});
+})
 
 export const menuFilters = sqliteTable('menu_filters', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -24,8 +24,8 @@ export const menuFilters = sqliteTable('menu_filters', {
     .default(sql`(cast(strftime('%s','now') as int))`),
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`),
-});
+    .default(sql`(cast(strftime('%s','now') as int))`)
+})
 
 export const menuItems = sqliteTable('menu_items', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -38,9 +38,9 @@ export const menuItems = sqliteTable('menu_items', {
   sortOrder: integer('sort_order').notNull().default(0),
   available: integer('available', { mode: 'boolean' }).notNull().default(true),
   hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
-  availableStartTime: text('available_start_time'),  // HH:MM format, e.g. "11:00"
-  availableEndTime: text('available_end_time'),       // HH:MM format, e.g. "21:00"
-  availableDays: text('available_days'),              // Comma-separated day numbers: "0,6" (0=Sun, 6=Sat)
+  availableStartTime: text('available_start_time'), // HH:MM format, e.g. "11:00"
+  availableEndTime: text('available_end_time'), // HH:MM format, e.g. "21:00"
+  availableDays: text('available_days'), // Comma-separated day numbers: "0,6" (0=Sun, 6=Sat)
   options: text('options'), // JSON: MenuItemOptionGroup[]
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
@@ -48,7 +48,7 @@ export const menuItems = sqliteTable('menu_items', {
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
-}, (table) => [
+}, table => [
   check('valid_menu_item_fields', sql`
     ${table.name} != '' AND
     ${table.price} != '' AND
@@ -59,15 +59,15 @@ export const menuItems = sqliteTable('menu_items', {
     ${table.createdAt} > 0 AND
     ${table.updatedAt} > 0
   `)
-]);
+])
 
 export const menuItemFilters = sqliteTable('menu_item_filters', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   menuItemId: integer('menu_item_id').notNull().references(() => menuItems.id, { onDelete: 'cascade' }),
-  filterId: integer('filter_id').notNull().references(() => menuFilters.id, { onDelete: 'cascade' }),
-}, (table) => [
-  unique('unique_item_filter').on(table.menuItemId, table.filterId),
-]);
+  filterId: integer('filter_id').notNull().references(() => menuFilters.id, { onDelete: 'cascade' })
+}, table => [
+  unique('unique_item_filter').on(table.menuItemId, table.filterId)
+])
 
 export const users = sqliteTable('users', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -90,7 +90,7 @@ export const users = sqliteTable('users', {
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
-});
+})
 
 export const orders = sqliteTable('orders', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -114,7 +114,7 @@ export const orders = sqliteTable('orders', {
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
-}, (table) => ({
+}, table => ({
   check: check('valid_order', sql`
     ${table.status} IN ('pending', 'completed', 'cancelled', 'refunded', 'partly-refunded') AND
     ${table.orderType} IN ('online', 'onsite') AND
@@ -126,7 +126,7 @@ export const orders = sqliteTable('orders', {
     ${table.name} != '' AND
     ${table.phoneNumber}!= ''
   `)
-}));
+}))
 
 export const orderItems = sqliteTable('order_items', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -144,7 +144,7 @@ export const orderItems = sqliteTable('order_items', {
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
-});
+})
 
 export const refunds = sqliteTable('refunds', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -155,12 +155,12 @@ export const refunds = sqliteTable('refunds', {
   reason: text('reason'),
   refundInitiatedOn: integer('created_at', { mode: 'timestamp' })
     .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`),
-}, (table) => ({
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, table => ({
   check: check('valid_refund', sql`
     ${table.amount} > 0
   `)
-}));
+}))
 
 export const coupons = sqliteTable('coupons', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -181,7 +181,7 @@ export const coupons = sqliteTable('coupons', {
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
-}, (table) => [
+}, table => [
   check('valid_coupon_fields', sql`
     ${table.code} != '' AND
     ${table.discountType} IN ('percentage', 'flat') AND
@@ -207,7 +207,7 @@ export const coupons = sqliteTable('coupons', {
     ${table.usageCount} >= 0 AND
     (${table.isActive} IN (0, 1))
   `)
-]);
+])
 
 // Operating hours per day of week
 export const operatingHours = sqliteTable('operating_hours', {
@@ -222,9 +222,9 @@ export const operatingHours = sqliteTable('operating_hours', {
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
-}, (table) => [
+}, table => [
   unique().on(table.dayOfWeek)
-]);
+])
 
 // Single-row restaurant settings
 export const restaurantSettings = sqliteTable('restaurant_settings', {
@@ -241,9 +241,9 @@ export const restaurantSettings = sqliteTable('restaurant_settings', {
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
-}, (table) => [
+}, table => [
   check('single_row', sql`${table.id} = 1`)
-]);
+])
 
 // Pending carts: stores cart JSON keyed by cartRefId (UUID)
 // Cart exists from first item add, before any payment intent
@@ -258,7 +258,7 @@ export const pendingCarts = sqliteTable('pending_carts', {
     .default(sql`(cast(strftime('%s','now') as int))`),
   lastUpdatedAt: integer('last_updated_at', { mode: 'timestamp' })
     .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`),
+    .default(sql`(cast(strftime('%s','now') as int))`)
 })
 
 // Placeholder tables for future options phase
@@ -276,7 +276,7 @@ export const optionGroups = sqliteTable('option_groups', {
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
-});
+})
 
 export const optionItems = sqliteTable('option_items', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -291,4 +291,4 @@ export const optionItems = sqliteTable('option_items', {
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
-});
+})

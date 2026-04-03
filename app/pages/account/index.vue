@@ -40,46 +40,68 @@ definePageMeta({
       <div v-if="!isEditing">
         <div class="grid grid-cols-1 gap-6">
           <div>
-            <h3 class="text-lg font-medium text-gray-900 pb-2 border-b-2 border-primary-light inline-block">Profile Information</h3>
+            <h3 class="text-lg font-medium text-gray-900 pb-2 border-b-2 border-primary-light inline-block">
+              Profile Information
+            </h3>
             <div class="mt-4 space-y-4">
               <div class="grid grid-cols-2 gap-4">
                 <div>
-                  <dt class="text-sm font-medium text-gray-500">First Name</dt>
-                  <dd class="mt-1 text-sm text-gray-900">{{ profile.firstName }}</dd>
+                  <dt class="text-sm font-medium text-gray-500">
+                    First Name
+                  </dt>
+                  <dd class="mt-1 text-sm text-gray-900">
+                    {{ profile.firstName }}
+                  </dd>
                 </div>
                 <div>
-                  <dt class="text-sm font-medium text-gray-500">Last Name</dt>
-                  <dd class="mt-1 text-sm text-gray-900">{{ profile.lastName }}</dd>
+                  <dt class="text-sm font-medium text-gray-500">
+                    Last Name
+                  </dt>
+                  <dd class="mt-1 text-sm text-gray-900">
+                    {{ profile.lastName }}
+                  </dd>
                 </div>
               </div>
               <div>
-                <dt class="text-sm font-medium text-gray-500">Email</dt>
-                <dd class="mt-1 text-sm text-gray-900">{{ profile.email }}</dd>
+                <dt class="text-sm font-medium text-gray-500">
+                  Email
+                </dt>
+                <dd class="mt-1 text-sm text-gray-900">
+                  {{ profile.email }}
+                </dd>
               </div>
               <div>
-                <dt class="text-sm font-medium text-gray-500">Phone</dt>
-                <dd class="mt-1 text-sm text-gray-900">{{ profile.phone }}</dd>
+                <dt class="text-sm font-medium text-gray-500">
+                  Phone
+                </dt>
+                <dd class="mt-1 text-sm text-gray-900">
+                  {{ profile.phone }}
+                </dd>
               </div>
             </div>
           </div>
         </div>
         <div class="mt-6">
           <button
-            @click="startEditing"
             class="btn-primary"
+            @click="startEditing"
           >
             Edit Profile
           </button>
         </div>
       </div>
 
-      <form v-else @submit.prevent="saveProfile" class="space-y-6">
+      <form
+        v-else
+        class="space-y-6"
+        @submit.prevent="saveProfile"
+      >
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label class="label">First Name</label>
             <input
-              type="text"
               v-model="editedProfile.firstName"
+              type="text"
               class="input"
               required
             >
@@ -87,8 +109,8 @@ definePageMeta({
           <div>
             <label class="label">Last Name</label>
             <input
-              type="text"
               v-model="editedProfile.lastName"
+              type="text"
               class="input"
               required
             >
@@ -97,8 +119,8 @@ definePageMeta({
         <div>
           <label class="label">Email</label>
           <input
-            type="email"
             v-model="editedProfile.email"
+            type="email"
             class="input"
             required
           >
@@ -106,8 +128,8 @@ definePageMeta({
         <div>
           <label class="label">Phone</label>
           <input
-            type="tel"
             v-model="editedProfile.phone"
+            type="tel"
             class="input"
             required
           >
@@ -121,8 +143,8 @@ definePageMeta({
           </button>
           <button
             type="button"
-            @click="cancelEditing"
             class="btn-secondary"
+            @click="cancelEditing"
           >
             Cancel
           </button>

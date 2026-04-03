@@ -38,7 +38,10 @@ const tabs = {
                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                 ]"
               >
-                <component :is="tab.icon" class="w-5 h-5" />
+                <component
+                  :is="tab.icon"
+                  class="w-5 h-5"
+                />
                 {{ tab.label }}
               </NuxtLink>
             </nav>
@@ -52,4 +55,4 @@ const tabs = {
       </div>
     </NuxtLayout>
   </div>
-</template> 
+</template>

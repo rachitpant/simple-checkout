@@ -265,7 +265,7 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
         email: customerEmail,
         name: customerName,
         paymentIntentId: paymentIntent.id,
-        ...(pickupTimeDate ? { pickupTime: pickupTimeDate } : {}),
+        ...(pickupTimeDate ? { pickupTime: pickupTimeDate } : {})
       }).returning()
 
       // Generate unguessable display order ID from payment intent ID
@@ -299,7 +299,7 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
             quantity: cartItem.quantity,
             price: cartItem.price,
             selectedOptions: cartItem.selectedOptions ? JSON.stringify(cartItem.selectedOptions) : null,
-            specialInstructions: cartItem.specialInstructions || null,
+            specialInstructions: cartItem.specialInstructions || null
           }) as BatchItem<'sqlite'>
         )
       }

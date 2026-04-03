@@ -1,7 +1,7 @@
-import { defineStore } from 'pinia';
-import { computed, ref } from 'vue';
-import type { MenuItem, MenuCategoryWithItems, MenuFilter } from '~~/types';
-import { isItemCurrentlyAvailable } from '~/composables/useAvailability';
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import type { MenuItem, MenuCategoryWithItems, MenuFilter } from '~~/types'
+import { isItemCurrentlyAvailable } from '~/composables/useAvailability'
 
 export const useMenuStore = defineStore('menu', () => {
   const items = ref<MenuItem[]>([])
@@ -13,8 +13,9 @@ export const useMenuStore = defineStore('menu', () => {
   const fetchInventory = async () => {
     try {
       items.value = await $fetch<MenuItem[]>('/api/inventory')
-      return items.value;
-    } catch (error) {
+      return items.value
+    }
+    catch (error) {
       console.error('Error fetching menu items:', error)
     }
   }
@@ -41,8 +42,9 @@ export const useMenuStore = defineStore('menu', () => {
       }
       filters.value = Array.from(filterMap.values()).sort((a, b) => a.sortOrder - b.sortOrder)
 
-      return menu.value;
-    } catch (error) {
+      return menu.value
+    }
+    catch (error) {
       console.error('Error fetching menu:', error)
     }
   }
@@ -79,9 +81,9 @@ export const useMenuStore = defineStore('menu', () => {
     return $fetch<MenuItem>('/api/inventory', {
       method: 'POST',
       body: newItem
-    }).then(addedItem => {
-      items.value.push(addedItem);
-      return addedItem;
+    }).then((addedItem) => {
+      items.value.push(addedItem)
+      return addedItem
     })
   }
 
@@ -101,6 +103,6 @@ export const useMenuStore = defineStore('menu', () => {
     getFilters,
     getItemById,
     updateItem,
-    addItem,
+    addItem
   }
 })

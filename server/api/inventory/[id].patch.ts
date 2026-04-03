@@ -1,29 +1,30 @@
-import { useDB } from '~~/server/database';
-import { menuItems } from '~~/server/database/schema';
-import type { MenuItem } from '~~/types';
-import { eq } from 'drizzle-orm';
-import { requireAdminSession } from '~~/server/utils/auth';
+import { eq } from 'drizzle-orm'
+import { useDB } from '~~/server/database'
+import { menuItems } from '~~/server/database/schema'
+import type { MenuItem } from '~~/types'
+import { requireAdminSession } from '~~/server/utils/auth'
 
 const unableToUpdateMenuItemError = createError({
   statusCode: 422,
-  message: 'Unable to save the menu item. Please fill in all fields, ensure the item has an image, and enter a valid price greater than 0.',
+  message: 'Unable to save the menu item. Please fill in all fields, ensure the item has an image, and enter a valid price greater than 0.'
 })
 
 export default defineEventHandler(async (event) => {
-  await requireAdminSession(event);
-  const id = parseInt(event.context.params!.id);
-  const { createdAt, updatedAt, ...updatesWithoutTimeStamp } = await readBody(event);
+  await requireAdminSession(event)
+  const id = parseInt(event.context.params!.id)
+  const { createdAt, updatedAt, ...updatesWithoutTimeStamp } = await readBody(event)
 
   try {
     const updatedMenuItem = await useDB().update(menuItems)
       .set(updatesWithoutTimeStamp)
       .where(eq(menuItems.id, id))
       .returning()
-      .get();
+      .get()
 
-    setResponseStatus(event, 200);
-    return updatedMenuItem as MenuItem;
-  } catch (error) {
-    throw unableToUpdateMenuItemError;
+    setResponseStatus(event, 200)
+    return updatedMenuItem as MenuItem
   }
-});
+  catch (error) {
+    throw unableToUpdateMenuItemError
+  }
+})

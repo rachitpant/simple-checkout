@@ -25,8 +25,8 @@ export const sendVerifyUserEmail = async (event: H3Event, data: VerifyUserEmailD
 
     console.log('Verification email sent successfully')
     return result
-
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Error sending verification email:', error)
     throw error
   }

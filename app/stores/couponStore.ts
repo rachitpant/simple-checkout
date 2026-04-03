@@ -10,8 +10,8 @@ export const useCouponStore = defineStore('coupon', () => {
 
   // Computed getters
   const getAllCoupons = computed(() => coupons.value)
-  
-  const getActiveCoupons = computed(() => 
+
+  const getActiveCoupons = computed(() =>
     coupons.value.filter(coupon => coupon.isActive && !isCouponExpired(coupon))
   )
 
@@ -28,7 +28,8 @@ export const useCouponStore = defineStore('coupon', () => {
         return format(dateValue, 'MMM dd, yyyy HH:mm')
       }
       return format(parseISO(dateValue), 'MMM dd, yyyy HH:mm')
-    } catch {
+    }
+    catch {
       return 'Invalid date'
     }
   }
@@ -40,7 +41,8 @@ export const useCouponStore = defineStore('coupon', () => {
         return `${display} (max $${coupon.maxDiscountAmount.toFixed(2)})`
       }
       return display
-    } else {
+    }
+    else {
       return `$${coupon.flatDiscountAmount?.toFixed(2) || '0.00'}`
     }
   }
@@ -49,15 +51,17 @@ export const useCouponStore = defineStore('coupon', () => {
   const fetchCoupons = async () => {
     loading.value = true
     error.value = null
-    
+
     try {
       const { data } = await $fetch<{ data: Coupon[] }>('/api/admin/coupons')
       coupons.value = data
-    } catch (err: any) {
+    }
+    catch (err: any) {
       error.value = err.message || 'Failed to fetch coupons'
       console.error('Error fetching coupons:', err)
       throw err
-    } finally {
+    }
+    finally {
       loading.value = false
     }
   }
@@ -65,19 +69,21 @@ export const useCouponStore = defineStore('coupon', () => {
   const createCoupon = async (couponData: CreateCouponData) => {
     loading.value = true
     error.value = null
-    
+
     try {
       const { data } = await $fetch<{ data: Coupon }>('/api/admin/coupons', {
         method: 'POST',
         body: couponData
       })
-      
+
       coupons.value.push(data)
-    } catch (err: any) {
+    }
+    catch (err: any) {
       error.value = err.message || 'Failed to create coupon'
       console.error('Error creating coupon:', err)
       throw err
-    } finally {
+    }
+    finally {
       loading.value = false
     }
   }
@@ -85,22 +91,24 @@ export const useCouponStore = defineStore('coupon', () => {
   const updateCoupon = async (id: number, updateData: UpdateCouponData) => {
     loading.value = true
     error.value = null
-    
+
     try {
       const { data } = await $fetch<{ data: Coupon }>(`/api/admin/coupons/${id}`, {
         method: 'PUT',
         body: updateData
       })
-      
+
       const index = coupons.value.findIndex(c => c.id === id)
       if (index !== -1) {
         coupons.value[index] = data
       }
-    } catch (err: any) {
+    }
+    catch (err: any) {
       error.value = err.message || 'Failed to update coupon'
       console.error('Error updating coupon:', err)
       throw err
-    } finally {
+    }
+    finally {
       loading.value = false
     }
   }
@@ -114,17 +122,17 @@ export const useCouponStore = defineStore('coupon', () => {
     coupons,
     loading,
     error,
-    
+
     // Getters
     getAllCoupons,
     getActiveCoupons,
-    
+
     // Actions
     fetchCoupons,
     createCoupon,
     updateCoupon,
     getCouponById,
-    
+
     // Helpers
     isCouponExpired,
     formatDate,

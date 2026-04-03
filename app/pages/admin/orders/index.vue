@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { useOrderStore } from '~/stores/orderStore'
 import * as XLSX from 'xlsx'
-import { useCookie } from '#app';
+import { useOrderStore } from '~/stores/orderStore'
+import { useCookie } from '#app'
 
 const orderStore = useOrderStore()
 const menuStore = useMenuStore()
@@ -12,7 +12,7 @@ const statusFilter = ref<'all' | 'pending' | 'completed' | 'cancelled'>('all')
 const dateRangeFilter = useCookie<string>('order-date-filter', {
   default: () => 'today',
   maxAge: 34560000, // seconds
-  sameSite: 'lax',
+  sameSite: 'lax'
 })
 
 const searchQuery = ref('')
@@ -30,10 +30,10 @@ const filteredOrders = computed(() => {
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
     orders = orders.filter(order =>
-      order.id.toString().includes(query) ||
-      order.displayOrderId?.toLowerCase().includes(query) ||
-      order.name?.toLowerCase().includes(query) ||
-      order.email?.toLowerCase().includes(query)
+      order.id.toString().includes(query)
+      || order.displayOrderId?.toLowerCase().includes(query)
+      || order.name?.toLowerCase().includes(query)
+      || order.email?.toLowerCase().includes(query)
     )
   }
 
@@ -48,7 +48,7 @@ const downloadOrders = () => {
   }
 
   // Prepare data for Excel
-  const excelData = filteredOrders.value.map(order => {
+  const excelData = filteredOrders.value.map((order) => {
     // Format customer info with line breaks
     const customerInfo = [
       order.name,
@@ -57,7 +57,7 @@ const downloadOrders = () => {
     ].filter(info => info).join('\n')
 
     // Format items with line breaks
-    const itemsInfo = order.items.map(item => {
+    const itemsInfo = order.items.map((item) => {
       const product = menuStore.getItemById(item.menuItemId)
       const productName = product?.shortName
       return `${productName} : ${item.quantity}`
@@ -80,7 +80,7 @@ const downloadOrders = () => {
       'Status': order.status.charAt(0).toUpperCase() + order.status.slice(1),
       'Items': itemsInfo,
       'Total Items': order.items.length,
-      'Amount': pricingInfo,
+      'Amount': pricingInfo
     }
   })
 
@@ -96,7 +96,7 @@ const downloadOrders = () => {
     { wch: 12 }, // Status
     { wch: 40 }, // Items (wider for multi-line)
     { wch: 12 }, // Total Items
-    { wch: 20 }, // Amount (wider for multi-line)
+    { wch: 20 } // Amount (wider for multi-line)
   ]
   ws['!cols'] = colWidths
 
@@ -107,7 +107,8 @@ const downloadOrders = () => {
   let filename = 'orders'
   if (dateRangeFilter.value === 'all-time') {
     filename += '_all_time'
-  } else {
+  }
+  else {
     filename += `_${dateRangeFilter.value}`
   }
 
@@ -162,15 +163,27 @@ definePageMeta({
 <template>
   <div>
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
-      <h1 class="text-2xl font-bold text-gray-900">Orders</h1>
+      <h1 class="text-2xl font-bold text-gray-900">
+        Orders
+      </h1>
       <div class="mt-3 sm:mt-0 space-x-3">
         <button
-          @click="downloadOrders"
           :disabled="filteredOrders.length === 0"
           class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-success hover:bg-success-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-success disabled:bg-gray-300 disabled:cursor-not-allowed"
+          @click="downloadOrders"
         >
-          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          <svg
+            class="w-4 h-4 mr-2"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+            />
           </svg>
           Download Excel
         </button>
@@ -184,15 +197,23 @@ definePageMeta({
     </div>
 
     <!-- Loading state -->
-    <div v-if="orderStore.loading" class="flex justify-center items-center py-8">
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+    <div
+      v-if="orderStore.loading"
+      class="flex justify-center items-center py-8"
+    >
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
     </div>
 
     <!-- Error state -->
-    <div v-else-if="orderStore.error" class="bg-red-50 border border-red-200 rounded-md p-4 mb-6">
+    <div
+      v-else-if="orderStore.error"
+      class="bg-red-50 border border-red-200 rounded-md p-4 mb-6"
+    >
       <div class="flex">
         <div class="ml-3">
-          <h3 class="text-sm font-medium text-red-800">Error loading orders</h3>
+          <h3 class="text-sm font-medium text-red-800">
+            Error loading orders
+          </h3>
           <div class="mt-2 text-sm text-red-700">
             {{ orderStore.error }}
           </div>
@@ -204,39 +225,64 @@ definePageMeta({
     <div class="bg-white shadow rounded-lg p-6 mb-6">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <label for="statusFilter" class="label">Status</label>
+          <label
+            for="statusFilter"
+            class="label"
+          >Status</label>
           <select
             id="statusFilter"
             v-model="statusFilter"
             class="input h-11"
           >
-            <option value="all">All Statuses</option>
-            <option value="pending">Pending</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
+            <option value="all">
+              All Statuses
+            </option>
+            <option value="pending">
+              Pending
+            </option>
+            <option value="completed">
+              Completed
+            </option>
+            <option value="cancelled">
+              Cancelled
+            </option>
           </select>
         </div>
 
         <div>
-          <label for="dateRange" class="label">Date Range</label>
+          <label
+            for="dateRange"
+            class="label"
+          >Date Range</label>
           <select
             id="dateRange"
             v-model="dateRangeFilter"
             class="input h-11"
           >
-            <option value="today">Today</option>
-            <option value="week">This Week</option>
-            <option value="month">This Month</option>
-            <option value="all-time">All Time</option>
+            <option value="today">
+              Today
+            </option>
+            <option value="week">
+              This Week
+            </option>
+            <option value="month">
+              This Month
+            </option>
+            <option value="all-time">
+              All Time
+            </option>
           </select>
         </div>
 
         <div>
-          <label for="searchOrder" class="label">Search</label>
+          <label
+            for="searchOrder"
+            class="label"
+          >Search</label>
           <input
             id="searchOrder"
-            type="text"
             v-model="searchQuery"
+            type="text"
             placeholder="Search by ID, name, or email"
             class="input h-11"
           >
@@ -249,53 +295,94 @@ definePageMeta({
       <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
           <thead class="bg-gray-50">
-          <tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Items</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-          </tr>
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Order ID
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Customer
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Date
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Items
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Total
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Status
+              </th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Actions
+              </th>
+            </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
-          <tr v-for="order in filteredOrders" :key="order.id" class="hover:bg-gray-50">
-            <td class="px-6 py-4 whitespace-nowrap">
-              <NuxtLink :to="`/admin/orders/${order.id}`" class="text-sm font-medium text-primary hover:text-primary-dark">
-                #{{ order.displayOrderId || order.id }}
-              </NuxtLink>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="text-sm font-medium text-gray-900">{{ order.name }}</div>
-              <div class="text-sm text-gray-500">{{ order.email }}</div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="text-sm text-gray-900">{{ orderStore.getFormattedDate(order.createdAt) }}</div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="text-sm text-gray-900">{{ order.items.length }} items</div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="text-sm font-medium text-gray-900">${{ order.orderTotal.toFixed(2) }}</div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <span :class="getStatusBadgeClass(order.status)">
-                {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
-              </span>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-              <NuxtLink :to="`/admin/orders/${order.id}`" class="text-primary hover:text-primary-dark">
-                View
-              </NuxtLink>
-            </td>
-          </tr>
-          <tr v-if="filteredOrders.length === 0">
-            <td colspan="7" class="px-6 py-4 text-center text-gray-500">
-              <div v-if="orderStore.loading">Loading orders...</div>
-              <div v-else>No orders found</div>
-            </td>
-          </tr>
+            <tr
+              v-for="order in filteredOrders"
+              :key="order.id"
+              class="hover:bg-gray-50"
+            >
+              <td class="px-6 py-4 whitespace-nowrap">
+                <NuxtLink
+                  :to="`/admin/orders/${order.id}`"
+                  class="text-sm font-medium text-primary hover:text-primary-dark"
+                >
+                  #{{ order.displayOrderId || order.id }}
+                </NuxtLink>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm font-medium text-gray-900">
+                  {{ order.name }}
+                </div>
+                <div class="text-sm text-gray-500">
+                  {{ order.email }}
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">
+                  {{ orderStore.getFormattedDate(order.createdAt) }}
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">
+                  {{ order.items.length }} items
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm font-medium text-gray-900">
+                  ${{ order.orderTotal.toFixed(2) }}
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span :class="getStatusBadgeClass(order.status)">
+                  {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                <NuxtLink
+                  :to="`/admin/orders/${order.id}`"
+                  class="text-primary hover:text-primary-dark"
+                >
+                  View
+                </NuxtLink>
+              </td>
+            </tr>
+            <tr v-if="filteredOrders.length === 0">
+              <td
+                colspan="7"
+                class="px-6 py-4 text-center text-gray-500"
+              >
+                <div v-if="orderStore.loading">
+                  Loading orders...
+                </div>
+                <div v-else>
+                  No orders found
+                </div>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>

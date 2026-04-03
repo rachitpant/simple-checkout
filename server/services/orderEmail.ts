@@ -66,8 +66,8 @@ export const sendOrderConfirmationEmail = async (event: H3Event, data: OrderEmai
 
     console.log('Order confirmation email sent successfully')
     return result
-
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Error sending order confirmation email:', error)
     throw error
   }

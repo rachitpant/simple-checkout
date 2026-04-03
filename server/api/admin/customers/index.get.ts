@@ -1,14 +1,13 @@
-
-import { useDB } from '~~/server/database';
-import { users } from '~~/server/database/schema';
-import { desc } from 'drizzle-orm';
-import { requireAdminSession } from '~~/server/utils/auth';
+import { desc } from 'drizzle-orm'
+import { useDB } from '~~/server/database'
+import { users } from '~~/server/database/schema'
+import { requireAdminSession } from '~~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
-  await requireAdminSession(event);
-  
-  const db = useDB();
-  
+  await requireAdminSession(event)
+
+  const db = useDB()
+
   try {
     // Fetch all users/customers
     const customersResult = await db
@@ -18,12 +17,12 @@ export default defineEventHandler(async (event) => {
         email: users.email,
         phone: users.phone,
         createdAt: users.createdAt,
-        updatedAt: users.updatedAt,
+        updatedAt: users.updatedAt
         // Add any other customer-related fields from your schema
       })
       .from(users)
       .orderBy(desc(users.createdAt))
-      .all();
+      .all()
 
     // Transform the data to match the Customer interface
     const customers = customersResult.map(customer => ({
@@ -35,15 +34,16 @@ export default defineEventHandler(async (event) => {
       orderCount: 0, // TODO: Calculate from orders table
       totalSpent: 0, // TODO: Calculate from orders table
       lastOrderDate: null, // TODO: Get from orders table
-      notes: '', // TODO: Add notes field to schema if needed
-    }));
+      notes: '' // TODO: Add notes field to schema if needed
+    }))
 
-    return { data: customers };
-  } catch (error) {
-    console.error('Error fetching customers:', error);
+    return { data: customers }
+  }
+  catch (error) {
+    console.error('Error fetching customers:', error)
     throw createError({
       statusCode: 500,
       statusMessage: 'Failed to fetch customers'
-    });
+    })
   }
-});
+})

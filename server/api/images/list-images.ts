@@ -1,5 +1,5 @@
-import type { Image } from '~~/types';
 import { getQuery } from 'h3'
+import type { Image } from '~~/types'
 
 export default eventHandler(async (event) => {
   const query = getQuery(event)

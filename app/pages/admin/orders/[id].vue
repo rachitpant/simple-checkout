@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useOrderStore } from '~/stores/orderStore'
-import type { CancelOrderResponse, Refund } from '~~/types';
+import type { CancelOrderResponse, Refund } from '~~/types'
 import { useCustomerStore } from '~/stores/customerStore'
 import { showInfoToast } from '~/utils/toast'
-
 
 const route = useRoute()
 const orderId = parseInt(route.params.id as string)
@@ -44,9 +43,11 @@ const fetchRefunds = async () => {
   try {
     refundsLoading.value = true
     refunds.value = await $fetch<Refund[]>(`/api/admin/orders/${order.value.id}/refunds`)
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Error fetching refunds:', error)
-  } finally {
+  }
+  finally {
     refundsLoading.value = false
   }
 }
@@ -91,7 +92,8 @@ const openConfirmModal = (action: 'complete' | 'cancel' | 'refund') => {
 watch(refundFullBalance, (newValue) => {
   if (newValue) {
     refundAmount.value = remainingBalance.value
-  } else {
+  }
+  else {
     refundAmount.value = 0
   }
 })
@@ -127,7 +129,8 @@ const processAction = async () => {
           showInfoToast(`Order cancelled and refunded $${cancelResponse.refundAmount.toFixed(2)}`)
           // Refresh refunds data
           await fetchRefunds()
-        } else {
+        }
+        else {
           showInfoToast('Order cancelled successfully.')
         }
         break
@@ -144,7 +147,8 @@ const processAction = async () => {
         const totalAfterRefund = totalOrderRefunds.value + refundAmount.value
         if (totalAfterRefund >= order.value.orderTotal) {
           newStatus = 'refunded'
-        } else {
+        }
+        else {
           newStatus = 'partly-refunded'
         }
 
@@ -158,7 +162,8 @@ const processAction = async () => {
     }
 
     orderStore.updateOrderStatus(order.value.id, newStatus)
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Error processing action:', error)
     // Handle error appropriately
   }
@@ -249,7 +254,9 @@ definePageMeta({
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
       <div>
         <div class="flex items-center mb-1">
-          <h1 class="text-2xl font-bold text-gray-900 mr-3">Order #{{ order.displayOrderId || order.id }}</h1>
+          <h1 class="text-2xl font-bold text-gray-900 mr-3">
+            Order #{{ order.displayOrderId || order.id }}
+          </h1>
           <a
             v-if="order.paymentIntentId"
             :href="`https://dashboard.stripe.com/payments/${order.paymentIntentId}`"
@@ -258,8 +265,18 @@ definePageMeta({
             class="inline-flex items-center text-primary hover:text-primary-dark transition-colors mr-3"
             title="View in Stripe Dashboard"
           >
-            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+            <svg
+              class="w-4 h-4 mr-1"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+              />
             </svg>
             Stripe
           </a>
@@ -267,32 +284,37 @@ definePageMeta({
             {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
           </span>
         </div>
-        <p class="text-gray-500">{{ orderStore.getFormattedDate(order.createdAt) }}</p>
+        <p class="text-gray-500">
+          {{ orderStore.getFormattedDate(order.createdAt) }}
+        </p>
       </div>
 
       <div class="mt-4 sm:mt-0 flex flex-wrap gap-2">
         <button
           v-if="canFulfill"
-          @click="openConfirmModal('complete')"
           class="bg-success text-white px-4 py-2 rounded-md hover:bg-success-dark transition-colors"
+          @click="openConfirmModal('complete')"
         >
           Fulfill Order
         </button>
         <button
           v-if="canCancel"
-          @click="openConfirmModal('cancel')"
           class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition-colors"
+          @click="openConfirmModal('cancel')"
         >
           Cancel Order
         </button>
         <button
           v-if="canRefund"
-          @click="openConfirmModal('refund')"
           class="bg-yellow-600 text-white px-4 py-2 rounded-md hover:bg-yellow-700 transition-colors"
+          @click="openConfirmModal('refund')"
         >
           Issue Refund
         </button>
-        <NuxtLink to="/admin/orders" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-300 transition-colors">
+        <NuxtLink
+          to="/admin/orders"
+          class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-300 transition-colors"
+        >
           Back to Orders
         </NuxtLink>
       </div>
@@ -301,92 +323,168 @@ definePageMeta({
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
       <!-- Order Summary -->
       <div class="bg-white shadow rounded-lg p-6 md:col-span-2">
-        <h2 class="text-lg font-semibold text-gray-900 mb-4">Order Summary</h2>
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">
+          Order Summary
+        </h2>
         <div class="overflow-x-auto">
           <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
-            <tr>
-              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantity</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
-              <th v-if="hasSomeItemRefunds" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Refunded</th>
-            </tr>
+              <tr>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Product
+                </th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Price
+                </th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Quantity
+                </th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Total
+                </th>
+                <th
+                  v-if="hasSomeItemRefunds"
+                  class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  Refunded
+                </th>
+              </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
-            <tr v-for="item in order.items" :key="item.id" class="hover:bg-gray-50">
-              <td class="px-4 py-4">
-                <div class="flex items-center">
-                  <div class="h-10 w-10 flex-shrink-0 mr-3">
-                    <img :src="item.image" :alt="menuStore.getItemById(item.menuItemId)?.name" class="h-10 w-10 object-contain">
-                  </div>
-                  <div>
-                    <div class="text-sm font-medium text-gray-900">{{ menuStore.getItemById(item.menuItemId)?.name }}</div>
-                    <template v-if="item.selectedOptions">
-                      <div
-                        v-for="opt in (typeof item.selectedOptions === 'string' ? JSON.parse(item.selectedOptions) : item.selectedOptions)"
-                        :key="opt.groupName"
-                        class="text-xs text-gray-500 mt-0.5"
+              <tr
+                v-for="item in order.items"
+                :key="item.id"
+                class="hover:bg-gray-50"
+              >
+                <td class="px-4 py-4">
+                  <div class="flex items-center">
+                    <div class="h-10 w-10 flex-shrink-0 mr-3">
+                      <img
+                        :src="item.image"
+                        :alt="menuStore.getItemById(item.menuItemId)?.name"
+                        class="h-10 w-10 object-contain"
                       >
-                        <span class="font-medium">{{ opt.groupName }}:</span>
-                        {{ opt.choices.map((c: any) => c.name + (c.price > 0 ? ` (+$${c.price.toFixed(2)})` : '')).join(', ') }}
+                    </div>
+                    <div>
+                      <div class="text-sm font-medium text-gray-900">
+                        {{ menuStore.getItemById(item.menuItemId)?.name }}
                       </div>
-                    </template>
-                    <div v-if="item.specialInstructions" class="text-xs text-blue-600 italic mt-0.5">{{ item.specialInstructions }}</div>
+                      <template v-if="item.selectedOptions">
+                        <div
+                          v-for="opt in (typeof item.selectedOptions === 'string' ? JSON.parse(item.selectedOptions) : item.selectedOptions)"
+                          :key="opt.groupName"
+                          class="text-xs text-gray-500 mt-0.5"
+                        >
+                          <span class="font-medium">{{ opt.groupName }}:</span>
+                          {{ opt.choices.map((c: any) => c.name + (c.price > 0 ? ` (+$${c.price.toFixed(2)})` : '')).join(', ') }}
+                        </div>
+                      </template>
+                      <div
+                        v-if="item.specialInstructions"
+                        class="text-xs text-blue-600 italic mt-0.5"
+                      >
+                        {{ item.specialInstructions }}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </td>
-              <td class="px-4 py-4 whitespace-nowrap">
-                <div class="text-sm text-gray-900">${{ item.price.toFixed(2) }}</div>
-              </td>
-              <td class="px-4 py-4 whitespace-nowrap">
-                <div class="text-sm text-gray-900">{{ item.quantity }}</div>
-              </td>
-              <td class="px-4 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">${{ (item.price * item.quantity).toFixed(2) }}</div>
-              </td>
-              <td v-if="hasSomeItemRefunds" class="px-4 py-4 whitespace-nowrap">
-                <div class="text-sm text-red-600">
-                  {{ getItemRefundAmount(item.id) > 0 ? `-$${getItemRefundAmount(item.id).toFixed(2)}` : '-' }}
-                </div>
-              </td>
-            </tr>
+                </td>
+                <td class="px-4 py-4 whitespace-nowrap">
+                  <div class="text-sm text-gray-900">
+                    ${{ item.price.toFixed(2) }}
+                  </div>
+                </td>
+                <td class="px-4 py-4 whitespace-nowrap">
+                  <div class="text-sm text-gray-900">
+                    {{ item.quantity }}
+                  </div>
+                </td>
+                <td class="px-4 py-4 whitespace-nowrap">
+                  <div class="text-sm font-medium text-gray-900">
+                    ${{ (item.price * item.quantity).toFixed(2) }}
+                  </div>
+                </td>
+                <td
+                  v-if="hasSomeItemRefunds"
+                  class="px-4 py-4 whitespace-nowrap"
+                >
+                  <div class="text-sm text-red-600">
+                    {{ getItemRefundAmount(item.id) > 0 ? `-$${getItemRefundAmount(item.id).toFixed(2)}` : '-' }}
+                  </div>
+                </td>
+              </tr>
             </tbody>
             <tfoot>
-            <template v-if="order.couponDiscountAmount && order.couponDiscountAmount > 0">
-            <tr>
-              <td :colspan="hasSomeItemRefunds ? 4 : 3" class="px-4 py-3 text-right font-medium text-gray-900">Total without discount:</td>
-              <td class="px-4 py-3 font-medium text-gray-900">${{ order.originalAmount }}</td>
-            </tr>
-            <tr>
-              <td :colspan="hasSomeItemRefunds ? 4 : 3" class="px-4 py-3 text-right font-medium text-gray-900">Discount applied:</td>
-              <td class="px-4 py-3 font-medium text-gray-900">${{ order.couponDiscountAmount }}<br>
-                <div class="text-sm font-medium text-gray-900 font-mono bg-gray-100 px-2 py-1 rounded inline-block">{{ order.couponCode?.toUpperCase() }}</div>
-              </td>
-            </tr>
-            </template>
-            <tr>
-              <td :colspan="hasSomeItemRefunds ? 4 : 3" class="px-4 py-3 text-right font-medium text-gray-900">Total:</td>
-              <td class="px-4 py-3 font-medium text-gray-900">${{ order.orderTotal.toFixed(2) }} <br/>{{ order.orderTotal == 0.5? '(minimum)': ''}}</td>
-            </tr>
-            <tr v-if="hasRefunds">
-              <td :colspan="hasSomeItemRefunds ? 4 : 3" class="px-4 py-3 text-right font-medium text-gray-900">Total Refunded:</td>
-              <td class="px-4 py-3 font-medium text-red-600">${{ totalOrderRefunds.toFixed(2) }}</td>
-            </tr>
-            <tr v-if="hasRefunds">
-              <td :colspan="hasSomeItemRefunds ? 4 : 3" class="px-4 py-3 text-right font-medium text-gray-900 border-t border-gray-300">Net Total:</td>
-              <td class="px-4 py-3 font-medium text-gray-900 border-t border-gray-300">${{ (order.orderTotal - totalOrderRefunds).toFixed(2) }}</td>
-            </tr>
+              <template v-if="order.couponDiscountAmount && order.couponDiscountAmount > 0">
+                <tr>
+                  <td
+                    :colspan="hasSomeItemRefunds ? 4 : 3"
+                    class="px-4 py-3 text-right font-medium text-gray-900"
+                  >
+                    Total without discount:
+                  </td>
+                  <td class="px-4 py-3 font-medium text-gray-900">
+                    ${{ order.originalAmount }}
+                  </td>
+                </tr>
+                <tr>
+                  <td
+                    :colspan="hasSomeItemRefunds ? 4 : 3"
+                    class="px-4 py-3 text-right font-medium text-gray-900"
+                  >
+                    Discount applied:
+                  </td>
+                  <td class="px-4 py-3 font-medium text-gray-900">
+                    ${{ order.couponDiscountAmount }}<br>
+                    <div class="text-sm font-medium text-gray-900 font-mono bg-gray-100 px-2 py-1 rounded inline-block">
+                      {{ order.couponCode?.toUpperCase() }}
+                    </div>
+                  </td>
+                </tr>
+              </template>
+              <tr>
+                <td
+                  :colspan="hasSomeItemRefunds ? 4 : 3"
+                  class="px-4 py-3 text-right font-medium text-gray-900"
+                >
+                  Total:
+                </td>
+                <td class="px-4 py-3 font-medium text-gray-900">
+                  ${{ order.orderTotal.toFixed(2) }} <br>{{ order.orderTotal == 0.5? '(minimum)': '' }}
+                </td>
+              </tr>
+              <tr v-if="hasRefunds">
+                <td
+                  :colspan="hasSomeItemRefunds ? 4 : 3"
+                  class="px-4 py-3 text-right font-medium text-gray-900"
+                >
+                  Total Refunded:
+                </td>
+                <td class="px-4 py-3 font-medium text-red-600">
+                  ${{ totalOrderRefunds.toFixed(2) }}
+                </td>
+              </tr>
+              <tr v-if="hasRefunds">
+                <td
+                  :colspan="hasSomeItemRefunds ? 4 : 3"
+                  class="px-4 py-3 text-right font-medium text-gray-900 border-t border-gray-300"
+                >
+                  Net Total:
+                </td>
+                <td class="px-4 py-3 font-medium text-gray-900 border-t border-gray-300">
+                  ${{ (order.orderTotal - totalOrderRefunds).toFixed(2) }}
+                </td>
+              </tr>
             </tfoot>
           </table>
         </div>
-
       </div>
 
       <!-- Customer Information -->
       <div class="bg-white shadow rounded-lg p-6">
-        <h2 class="text-lg font-semibold text-gray-900 mb-4">Customer Information</h2>
-        <div >
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">
+          Customer Information
+        </h2>
+        <div>
           <p class="text-sm text-gray-600 mb-2">
             <span class="font-medium text-gray-900">Name:</span> {{ customer?.name || order.name }}
           </p>
@@ -396,7 +494,10 @@ definePageMeta({
           <p class="text-sm text-gray-600 mb-2">
             <span class="font-medium text-gray-900">Phone:</span> {{ customer?.phone || order.phoneNumber || 'N/A' }}
           </p>
-          <p v-if="formattedPickupTime" class="text-sm text-gray-600 mb-2">
+          <p
+            v-if="formattedPickupTime"
+            class="text-sm text-gray-600 mb-2"
+          >
             <span class="font-medium text-gray-900">Pickup Time:</span> {{ formattedPickupTime }}
           </p>
         </div>
@@ -404,15 +505,33 @@ definePageMeta({
     </div>
 
     <!-- Refund History Section -->
-    <div v-if="hasRefunds" class="bg-white shadow rounded-lg p-6 mb-6">
-      <h2 class="text-lg font-semibold text-gray-900 mb-4">Refund History</h2>
-      <div v-if="refundsLoading" class="text-center py-4">
-        <p class="text-gray-500">Loading refunds...</p>
+    <div
+      v-if="hasRefunds"
+      class="bg-white shadow rounded-lg p-6 mb-6"
+    >
+      <h2 class="text-lg font-semibold text-gray-900 mb-4">
+        Refund History
+      </h2>
+      <div
+        v-if="refundsLoading"
+        class="text-center py-4"
+      >
+        <p class="text-gray-500">
+          Loading refunds...
+        </p>
       </div>
-      <div v-else-if="refunds && refunds.length === 0" class="text-center py-4">
-        <p class="text-gray-500">No refunds found for this order.</p>
+      <div
+        v-else-if="refunds && refunds.length === 0"
+        class="text-center py-4"
+      >
+        <p class="text-gray-500">
+          No refunds found for this order.
+        </p>
       </div>
-      <div v-else class="space-y-4">
+      <div
+        v-else
+        class="space-y-4"
+      >
         <div
           v-for="refund in refunds"
           :key="refund.id"
@@ -439,17 +558,26 @@ definePageMeta({
                 <span class="font-medium">Amount:</span>
                 ${{ refund.amount }}
               </p>
-              <p v-if="refund.orderItemId" class="text-gray-600">
+              <p
+                v-if="refund.orderItemId"
+                class="text-gray-600"
+              >
                 <span class="font-medium">Item:</span>
                 {{ getRefundedItemName(refund.orderItemId) }}
               </p>
-              <p v-if="refund.refundReference" class="text-gray-600">
+              <p
+                v-if="refund.refundReference"
+                class="text-gray-600"
+              >
                 <span class="font-medium">Stripe ID:</span>
                 {{ refund.refundReference }}
               </p>
             </div>
             <div>
-              <p v-if="refund.reason" class="text-gray-600">
+              <p
+                v-if="refund.reason"
+                class="text-gray-600"
+              >
                 <span class="font-medium">Reason:</span>
                 {{ refund.reason }}
               </p>
@@ -460,28 +588,54 @@ definePageMeta({
     </div>
 
     <!-- Confirmation Modal -->
-    <div v-if="isConfirmModalOpen" class="fixed z-50 inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div
+      v-if="isConfirmModalOpen"
+      class="fixed z-50 inset-0 overflow-y-auto"
+      aria-labelledby="modal-title"
+      role="dialog"
+      aria-modal="true"
+    >
       <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-        <div class="fixed inset-0 bg-gray-500/75 transition-opacity" aria-hidden="true"></div>
-        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+        <div
+          class="fixed inset-0 bg-gray-500/75 transition-opacity"
+          aria-hidden="true"
+        />
+        <span
+          class="hidden sm:inline-block sm:align-middle sm:h-screen"
+          aria-hidden="true"
+        >&#8203;</span>
         <div class="relative z-10 inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
           <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
             <div class="sm:flex sm:items-start">
               <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-                <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                <h3
+                  id="modal-title"
+                  class="text-lg leading-6 font-medium text-gray-900"
+                >
                   Confirm Action
                 </h3>
 
                 <!-- Cancel Action Content -->
-                <div v-if="actionType === 'cancel'" class="mt-2">
+                <div
+                  v-if="actionType === 'cancel'"
+                  class="mt-2"
+                >
                   <p class="text-sm text-gray-500 mb-3">
                     Are you sure you want to {{ getActionText }}?
                   </p>
                   <div class="bg-yellow-50 border border-yellow-200 rounded-md p-3">
                     <div class="flex">
                       <div class="flex-shrink-0">
-                        <svg class="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
-                          <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                        <svg
+                          class="h-5 w-5 text-yellow-400"
+                          viewBox="0 0 20 20"
+                          fill="currentColor"
+                        >
+                          <path
+                            fill-rule="evenodd"
+                            d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                            clip-rule="evenodd"
+                          />
                         </svg>
                       </div>
                       <div class="ml-3">
@@ -495,17 +649,31 @@ definePageMeta({
                 </div>
 
                 <!-- Refund Action Content -->
-                <div v-else-if="actionType === 'refund'" class="mt-2">
+                <div
+                  v-else-if="actionType === 'refund'"
+                  class="mt-2"
+                >
                   <p class="text-sm text-gray-500 mb-4">
                     Issue a refund for this order:
                   </p>
 
                   <!-- Show existing refunds if any -->
-                  <div v-if="hasRefunds" class="bg-secondary/10 border border-secondary/30 rounded-md p-3 mb-4">
+                  <div
+                    v-if="hasRefunds"
+                    class="bg-secondary/10 border border-secondary/30 rounded-md p-3 mb-4"
+                  >
                     <div class="flex">
                       <div class="flex-shrink-0">
-                        <svg class="h-5 w-5 text-secondary" viewBox="0 0 20 20" fill="currentColor">
-                          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                        <svg
+                          class="h-5 w-5 text-secondary"
+                          viewBox="0 0 20 20"
+                          fill="currentColor"
+                        >
+                          <path
+                            fill-rule="evenodd"
+                            d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                            clip-rule="evenodd"
+                          />
                         </svg>
                       </div>
                       <div class="ml-3">
@@ -528,8 +696,8 @@ definePageMeta({
                           class="h-4 w-4 text-primary focus:ring-primary border-gray-300"
                         >
                         <span class="ml-2 text-sm text-gray-700">
-                        Refund full remaining balance (${{ remainingBalance.toFixed(2) }})
-                      </span>
+                          Refund full remaining balance (${{ remainingBalance.toFixed(2) }})
+                        </span>
                       </label>
                     </div>
 
@@ -543,14 +711,20 @@ definePageMeta({
                           class="h-4 w-4 text-primary focus:ring-primary border-gray-300"
                         >
                         <span class="ml-2 text-sm text-gray-700">
-                        Refund specific amount
-                      </span>
+                          Refund specific amount
+                        </span>
                       </label>
                     </div>
 
                     <!-- Custom amount input -->
-                    <div v-if="!refundFullBalance" class="ml-6">
-                      <label for="refundAmount" class="block text-sm font-medium text-gray-700 mb-1">
+                    <div
+                      v-if="!refundFullBalance"
+                      class="ml-6"
+                    >
+                      <label
+                        for="refundAmount"
+                        class="block text-sm font-medium text-gray-700 mb-1"
+                      >
                         Refund Amount
                       </label>
                       <div class="relative">
@@ -575,7 +749,10 @@ definePageMeta({
 
                     <!-- Refund reason input -->
                     <div>
-                      <label for="refundReason" class="block text-sm font-medium text-gray-700 mb-1">
+                      <label
+                        for="refundReason"
+                        class="block text-sm font-medium text-gray-700 mb-1"
+                      >
                         Reason for refund (optional)
                       </label>
                       <textarea
@@ -584,7 +761,7 @@ definePageMeta({
                         rows="3"
                         class="block w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"
                         placeholder="Enter reason for refund..."
-                      ></textarea>
+                      />
                       <p class="mt-1 text-xs text-gray-500">
                         This will be recorded with the refund for future reference
                       </p>
@@ -593,7 +770,10 @@ definePageMeta({
                 </div>
 
                 <!-- Default Action Content (for complete) -->
-                <div v-else class="mt-2">
+                <div
+                  v-else
+                  class="mt-2"
+                >
                   <p class="text-sm text-gray-500">
                     Are you sure you want to {{ getActionText }}?
                   </p>
@@ -604,22 +784,22 @@ definePageMeta({
 
           <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
             <button
-              @click="processAction"
               type="button"
               :disabled="actionType === 'refund' && (!refundFullBalance && (refundAmount <= 0 || refundAmount > remainingBalance))"
               :class="[
-              'w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm',
-              actionType === 'refund' && (!refundFullBalance && (refundAmount <= 0 || refundAmount > remainingBalance))
-                ? 'bg-gray-400 cursor-not-allowed'
-                : 'bg-primary hover:bg-primary-dark focus:ring-primary'
-            ]"
+                'w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm',
+                actionType === 'refund' && (!refundFullBalance && (refundAmount <= 0 || refundAmount > remainingBalance))
+                  ? 'bg-gray-400 cursor-not-allowed'
+                  : 'bg-primary hover:bg-primary-dark focus:ring-primary'
+              ]"
+              @click="processAction"
             >
               Confirm
             </button>
             <button
-              @click="closeConfirmModal"
               type="button"
               class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
+              @click="closeConfirmModal"
             >
               Cancel
             </button>
@@ -628,9 +808,17 @@ definePageMeta({
       </div>
     </div>
   </div>
-  <div v-else class="text-center py-12">
-    <p class="text-xl text-gray-600">Order not found.</p>
-    <NuxtLink to="/admin/orders" class="mt-4 inline-block bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors">
+  <div
+    v-else
+    class="text-center py-12"
+  >
+    <p class="text-xl text-gray-600">
+      Order not found.
+    </p>
+    <NuxtLink
+      to="/admin/orders"
+      class="mt-4 inline-block bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors"
+    >
       Back to Orders
     </NuxtLink>
   </div>

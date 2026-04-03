@@ -39,7 +39,7 @@ export const useCustomerStore = defineStore('customer', () => {
     const thirtyDaysAgo = new Date()
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
 
-    return customers.value.filter(customer => {
+    return customers.value.filter((customer) => {
       const joinDate = new Date(customer.joinDate)
       return joinDate >= thirtyDaysAgo
     })
@@ -53,11 +53,13 @@ export const useCustomerStore = defineStore('customer', () => {
     try {
       const { data } = await $fetch<{ data: Customer[] }>('/api/admin/customers')
       customers.value = data
-    } catch (err: any) {
+    }
+    catch (err: any) {
       error.value = err.message || 'Failed to fetch customers'
       console.error('Error fetching customers:', err)
       throw err
-    } finally {
+    }
+    finally {
       loading.value = false
     }
   }
@@ -75,6 +77,6 @@ export const useCustomerStore = defineStore('customer', () => {
     getNewCustomers,
 
     // Actions
-    fetchCustomers,
+    fetchCustomers
   }
 })

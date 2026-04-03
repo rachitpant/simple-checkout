@@ -1,7 +1,7 @@
-import { useDB } from '~~/server/database'
-import { User } from '#auth-utils'
-import { users } from '~~/server/database/schema'
 import { eq } from 'drizzle-orm'
+import { useDB } from '~~/server/database'
+import type { User } from '#auth-utils'
+import { users } from '~~/server/database/schema'
 import { verifyEmailToken } from '~~/server/utils/emailVerification'
 import { sendWelcomeEmail } from '~~/server/services/welcomeEmail'
 import { getStripeCustomer } from '~~/server/utils/stripeUtils'
@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const db = useDB()
-  
+
   // Find the user
   const user = await db.query.users.findFirst({
     where: eq(users.email, tokenPayload.email)
@@ -57,27 +57,29 @@ export default defineEventHandler(async (event) => {
 
   // Update user's email verification status based on type
   const updateData: any = { updatedAt: new Date() }
-  
+
   if (isLocalVerification) {
     updateData.localAccountEmailVerified = true
-  } else if (isOAuthVerification) {
+  }
+  else if (isOAuthVerification) {
     updateData.emailVerified = true
   }
 
-  const updatedUser =await db.update(users)
+  const updatedUser = await db.update(users)
     .set(updateData)
     .where(eq(users.email, tokenPayload.email))
     .returning()
 
-  const verifiedUser = updatedUser[0];
+  const verifiedUser = updatedUser[0]
 
   // Create user session using nuxt-auth-utils
   try {
-    let normalizedUser: User;
-    
+    let normalizedUser: User
+
     if (isLocalVerification) {
       normalizedUser = normalizeLocalUser(verifiedUser)
-    } else {
+    }
+    else {
       // For OAuth verification, we need to create a normalized user that looks like it came from OAuth
       normalizedUser = {
         name: verifiedUser.name,
@@ -93,10 +95,11 @@ export default defineEventHandler(async (event) => {
 
     // Get Stripe customer ID
     normalizedUser.stripeCustomerId = await getStripeCustomer(verifiedUser.email)
-    
+
     // Set user session using nuxt-auth-utils
     await setUserSession(event, { user: normalizedUser })
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Failed to create user session:', error)
     // Continue with verification even if session creation fails
   }
@@ -107,7 +110,8 @@ export default defineEventHandler(async (event) => {
       customerName: verifiedUser.name,
       customerEmail: verifiedUser.email
     })
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Failed to send welcome email after verification:', error)
     // Don't fail the verification process if welcome email fails
   }

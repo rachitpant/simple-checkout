@@ -1,25 +1,25 @@
 declare module '#auth-utils' {
   interface User {
-    name: string;
-    email: string;
-    picture?: string;
-    phone?: string;
-    provider: 'google' | 'facebook' | 'local';
-    emailVerified?: boolean;
-    localAccountEmailVerified? : boolean;
-    givenName?: string;
-    familyName?: string;
-    stripeCustomerId?: string;
-    isAdmin: boolean;
+    name: string
+    email: string
+    picture?: string
+    phone?: string
+    provider: 'google' | 'facebook' | 'local'
+    emailVerified?: boolean
+    localAccountEmailVerified?: boolean
+    givenName?: string
+    familyName?: string
+    stripeCustomerId?: string
+    isAdmin: boolean
   }
 
   interface UserSession {
-    user: User;
+    user: User
   }
 
   interface SecureSessionData {
-    userId: string;
-    authProvider: 'google' | 'facebook' | 'local';
+    userId: string
+    authProvider: 'google' | 'facebook' | 'local'
   }
 }
 

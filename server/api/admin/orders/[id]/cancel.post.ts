@@ -1,39 +1,38 @@
+import Stripe from 'stripe'
+import { eq } from 'drizzle-orm'
+import { useDB } from '~~/server/database'
+import { orders, refunds } from '~~/server/database/schema'
+import { requireAdminSession } from '~~/server/utils/auth'
 
-import Stripe from 'stripe';
-import { eq } from 'drizzle-orm';
-import { useDB } from '~~/server/database';
-import { orders, refunds } from '~~/server/database/schema';
-import { requireAdminSession } from '~~/server/utils/auth';
-
-const config = useRuntimeConfig();
+const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
   apiVersion: '2025-06-30.basil'
-});
+})
 
 export default defineEventHandler(async (event) => {
-  await requireAdminSession(event);
-  const db = useDB();
-  
+  await requireAdminSession(event)
+  const db = useDB()
+
   try {
-    const orderId = parseInt(getRouterParam(event, 'id') as string);
-    
+    const orderId = parseInt(getRouterParam(event, 'id') as string)
+
     if (!orderId) {
       throw createError({
         statusCode: 400,
         statusMessage: 'Invalid order ID'
-      });
+      })
     }
 
     // Get the order
     const order = await db.query.orders.findFirst({
       where: eq(orders.id, orderId)
-    });
+    })
 
     if (!order) {
       throw createError({
         statusCode: 404,
         statusMessage: 'Order not found'
-      });
+      })
     }
 
     // Check if order can be cancelled
@@ -41,11 +40,11 @@ export default defineEventHandler(async (event) => {
       throw createError({
         statusCode: 400,
         statusMessage: 'Order is already cancelled'
-      });
+      })
     }
 
-    let refundProcessed = false;
-    let refundAmount = 0;
+    let refundProcessed = false
+    let refundAmount = 0
 
     // Process refund if payment intent exists
     if (order.paymentIntentId) {
@@ -58,7 +57,7 @@ export default defineEventHandler(async (event) => {
             orderId: orderId.toString(),
             reason: 'Order cancelled by admin'
           }
-        });
+        })
 
         // Insert refund record with the actual refunded amount from Stripe
         await db.insert(refunds).values({
@@ -68,13 +67,14 @@ export default defineEventHandler(async (event) => {
           refundReference: refund.id,
           reason: 'Order cancelled by admin',
           refundInitiatedOn: new Date()
-        });
+        })
 
-        refundProcessed = true;
-        refundAmount = refund.amount / 100;
-        console.log(`✅ Refunded cancelled order ${orderId}: ${refund.id} ($${refundAmount.toFixed(2)})`);
-      } catch (refundError: any) {
-        console.error(`❌ Failed to process refund for order ${orderId}:`, refundError.message);
+        refundProcessed = true
+        refundAmount = refund.amount / 100
+        console.log(`✅ Refunded cancelled order ${orderId}: ${refund.id} ($${refundAmount.toFixed(2)})`)
+      }
+      catch (refundError: any) {
+        console.error(`❌ Failed to process refund for order ${orderId}:`, refundError.message)
         // Continue with cancellation even if refund fails
       }
     }
@@ -82,23 +82,23 @@ export default defineEventHandler(async (event) => {
     // Update order status to cancelled
     await db
       .update(orders)
-      .set({ 
+      .set({
         status: 'cancelled',
         updatedAt: new Date()
       })
-      .where(eq(orders.id, orderId));
+      .where(eq(orders.id, orderId))
 
-    return { 
+    return {
       success: true,
       refundProcessed,
       refundAmount
-    };
-
-  } catch (error: any) {
-    console.error('Error cancelling order:', error);
+    }
+  }
+  catch (error: any) {
+    console.error('Error cancelling order:', error)
     throw createError({
       statusCode: 500,
       statusMessage: error.message || 'Failed to cancel order'
-    });
+    })
   }
-});
+})

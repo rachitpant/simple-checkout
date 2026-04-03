@@ -1,9 +1,9 @@
+import { eq } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
 import { users } from '~~/server/database/schema'
-import { eq } from 'drizzle-orm'
 import { verifyEmailToken } from '~~/server/utils/emailVerification'
 import { normalizeLocalUser } from '~~/server/utils/auth'
-import { getStripeCustomer } from '~~/server/utils/stripeUtils';
+import { getStripeCustomer } from '~~/server/utils/stripeUtils'
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event)
@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'We were not able to set the new password.'
     })
   }
-    // Verify the token
+  // Verify the token
   const payload = await verifyEmailToken(token)
 
   if (!payload || payload.type !== 'forgot_password') {
@@ -24,7 +24,6 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'The url you used to reset the password is invalid or expired.'
     })
   }
-
 
   // Verify email matches token
   if (payload.email.toLowerCase() !== email.toLowerCase()) {
@@ -73,7 +72,7 @@ export default defineEventHandler(async (event) => {
 
   // Set user session
   const normalizedUser = normalizeLocalUser(updatedUser)
-  normalizedUser.stripeCustomerId = await getStripeCustomer(normalizedUser.email); // Set customer ID for future payments
+  normalizedUser.stripeCustomerId = await getStripeCustomer(normalizedUser.email) // Set customer ID for future payments
   // Set user session
   await setUserSession(event, { user: normalizedUser })
 
