@@ -6,6 +6,7 @@ import { useCustomerStore } from '~/stores/customerStore'
 
 const router = useRouter()
 const customerStore = useCustomerStore()
+customerStore.fetchCustomers()
 
 // Filters
 const sortBy = ref('name')
@@ -32,8 +33,7 @@ const filteredCustomers = computed(() => {
     customers = customers.filter(customer =>
       customer.name.toLowerCase().includes(query)
       || customer.email.toLowerCase().includes(query)
-      || customer.phone.includes(query)
-      || customer.address.toLowerCase().includes(query)
+      || (customer.phone && customer.phone.includes(query))
     )
   }
 
@@ -85,7 +85,7 @@ definePageMeta({
           <select
             id="sortBy"
             v-model="sortBy"
-            class="select"
+            class="select h-11"
           >
             <option value="name">
               Name (A-Z)
@@ -155,22 +155,26 @@ definePageMeta({
                   {{ customer.name }}
                 </div>
                 <div
-                  v-if="customer.isSubscriber"
+                  v-if="customer.isGuest"
                   class="mt-1"
                 >
-                  <span class="badge badge-info">Subscriber</span>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">Guest</span>
                 </div>
               </td>
               <td class="px-4 py-4">
                 <div class="text-sm text-gray-900">
                   {{ customer.email }}
                 </div>
-                <div class="text-sm text-gray-500">
+                <div
+                  v-if="customer.phone"
+                  class="text-sm text-gray-500"
+                >
                   {{ customer.phone }}
                 </div>
               </td>
               <td class="px-4 py-4 whitespace-nowrap">
                 <div class="text-sm text-gray-900">
+                  {{ customer.isGuest ? 'First order' : '' }}
                   {{ formatDate(customer.joinDate) }}
                 </div>
               </td>
@@ -186,10 +190,18 @@ definePageMeta({
               </td>
               <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-500">
                 <NuxtLink
+                  v-if="!customer.isGuest"
                   :to="`/admin/customers/${customer.id}`"
                   class="text-primary hover:text-primary-dark"
                 >
                   View
+                </NuxtLink>
+                <NuxtLink
+                  v-else
+                  :to="`/admin/orders?email=${encodeURIComponent(customer.email)}`"
+                  class="text-primary hover:text-primary-dark"
+                >
+                  View Orders
                 </NuxtLink>
               </td>
             </tr>

@@ -8,7 +8,9 @@ import { useOrderStore } from '~/stores/orderStore'
 const route = useRoute()
 const router = useRouter()
 const customerStore = useCustomerStore()
+customerStore.fetchCustomers()
 const orderStore = useOrderStore()
+orderStore.fetchOrders()
 
 const customerId = route.params.id as string
 
@@ -24,7 +26,7 @@ const customer = computed(() => {
 // Get customer's orders
 const customerOrders = computed(() => {
   if (!customer.value) return []
-  return orderStore.getAllOrders.filter(order => order.customerId === customer.value?.id)
+  return orderStore.getAllOrders.filter(order => order.userId == customer.value?.id)
 })
 
 // Format date
@@ -173,13 +175,13 @@ definePageMeta({
               :key="order.id"
             >
               <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                {{ order.id }}
+                #{{ order.displayOrderId || order.id }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {{ formatDate(order.date) }}
+                {{ orderStore.formatDate(order.createdAt) }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                ${{ order.total.toFixed(2) }}
+                ${{ order.orderTotal.toFixed(2) }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
                 <span :class="`badge ${order.status === 'completed' ? 'badge-success' : 'badge-warning'}`">

@@ -4,6 +4,7 @@ import * as XLSX from 'xlsx'
 import { useOrderStore } from '~/stores/orderStore'
 import { useCookie } from '#app'
 
+const route = useRoute()
 const orderStore = useOrderStore()
 const menuStore = useMenuStore()
 
@@ -15,7 +16,9 @@ const dateRangeFilter = useCookie<string>('order-date-filter', {
   sameSite: 'lax'
 })
 
-const searchQuery = ref('')
+// Pre-fill search from query param (e.g., from guest customer link)
+const emailFilter = route.query.email as string || ''
+const searchQuery = ref(emailFilter)
 
 // Computed filtered orders
 const filteredOrders = computed(() => {
@@ -145,12 +148,17 @@ watch(dateRangeFilter, (newValue) => {
 // Load data on mount
 onMounted(async () => {
   // Check for range query parameter
-  const route = useRoute()
   const rangeParam = route.query.range as string
 
   if (rangeParam && ['today', 'week', 'month', 'all-time'].includes(rangeParam)) {
     dateRangeFilter.value = rangeParam
   }
+
+  // If filtering by email (from guest customer link), show all-time orders
+  if (emailFilter) {
+    dateRangeFilter.value = 'all-time'
+  }
+
   await orderStore.fetchOrders(dateRangeFilter.value)
   await menuStore.fetchInventory()
 })
