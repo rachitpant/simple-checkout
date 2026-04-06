@@ -4,6 +4,7 @@ import type { CartItem, MenuItem, SelectedCartOption } from '~~/types'
 import { validateSelectedOptions } from '~~/server/utils/optionUtils'
 import { useDB } from '~~/server/database'
 import { pendingCarts } from '~~/server/database/schema'
+import { calculateTaxes, type TaxLineItem, type ItemTaxDetail } from '~~/server/utils/taxCalculation'
 
 export interface SimplifiedCartItem {
   menuItemId: number
@@ -11,13 +12,17 @@ export interface SimplifiedCartItem {
   quantity: number
   selectedOptions?: SelectedCartOption[]
   specialInstructions?: string
+  taxDetails?: { categoryName: string, rate: number, taxAmount: number }[]
 }
 
 export interface ValidatedCart {
   cartRefId: string
   simplifiedCartItems: SimplifiedCartItem[]
-  amount: number // total in dollars
-  pricesUpdated: boolean // true if any item prices were adjusted to current DB prices
+  amount: number // subtotal in dollars (before tax/coupon)
+  taxAmount: number
+  taxLineItems: TaxLineItem[]
+  itemTaxes: Map<number, ItemTaxDetail[]> // menuItemId → per-category tax
+  pricesUpdated: boolean
 }
 
 const CART_REF_COOKIE = 'store_cart_ref'
@@ -109,5 +114,30 @@ export async function getValidatedCartFromDb(event: H3Event): Promise<ValidatedC
     })
   }
 
-  return { cartRefId, simplifiedCartItems, amount, pricesUpdated }
+  // Calculate taxes on full subtotal (tax applies before coupon discounts)
+  const taxResult = await calculateTaxes(
+    simplifiedCartItems.map(item => ({
+      menuItemId: item.menuItemId,
+      unitPrice: item.price,
+      quantity: item.quantity
+    }))
+  )
+
+  // Attach per-item tax details to simplified cart items
+  for (const item of simplifiedCartItems) {
+    const taxes = taxResult.itemTaxes.get(item.menuItemId)
+    if (taxes && taxes.length > 0) {
+      item.taxDetails = taxes
+    }
+  }
+
+  return {
+    cartRefId,
+    simplifiedCartItems,
+    amount,
+    taxAmount: taxResult.totalTax,
+    taxLineItems: taxResult.taxLineItems,
+    itemTaxes: taxResult.itemTaxes,
+    pricesUpdated
+  }
 }

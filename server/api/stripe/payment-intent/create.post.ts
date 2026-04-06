@@ -22,9 +22,10 @@ export default defineEventHandler(async (event) => {
     path: '/'
   })
 
-  const { cartRefId, simplifiedCartItems, amount } = await getValidatedCartFromDb(event)
+  const { cartRefId, simplifiedCartItems, amount, taxAmount, taxLineItems } = await getValidatedCartFromDb(event)
 
-  const amountInCents = Math.round(amount * 100)
+  const totalWithTax = amount + taxAmount
+  const amountInCents = Math.round(totalWithTax * 100)
 
   const paymentIntent = await stripe.paymentIntents.create({
     amount: amountInCents,
@@ -34,7 +35,9 @@ export default defineEventHandler(async (event) => {
     metadata: {
       couponCode: '',
       couponDiscountAmount: '0.00',
-      originalAmount: (amountInCents / 100).toFixed(2),
+      originalAmount: amount.toFixed(2),
+      taxAmount: taxAmount.toFixed(2),
+      taxDetails: JSON.stringify(taxLineItems),
       pickupTime
     }
   })

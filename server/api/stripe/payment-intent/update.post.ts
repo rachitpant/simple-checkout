@@ -36,15 +36,15 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const { cartRefId, simplifiedCartItems, amount } = await getValidatedCartFromDb(event)
+  const { cartRefId, simplifiedCartItems, amount, taxAmount, taxLineItems } = await getValidatedCartFromDb(event)
 
-  let amountInCents = Math.round(amount * 100)
+  // Apply coupon discount (tax is on full subtotal, not discounted)
+  let couponDiscount = 0
   let couponResult: CouponCalculationResult = {} as CouponCalculationResult
   if (couponCode && couponCode.length > 0) {
     couponResult = await calculateCouponDiscount(couponCode, amount)
     if (couponResult.isValid) {
-      const finalAmount = Math.max(0.5, amount - couponResult.discountAmount)
-      amountInCents = Math.round(finalAmount * 100)
+      couponDiscount = couponResult.discountAmount
     }
     else {
       setCookie(event, CART_COUPON_CODE_COOKIE_NAME, '', {
@@ -54,18 +54,24 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  // Total = subtotal - coupon + tax (minimum $0.50)
+  const finalAmount = Math.max(0.5, amount - couponDiscount + taxAmount)
+  const amountInCents = Math.round(finalAmount * 100)
+
   const result = await stripe.paymentIntents.update(paymentIntentId, {
     amount: amountInCents,
     customer: stripeCustomerId,
     metadata: {
       couponCode: couponCode || '',
-      couponDiscountAmount: couponResult?.discountAmount?.toFixed(2) || '0.00',
+      couponDiscountAmount: couponDiscount.toFixed(2),
       originalAmount: amount.toFixed(2),
+      taxAmount: taxAmount.toFixed(2),
+      taxDetails: JSON.stringify(taxLineItems),
       pickupTime
     }
   })
 
-  // Update the existing pending_carts row: link paymentIntentId + store validatedCartItems
+  // Update the existing pending_carts row
   const db = useDB()
   await db.update(pendingCarts)
     .set({

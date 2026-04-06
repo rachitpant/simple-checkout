@@ -100,6 +100,8 @@ export const orders = sqliteTable('orders', {
   originalAmount: real('original_amount'),
   couponCode: text('coupon_code'),
   couponDiscountAmount: real('coupon_discount_amount').default(0),
+  taxAmount: real('tax_amount').default(0),
+  taxDetails: text('tax_details'), // JSON: per-category tax breakdown
   orderType: text('order_type').notNull(), // 'online', 'onsite'
   pickupTime: integer('pickup_time', { mode: 'timestamp' }),
   phoneNumber: text('phone_number'),
@@ -138,6 +140,7 @@ export const orderItems = sqliteTable('order_items', {
   unitPrice: real('unit_price'),
   specialInstructions: text('special_instructions'),
   selectedOptions: text('selected_options'), // JSON blob
+  taxDetails: text('tax_details'), // JSON: [{ categoryName, rate, taxAmount }]
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
@@ -260,6 +263,50 @@ export const pendingCarts = sqliteTable('pending_carts', {
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
 })
+
+// Tax categories: each row is a separate tax type (e.g., "State Sales Tax", "County F&B Tax")
+// Multiple rows can share the same name — each represents a rate period (effectiveFrom → effectiveUntil)
+export const taxCategories = sqliteTable('tax_categories', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  description: text('description'),
+  rate: real('rate').notNull(), // decimal, e.g. 0.0625 for 6.25%
+  rateTakeout: real('rate_takeout'), // NULL = same as default rate
+  rateDinein: real('rate_dinein'), // NULL = same as default rate
+  appliesTo: text('applies_to').notNull().default('all'), // 'all' | 'takeout' | 'dinein'
+  effectiveFrom: integer('effective_from', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  effectiveUntil: integer('effective_until', { mode: 'timestamp' }), // NULL = no end date
+  lastActiveTaxId: integer('last_active_tax_id'), // Points to the row this rate update replaces
+  sortOrder: integer('sort_order').notNull().default(0),
+  externalId: text('external_id'), // Future: DAVO/Avalara tax jurisdiction ID
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+})
+
+// Per-item tax overrides: allows exempting items or setting different rates per tax category
+export const taxItemOverrides = sqliteTable('tax_item_overrides', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  taxCategoryId: integer('tax_category_id').notNull().references(() => taxCategories.id, { onDelete: 'cascade' }),
+  menuItemId: integer('menu_item_id').notNull().references(() => menuItems.id, { onDelete: 'cascade' }),
+  rate: real('rate'), // Override rate (NULL = use category default)
+  rateTakeout: real('rate_takeout'),
+  rateDinein: real('rate_dinein'),
+  isExempt: integer('is_exempt', { mode: 'boolean' }).notNull().default(false),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, table => [
+  unique('unique_tax_item').on(table.taxCategoryId, table.menuItemId)
+])
 
 // Placeholder tables for future options phase
 export const optionGroups = sqliteTable('option_groups', {

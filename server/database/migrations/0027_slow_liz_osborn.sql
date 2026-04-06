@@ -1,0 +1,1 @@
+ALTER TABLE `tax_categories` ADD `last_active_tax_id` integer;

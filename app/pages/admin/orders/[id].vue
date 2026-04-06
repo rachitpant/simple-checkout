@@ -13,8 +13,18 @@ menuStore.fetchInventory()
 const customerStore = useCustomerStore()
 customerStore.fetchCustomers()
 
+// Tax details
+const showTaxDetails = ref(route.query.showTaxDetails === 'true')
+
 // Get order
 const order = computed(() => orderStore.getOrderById(orderId))
+
+interface TaxDetail { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }
+const parsedTaxDetails = computed<TaxDetail[]>(() => {
+  if (!order.value?.taxDetails) return []
+  try { return JSON.parse(order.value.taxDetails) }
+  catch { return [] }
+})
 
 // Get customer
 const customer = computed(() => {
@@ -351,67 +361,85 @@ definePageMeta({
               </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
-              <tr
+              <template
                 v-for="item in order.items"
                 :key="item.id"
-                class="hover:bg-gray-50"
               >
-                <td class="px-4 py-4">
-                  <div class="flex items-center">
-                    <div class="h-10 w-10 flex-shrink-0 mr-3">
-                      <img
-                        :src="item.image"
-                        :alt="menuStore.getItemById(item.menuItemId)?.name"
-                        class="h-10 w-10 object-contain"
-                      >
-                    </div>
-                    <div>
-                      <div class="text-sm font-medium text-gray-900">
-                        {{ menuStore.getItemById(item.menuItemId)?.name }}
-                      </div>
-                      <template v-if="item.selectedOptions">
-                        <div
-                          v-for="opt in (typeof item.selectedOptions === 'string' ? JSON.parse(item.selectedOptions) : item.selectedOptions)"
-                          :key="opt.groupName"
-                          class="text-xs text-gray-500 mt-0.5"
+                <tr class="hover:bg-gray-50">
+                  <td class="px-4 py-4">
+                    <div class="flex items-center">
+                      <div class="h-10 w-10 flex-shrink-0 mr-3">
+                        <img
+                          :src="item.image"
+                          :alt="menuStore.getItemById(item.menuItemId)?.name"
+                          class="h-10 w-10 object-contain"
                         >
-                          <span class="font-medium">{{ opt.groupName }}:</span>
-                          {{ opt.choices.map((c: any) => c.name + (c.price > 0 ? ` (+$${c.price.toFixed(2)})` : '')).join(', ') }}
+                      </div>
+                      <div>
+                        <div class="text-sm font-medium text-gray-900">
+                          {{ menuStore.getItemById(item.menuItemId)?.name }}
                         </div>
-                      </template>
-                      <div
-                        v-if="item.specialInstructions"
-                        class="text-xs text-blue-600 italic mt-0.5"
-                      >
-                        {{ item.specialInstructions }}
+                        <template v-if="item.selectedOptions">
+                          <div
+                            v-for="opt in (typeof item.selectedOptions === 'string' ? JSON.parse(item.selectedOptions) : item.selectedOptions)"
+                            :key="opt.groupName"
+                            class="text-xs text-gray-500 mt-0.5"
+                          >
+                            <span class="font-medium">{{ opt.groupName }}:</span>
+                            {{ opt.choices.map((c: any) => c.name + (c.price > 0 ? ` (+$${c.price.toFixed(2)})` : '')).join(', ') }}
+                          </div>
+                        </template>
+                        <div
+                          v-if="item.specialInstructions"
+                          class="text-xs text-blue-600 italic mt-0.5"
+                        >
+                          {{ item.specialInstructions }}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </td>
-                <td class="px-4 py-4 whitespace-nowrap">
-                  <div class="text-sm text-gray-900">
-                    ${{ item.price.toFixed(2) }}
-                  </div>
-                </td>
-                <td class="px-4 py-4 whitespace-nowrap">
-                  <div class="text-sm text-gray-900">
-                    {{ item.quantity }}
-                  </div>
-                </td>
-                <td class="px-4 py-4 whitespace-nowrap">
-                  <div class="text-sm font-medium text-gray-900">
-                    ${{ (item.price * item.quantity).toFixed(2) }}
-                  </div>
-                </td>
-                <td
-                  v-if="hasSomeItemRefunds"
-                  class="px-4 py-4 whitespace-nowrap"
+                  </td>
+                  <td class="px-4 py-4 whitespace-nowrap">
+                    <div class="text-sm text-gray-900">
+                      ${{ item.price.toFixed(2) }}
+                    </div>
+                  </td>
+                  <td class="px-4 py-4 whitespace-nowrap">
+                    <div class="text-sm text-gray-900">
+                      {{ item.quantity }}
+                    </div>
+                  </td>
+                  <td class="px-4 py-4 whitespace-nowrap">
+                    <div class="text-sm font-medium text-gray-900">
+                      ${{ (item.price * item.quantity).toFixed(2) }}
+                    </div>
+                  </td>
+                  <td
+                    v-if="hasSomeItemRefunds"
+                    class="px-4 py-4 whitespace-nowrap"
+                  >
+                    <div class="text-sm text-red-600">
+                      {{ getItemRefundAmount(item.id) > 0 ? `-$${getItemRefundAmount(item.id).toFixed(2)}` : '-' }}
+                    </div>
+                  </td>
+                </tr>
+                <tr
+                  v-if="showTaxDetails && item.taxDetails && item.taxDetails !== 'null'"
+                  class="bg-gray-50"
                 >
-                  <div class="text-sm text-red-600">
-                    {{ getItemRefundAmount(item.id) > 0 ? `-$${getItemRefundAmount(item.id).toFixed(2)}` : '-' }}
-                  </div>
-                </td>
-              </tr>
+                  <td
+                    :colspan="hasSomeItemRefunds ? 5 : 4"
+                    class="px-4 py-1 text-xs text-gray-500"
+                  >
+                    <span
+                      v-for="(tax, ti) in (typeof item.taxDetails === 'string' ? JSON.parse(item.taxDetails) : [])"
+                      :key="ti"
+                      class="mr-3"
+                    >
+                      {{ tax.categoryName }} ({{ (Math.round(tax.rate * 10000) / 100).toFixed(2) }}%): ${{ tax.taxAmount.toFixed(2) }}
+                    </span>
+                  </td>
+                </tr>
+              </template>
             </tbody>
             <tfoot>
               <template v-if="order.couponDiscountAmount && order.couponDiscountAmount > 0">
@@ -441,6 +469,41 @@ definePageMeta({
                   </td>
                 </tr>
               </template>
+              <tr v-if="order.taxAmount && order.taxAmount > 0">
+                <td
+                  :colspan="hasSomeItemRefunds ? 4 : 3"
+                  class="px-4 py-3 text-right font-medium text-gray-900"
+                >
+                  Tax:
+                  <button
+                    v-if="parsedTaxDetails.length > 0"
+                    class="text-xs text-primary hover:text-primary-dark ml-1 font-normal"
+                    @click="showTaxDetails = !showTaxDetails"
+                  >
+                    {{ showTaxDetails ? 'hide details' : 'show details' }}
+                  </button>
+                </td>
+                <td class="px-4 py-3 font-medium text-green-700">
+                  ${{ order.taxAmount.toFixed(2) }}
+                </td>
+              </tr>
+              <template v-if="showTaxDetails && parsedTaxDetails.length > 0">
+                <tr
+                  v-for="tax in parsedTaxDetails"
+                  :key="tax.categoryId"
+                  class="text-sm"
+                >
+                  <td
+                    :colspan="hasSomeItemRefunds ? 4 : 3"
+                    class="px-4 py-1 text-right text-gray-500"
+                  >
+                    {{ tax.categoryName }} ({{ (Math.round(tax.rate * 10000) / 100).toFixed(2) }}%)
+                  </td>
+                  <td class="px-4 py-1 text-green-600 text-sm">
+                    ${{ tax.taxAmount.toFixed(2) }}
+                  </td>
+                </tr>
+              </template>
               <tr>
                 <td
                   :colspan="hasSomeItemRefunds ? 4 : 3"
@@ -449,7 +512,7 @@ definePageMeta({
                   Total:
                 </td>
                 <td class="px-4 py-3 font-medium text-gray-900">
-                  ${{ order.orderTotal.toFixed(2) }} <br>{{ order.orderTotal == 0.5? '(minimum)': '' }}
+                  ${{ order.orderTotal.toFixed(2) }} <br>{{ order.orderTotal == 0.5 ? '(minimum)' : '' }}
                 </td>
               </tr>
               <tr v-if="hasRefunds">

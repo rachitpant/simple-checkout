@@ -176,6 +176,41 @@
       "when": 1774921165990,
       "tag": "0024_sturdy_hairball",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1775249866049,
+      "tag": "0025_curly_lilandra",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1775274777455,
+      "tag": "0026_flat_white_tiger",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "6",
+      "when": 1775279979158,
+      "tag": "0027_slow_liz_osborn",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1775343355058,
+      "tag": "0028_keen_sleepwalker",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1775506705586,
+      "tag": "0029_abandoned_justin_hammer",
+      "breakpoints": true
     }
   ]
 }

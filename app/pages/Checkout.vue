@@ -44,6 +44,7 @@ const contactFormSubmitted = ref(false)
 const couponErrorMessage = ref('')
 const applyingCoupon = ref(false)
 const haveCoupons = ref(false)
+const showTaxDetails = ref(false)
 
 // Use user session to prefill email if logged in
 const { loggedIn, user } = useUserSession()
@@ -73,6 +74,24 @@ const hasDiscount = computed(() => {
   if (cartStore.paymentIntent?.metadata?.couponDiscountAmount)
     return parseFloat(cartStore.paymentIntent?.metadata?.couponDiscountAmount) > 0
   return false
+})
+
+const taxAmount = computed(() => {
+  return cartStore.paymentIntent?.metadata?.taxAmount || '0.00'
+})
+
+const hasTax = computed(() => {
+  return parseFloat(taxAmount.value) > 0
+})
+
+interface TaxDetail { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }
+const taxDetails = computed<TaxDetail[]>(() => {
+  try {
+    return JSON.parse(cartStore.paymentIntent?.metadata?.taxDetails || '[]')
+  }
+  catch {
+    return []
+  }
 })
 
 const handleApplyCoupon = async () => {
@@ -559,16 +578,47 @@ async function handleSubmit(event: any) {
         <!-- Total -->
         <div class="border-t pt-6 mt-3">
           <div
-            v-if="hasDiscount"
+            v-if="hasDiscount || hasTax"
             class="space-y-2 mb-2"
           >
             <div class="flex justify-between text-gray-600">
               <span>Subtotal:</span>
               <span>${{ originalAmount }}</span>
             </div>
-            <div class="flex justify-between text-green-600">
+            <div
+              v-if="hasDiscount"
+              class="flex justify-between text-green-600"
+            >
               <span>Discount:</span>
               <span>-${{ discountAmount }}</span>
+            </div>
+            <div v-if="hasTax">
+              <div class="flex justify-between text-gray-600">
+                <span>
+                  Tax
+                  <button
+                    v-if="taxDetails.length > 1"
+                    class="text-xs text-primary ml-1 underline"
+                    @click="showTaxDetails = !showTaxDetails"
+                  >
+                    {{ showTaxDetails ? 'hide details' : 'show details' }}
+                  </button>
+                </span>
+                <span>${{ taxAmount }}</span>
+              </div>
+              <div
+                v-if="showTaxDetails && taxDetails.length > 1"
+                class="mt-1 space-y-0.5 pl-2"
+              >
+                <div
+                  v-for="tax in taxDetails"
+                  :key="tax.categoryId"
+                  class="flex justify-between text-gray-400 text-xs"
+                >
+                  <span>{{ tax.categoryName }} ({{ (tax.rate * 100).toFixed(2) }}%)</span>
+                  <span>${{ tax.taxAmount.toFixed(2) }}</span>
+                </div>
+              </div>
             </div>
           </div>
           <div class="flex justify-between items-center text-xl font-bold">

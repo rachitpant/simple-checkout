@@ -88,10 +88,22 @@ const logout = async () => {
               Menu
             </NavItem>
             <NavItem
+              to="/admin/customers"
+              icon="users"
+            >
+              Customers
+            </NavItem>
+            <NavItem
               to="/admin/coupons"
               icon="ticket"
             >
               Coupons
+            </NavItem>
+            <NavItem
+              to="/admin/tax"
+              icon="receipt"
+            >
+              Tax Rates
             </NavItem>
             <NavItem
               to="/admin/settings"
@@ -164,11 +176,25 @@ const logout = async () => {
               Menu
             </NavItem>
             <NavItem
+              to="/admin/customers"
+              icon="users"
+              @click="toggleMobileMenu"
+            >
+              Customers
+            </NavItem>
+            <NavItem
               to="/admin/coupons"
               icon="ticket"
               @click="toggleMobileMenu"
             >
               Coupons
+            </NavItem>
+            <NavItem
+              to="/admin/tax"
+              icon="receipt"
+              @click="toggleMobileMenu"
+            >
+              Tax Rates
             </NavItem>
             <NavItem
               to="/admin/settings"

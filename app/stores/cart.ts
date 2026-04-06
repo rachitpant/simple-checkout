@@ -47,6 +47,35 @@ export const useCartStore = defineStore('cart', () => {
   const cartUpdated = ref(false)
   const saving = ref(false)
 
+  // Tax rates for estimated tax calculation
+  interface TaxRateInfo { id: number, name: string, rate: number, overrides: { menuItemId: number, rate: number, isExempt: boolean }[] }
+  const taxRates = ref<TaxRateInfo[]>([])
+
+  async function fetchTaxRates() {
+    try {
+      const { data } = await $fetch<{ data: TaxRateInfo[] }>('/api/tax-rates')
+      taxRates.value = data
+    }
+    catch {
+      // Tax rates are optional — don't block cart functionality
+    }
+  }
+
+  const estimatedTax = computed(() => {
+    if (taxRates.value.length === 0 || cart.value.length === 0) return 0
+    let total = 0
+    for (const category of taxRates.value) {
+      for (const item of cart.value) {
+        const override = category.overrides.find(o => o.menuItemId === item.menuItem.id)
+        if (override?.isExempt) continue
+        const rate = override ? override.rate : category.rate
+        const unitPrice = item.menuItem.price + getOptionsSurcharge(item.selectedOptions)
+        total += unitPrice * item.quantity * rate
+      }
+    }
+    return Math.round(total * 100) / 100
+  })
+
   const paymentIntent = ref<(PaymentIntent & {
     metadata?: { [key: string]: string }
     customer?: string | null
@@ -133,6 +162,9 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   async function init() {
+    // Fetch tax rates for estimated tax calculation
+    await fetchTaxRates()
+
     // Hydrate cart from DB if cartRefId exists
     if (cartRefId.value) {
       try {
@@ -480,6 +512,7 @@ export const useCartStore = defineStore('cart', () => {
     incrementQuantity,
     decrementQuantity,
     getTotalPrice,
+    estimatedTax,
     getQuantityInCart,
     paymentIntent,
     paymentIntentId,

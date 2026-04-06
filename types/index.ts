@@ -1,4 +1,4 @@
-import type { coupons, menuItems, menuCategories, menuFilters, menuItemFilters, users, orders, orderItems, refunds, operatingHours, restaurantSettings, optionGroups, optionItems } from '~~/server/database/schema'
+import type { coupons, menuItems, menuCategories, menuFilters, menuItemFilters, users, orders, orderItems, refunds, operatingHours, restaurantSettings, optionGroups, optionItems, taxCategories, taxItemOverrides } from '~~/server/database/schema'
 
 export interface Image {
   url: string
@@ -45,6 +45,17 @@ export type OperatingHours = typeof operatingHours.$inferSelect
 export type RestaurantSettings = typeof restaurantSettings.$inferSelect
 export type OptionGroup = typeof optionGroups.$inferSelect
 export type OptionItem = typeof optionItems.$inferSelect
+export type TaxCategory = typeof taxCategories.$inferSelect
+export type TaxItemOverride = typeof taxItemOverrides.$inferSelect
+
+export type TaxAppliesTo = 'all' | 'takeout' | 'dinein'
+
+export interface TaxCategoryWithOverrides extends TaxCategory {
+  overrides: TaxItemOverride[]
+  isCurrentlyActive: boolean
+  isFuture: boolean
+  scheduledUpdate?: TaxCategoryWithOverrides | null
+}
 
 // Extended order type with related data
 export interface OrderWithItems extends Order {
@@ -89,6 +100,36 @@ export interface CancelOrderResponse {
 export interface PickupSlot {
   time: string // HH:MM format
   available: boolean
+}
+
+// Tax reporting
+export interface TaxReportCategory {
+  categoryId: number
+  categoryName: string
+  rate: number
+  totalTaxableAmount: number
+  totalTaxCollected: number
+  orderCount: number
+}
+
+export interface TaxReportSummary {
+  startDate: string
+  endDate: string
+  totalOrders: number
+  totalSubtotal: number
+  totalTaxCollected: number
+  totalRevenue: number
+  categories: TaxReportCategory[]
+}
+
+export interface TaxReportOrder {
+  id: number
+  displayOrderId: string | null
+  createdAt: Date | string | number
+  subtotal: number
+  taxAmount: number
+  orderTotal: number
+  taxDetails: { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }[]
 }
 
 /* Errors */

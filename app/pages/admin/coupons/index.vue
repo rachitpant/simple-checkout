@@ -16,6 +16,7 @@ const searchQuery = ref('')
 // Modal states
 const showCreateModal = ref(false)
 const showEditModal = ref(false)
+const createError = ref('')
 const selectedCoupon = ref<Coupon | null>(null)
 
 // Form data for creating new coupon
@@ -100,6 +101,7 @@ const openCreateModal = () => {
 
 // Create coupon
 const createCoupon = async () => {
+  createError.value = ''
   try {
     const couponData = {
       ...newCoupon.value,
@@ -111,8 +113,9 @@ const createCoupon = async () => {
     showCreateModal.value = false
     resetCreateForm()
   }
-  catch (error) {
-    console.error('Failed to create coupon:', error)
+  catch (error: unknown) {
+    const err = error as { data?: { message?: string }, message?: string }
+    createError.value = err.data?.message || err.message || 'Failed to create coupon'
   }
 }
 
@@ -507,6 +510,14 @@ onMounted(() => {
               <label class="ml-2 block text-sm text-gray-900">
                 Active (coupon can be used immediately)
               </label>
+            </div>
+
+            <!-- Error Message -->
+            <div
+              v-if="createError"
+              class="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700"
+            >
+              {{ createError }}
             </div>
 
             <!-- Modal Actions -->

@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const { cartRefId, simplifiedCartItems, amount: cartTotal } = await getValidatedCartFromDb(event)
+  const { cartRefId, simplifiedCartItems, amount: cartTotal, taxAmount, taxLineItems } = await getValidatedCartFromDb(event)
 
   // Calculate coupon discount
   const couponResult = await calculateCouponDiscount(couponCode, cartTotal)
@@ -45,8 +45,8 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // Calculate final amount after discount
-  const finalAmount = Math.max(0.5, cartTotal - couponResult.discountAmount)
+  // Total = subtotal - coupon + tax (minimum $0.50)
+  const finalAmount = Math.max(0.5, cartTotal - couponResult.discountAmount + taxAmount)
   const finalAmountCents = Math.round(finalAmount * 100)
 
   // Update payment intent with new amount and coupon metadata
@@ -56,7 +56,9 @@ export default defineEventHandler(async (event) => {
     metadata: {
       couponCode: couponResult.couponCode,
       couponDiscountAmount: couponResult.discountAmount.toFixed(2),
-      originalAmount: cartTotal.toFixed(2)
+      originalAmount: cartTotal.toFixed(2),
+      taxAmount: taxAmount.toFixed(2),
+      taxDetails: JSON.stringify(taxLineItems)
     }
   })
 

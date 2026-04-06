@@ -143,6 +143,8 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
     const originalAmountStr = paymentIntent.metadata?.originalAmount
     const couponCode = paymentIntent.metadata?.couponCode || ''
     const couponDiscountAmountStr = paymentIntent.metadata?.couponDiscountAmount || '0.00'
+    const taxAmountStr = paymentIntent.metadata?.taxAmount || '0.00'
+    const taxDetailsStr = paymentIntent.metadata?.taxDetails || '[]'
     const pickupTimeStr = paymentIntent.metadata?.pickupTime || ''
     let errorMessage: string = ''
 
@@ -204,7 +206,8 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
     if (couponCode && couponDiscountAmountStr) {
       discountAmount = parseFloat(couponDiscountAmountStr)
     }
-    const expectedFinalAmount = Math.max(0.5, calculatedOriginalTotal - discountAmount)
+    const taxAmount = parseFloat(taxAmountStr)
+    const expectedFinalAmount = Math.max(0.5, calculatedOriginalTotal - discountAmount + taxAmount)
     const actualPaymentAmount = paymentIntent.amount / 100 // Convert from cents
 
     if (Math.abs(expectedFinalAmount - actualPaymentAmount) > 0.60) {
@@ -259,6 +262,8 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
         originalAmount: metadataOriginalAmount,
         couponCode: couponCode || null,
         couponDiscountAmount: discountAmount,
+        taxAmount,
+        taxDetails: taxDetailsStr,
         orderType: 'online',
         errorMessage,
         phoneNumber: customerPhone,
@@ -299,7 +304,8 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
             quantity: cartItem.quantity,
             price: cartItem.price,
             selectedOptions: cartItem.selectedOptions ? JSON.stringify(cartItem.selectedOptions) : null,
-            specialInstructions: cartItem.specialInstructions || null
+            specialInstructions: cartItem.specialInstructions || null,
+            taxDetails: cartItem.taxDetails ? JSON.stringify(cartItem.taxDetails) : null
           }) as BatchItem<'sqlite'>
         )
       }
