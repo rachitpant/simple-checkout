@@ -1,0 +1,551 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+
+definePageMeta({ layout: 'dashboard' })
+
+// State
+const loading = ref(true)
+const error = ref('')
+const saving = ref(false)
+
+// Balance
+const balance = ref({ available: 0, pending: 0, currency: 'usd' })
+
+// Schedule
+const schedule = ref({
+  interval: 'daily' as 'daily' | 'weekly' | 'monthly' | 'manual',
+  weeklyAnchor: 'monday' as string,
+  monthlyAnchor: 1 as number,
+  delayDays: 2 as number | 'minimum'
+})
+const bankAccounts = ref<{ id: string, bankName: string, last4: string, routingNumber: string, currency: string, defaultForCurrency: boolean }[]>([])
+const showScheduleModal = ref(false)
+const scheduleForm = ref({ ...schedule.value })
+
+// Payouts history
+const payouts = ref<{
+  id: string, amount: number, currency: string, status: string,
+  method: string, type: string, automatic: boolean,
+  arrivalDate: number, created: number, description: string | null,
+  failureCode: string | null, failureMessage: string | null
+}[]>([])
+const hasMore = ref(false)
+const loadingMore = ref(false)
+
+// Manual payout
+const showPayoutModal = ref(false)
+const payoutAmount = ref(0)
+const payoutDescription = ref('')
+const payoutDestination = ref('')
+const creatingPayout = ref(false)
+
+onMounted(async () => {
+  try {
+    const [balanceRes, scheduleRes, payoutsRes] = await Promise.all([
+      $fetch<{ data: typeof balance.value }>('/api/admin/payouts/balance'),
+      $fetch<{ data: { schedule: typeof schedule.value, bankAccounts: typeof bankAccounts.value } }>('/api/admin/payouts/schedule'),
+      $fetch<{ data: typeof payouts.value, hasMore: boolean }>('/api/admin/payouts')
+    ])
+    balance.value = balanceRes.data
+    schedule.value = scheduleRes.data.schedule
+    bankAccounts.value = scheduleRes.data.bankAccounts
+    payouts.value = payoutsRes.data
+    hasMore.value = payoutsRes.hasMore
+  }
+  catch (err: unknown) {
+    const e = err as { data?: { message?: string }, message?: string }
+    error.value = e.data?.message || e.message || 'Failed to load payout data'
+  }
+  finally {
+    loading.value = false
+  }
+})
+
+function openScheduleModal() {
+  scheduleForm.value = { ...schedule.value }
+  showScheduleModal.value = true
+}
+
+async function saveSchedule() {
+  saving.value = true
+  error.value = ''
+  try {
+    await $fetch('/api/admin/payouts/schedule', {
+      method: 'PUT',
+      body: scheduleForm.value
+    })
+    schedule.value = { ...scheduleForm.value }
+    showScheduleModal.value = false
+  }
+  catch (err: unknown) {
+    const e = err as { data?: { message?: string }, message?: string }
+    error.value = e.data?.message || e.message || 'Failed to update schedule'
+  }
+  finally {
+    saving.value = false
+  }
+}
+
+function openPayoutModal() {
+  payoutAmount.value = balance.value.available
+  payoutDescription.value = ''
+  payoutDestination.value = bankAccounts.value.find(b => b.defaultForCurrency)?.id || ''
+  showPayoutModal.value = true
+}
+
+async function createPayout() {
+  creatingPayout.value = true
+  error.value = ''
+  try {
+    await $fetch('/api/admin/payouts/create', {
+      method: 'POST',
+      body: {
+        amount: payoutAmount.value,
+        description: payoutDescription.value || undefined,
+        destination: payoutDestination.value || undefined
+      }
+    })
+    showPayoutModal.value = false
+    // Refresh data
+    const [balanceRes, payoutsRes] = await Promise.all([
+      $fetch<{ data: typeof balance.value }>('/api/admin/payouts/balance'),
+      $fetch<{ data: typeof payouts.value, hasMore: boolean }>('/api/admin/payouts')
+    ])
+    balance.value = balanceRes.data
+    payouts.value = payoutsRes.data
+    hasMore.value = payoutsRes.hasMore
+  }
+  catch (err: unknown) {
+    const e = err as { data?: { message?: string }, message?: string }
+    error.value = e.data?.message || e.message || 'Failed to create payout'
+  }
+  finally {
+    creatingPayout.value = false
+  }
+}
+
+async function loadMore() {
+  if (!hasMore.value || loadingMore.value) return
+  loadingMore.value = true
+  try {
+    const lastId = payouts.value[payouts.value.length - 1]?.id
+    const res = await $fetch<{ data: typeof payouts.value, hasMore: boolean }>('/api/admin/payouts', {
+      params: { startingAfter: lastId }
+    })
+    payouts.value.push(...res.data)
+    hasMore.value = res.hasMore
+  }
+  catch {
+    // Silently fail on load more
+  }
+  finally {
+    loadingMore.value = false
+  }
+}
+
+function formatCurrency(amount: number): string {
+  return `$${amount.toFixed(2)}`
+}
+
+function formatDate(timestamp: number): string {
+  return new Date(timestamp * 1000).toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric'
+  })
+}
+
+function formatSchedule(): string {
+  switch (schedule.value.interval) {
+    case 'daily': return 'Daily'
+    case 'weekly': return `Weekly on ${capitalize(schedule.value.weeklyAnchor)}s`
+    case 'monthly': return `Monthly on the ${ordinal(schedule.value.monthlyAnchor)}`
+    case 'manual': return 'Manual (on-demand only)'
+    default: return schedule.value.interval
+  }
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+function ordinal(n: number): string {
+  const s = ['th', 'st', 'nd', 'rd']
+  const v = n % 100
+  return n + (s[(v - 20) % 10] || s[v] || s[0])
+}
+
+const statusClass = (status: string) => {
+  switch (status) {
+    case 'paid': return 'bg-green-100 text-green-700'
+    case 'pending': return 'bg-yellow-100 text-yellow-700'
+    case 'in_transit': return 'bg-blue-100 text-blue-700'
+    case 'failed': return 'bg-red-100 text-red-700'
+    case 'canceled': return 'bg-gray-100 text-gray-500'
+    default: return 'bg-gray-100 text-gray-600'
+  }
+}
+
+const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+</script>
+
+<template>
+  <div>
+    <h1 class="text-2xl font-semibold text-gray-900 mb-6">
+      Payouts & Finances
+    </h1>
+
+    <div
+      v-if="loading"
+      class="text-center text-gray-500 py-8"
+    >
+      Loading...
+    </div>
+
+    <div
+      v-if="error"
+      class="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700 mb-4"
+    >
+      {{ error }}
+    </div>
+
+    <template v-if="!loading">
+      <!-- Balance Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="bg-white shadow rounded-lg p-6">
+          <div class="text-sm text-gray-500">
+            Available Balance
+          </div>
+          <div class="text-3xl font-bold text-green-700 mt-1">
+            {{ formatCurrency(balance.available) }}
+          </div>
+          <button
+            v-if="balance.available > 0"
+            class="mt-3 text-sm text-primary hover:text-primary-dark"
+            @click="openPayoutModal"
+          >
+            Pay out now
+          </button>
+        </div>
+        <div class="bg-white shadow rounded-lg p-6">
+          <div class="text-sm text-gray-500">
+            Pending Balance
+          </div>
+          <div class="text-3xl font-bold text-gray-900 mt-1">
+            {{ formatCurrency(balance.pending) }}
+          </div>
+          <p class="mt-2 text-xs text-gray-400">
+            Funds in transit (typically 2 business days)
+          </p>
+        </div>
+        <div class="bg-white shadow rounded-lg p-6">
+          <div class="text-sm text-gray-500">
+            Payout Schedule
+          </div>
+          <div class="text-lg font-semibold text-gray-900 mt-1">
+            {{ formatSchedule() }}
+          </div>
+          <button
+            class="mt-3 text-sm text-primary hover:text-primary-dark"
+            @click="openScheduleModal"
+          >
+            Change schedule
+          </button>
+        </div>
+      </div>
+
+      <!-- Bank Accounts -->
+      <div
+        v-if="bankAccounts.length > 0"
+        class="bg-white shadow rounded-lg p-6 mb-6"
+      >
+        <h2 class="text-lg font-medium text-gray-900 mb-3">
+          Bank Accounts
+        </h2>
+        <div class="space-y-2">
+          <div
+            v-for="ba in bankAccounts"
+            :key="ba.id"
+            class="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+          >
+            <div>
+              <span class="text-sm font-medium text-gray-900">{{ ba.bankName || 'Bank Account' }}</span>
+              <span class="text-sm text-gray-500 ml-2">****{{ ba.last4 }}</span>
+              <span
+                v-if="ba.defaultForCurrency"
+                class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full ml-2"
+              >Default</span>
+            </div>
+            <span class="text-xs text-gray-400 uppercase">{{ ba.currency }}</span>
+          </div>
+        </div>
+        <p class="mt-3 text-xs text-gray-400">
+          To add or remove bank accounts, visit your Stripe Dashboard.
+        </p>
+      </div>
+
+      <!-- Payout History -->
+      <div class="bg-white shadow rounded-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200">
+          <h2 class="text-lg font-medium text-gray-900">
+            Payout History
+          </h2>
+        </div>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-gray-500 border-b border-gray-200">
+              <th class="px-6 py-3">
+                Date
+              </th>
+              <th class="px-6 py-3 text-right">
+                Amount
+              </th>
+              <th class="px-6 py-3">
+                Status
+              </th>
+              <th class="px-6 py-3">
+                Arrival
+              </th>
+              <th class="px-6 py-3">
+                Type
+              </th>
+              <th class="px-6 py-3">
+                Description
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="payout in payouts"
+              :key="payout.id"
+              class="border-b border-gray-100"
+            >
+              <td class="px-6 py-3 text-gray-900">
+                {{ formatDate(payout.created) }}
+              </td>
+              <td class="px-6 py-3 text-right font-medium text-gray-900">
+                {{ formatCurrency(payout.amount) }}
+              </td>
+              <td class="px-6 py-3">
+                <span
+                  class="text-xs px-2 py-0.5 rounded-full"
+                  :class="statusClass(payout.status)"
+                >
+                  {{ payout.status }}
+                </span>
+              </td>
+              <td class="px-6 py-3 text-gray-600">
+                {{ formatDate(payout.arrivalDate) }}
+              </td>
+              <td class="px-6 py-3 text-gray-500">
+                {{ payout.automatic ? 'Auto' : 'Manual' }}
+              </td>
+              <td class="px-6 py-3 text-gray-500">
+                {{ payout.description || '-' }}
+                <div
+                  v-if="payout.failureMessage"
+                  class="text-xs text-red-600 mt-0.5"
+                >
+                  {{ payout.failureMessage }}
+                </div>
+              </td>
+            </tr>
+            <tr v-if="payouts.length === 0">
+              <td
+                colspan="6"
+                class="px-6 py-8 text-center text-gray-500"
+              >
+                No payouts yet
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div
+          v-if="hasMore"
+          class="px-6 py-3 border-t text-center"
+        >
+          <button
+            class="text-sm text-primary hover:text-primary-dark"
+            :disabled="loadingMore"
+            @click="loadMore"
+          >
+            {{ loadingMore ? 'Loading...' : 'Load more' }}
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <!-- Schedule Modal -->
+    <div
+      v-if="showScheduleModal"
+      class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50"
+    >
+      <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-1/2 lg:w-1/3 shadow-lg rounded-md bg-white">
+        <h3 class="text-lg font-medium text-gray-900 mb-4">
+          Payout Schedule
+        </h3>
+
+        <form
+          class="space-y-4"
+          @submit.prevent="saveSchedule"
+        >
+          <div>
+            <label class="label">Frequency</label>
+            <select
+              v-model="scheduleForm.interval"
+              class="input h-11"
+            >
+              <option value="daily">
+                Daily
+              </option>
+              <option value="weekly">
+                Weekly
+              </option>
+              <option value="monthly">
+                Monthly
+              </option>
+              <option value="manual">
+                Manual (on-demand only)
+              </option>
+            </select>
+          </div>
+
+          <div v-if="scheduleForm.interval === 'weekly'">
+            <label class="label">Day of Week</label>
+            <select
+              v-model="scheduleForm.weeklyAnchor"
+              class="input h-11"
+            >
+              <option
+                v-for="day in weekdays"
+                :key="day"
+                :value="day"
+              >
+                {{ capitalize(day) }}
+              </option>
+            </select>
+          </div>
+
+          <div v-if="scheduleForm.interval === 'monthly'">
+            <label class="label">Day of Month</label>
+            <input
+              v-model.number="scheduleForm.monthlyAnchor"
+              type="number"
+              min="1"
+              max="31"
+              class="input"
+            >
+            <p class="mt-1 text-xs text-gray-500">
+              For months with fewer days, payout happens on the last day.
+            </p>
+          </div>
+
+          <div
+            v-if="error"
+            class="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700"
+          >
+            {{ error }}
+          </div>
+
+          <div class="flex justify-end space-x-3 pt-4">
+            <button
+              type="button"
+              class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
+              @click="showScheduleModal = false"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              :disabled="saving"
+              class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-dark disabled:opacity-50"
+            >
+              {{ saving ? 'Saving...' : 'Update Schedule' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Manual Payout Modal -->
+    <div
+      v-if="showPayoutModal"
+      class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50"
+    >
+      <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-1/2 lg:w-1/3 shadow-lg rounded-md bg-white">
+        <h3 class="text-lg font-medium text-gray-900 mb-4">
+          Create Manual Payout
+        </h3>
+
+        <form
+          class="space-y-4"
+          @submit.prevent="createPayout"
+        >
+          <div>
+            <label class="label">Amount ($)</label>
+            <input
+              v-model.number="payoutAmount"
+              type="number"
+              min="0.01"
+              :max="balance.available"
+              step="0.01"
+              required
+              class="input"
+            >
+            <p class="mt-1 text-xs text-gray-500">
+              Available: {{ formatCurrency(balance.available) }}
+            </p>
+          </div>
+
+          <div v-if="bankAccounts.length > 1">
+            <label class="label">Destination</label>
+            <select
+              v-model="payoutDestination"
+              class="input h-11"
+            >
+              <option
+                v-for="ba in bankAccounts"
+                :key="ba.id"
+                :value="ba.id"
+              >
+                {{ ba.bankName || 'Bank' }} ****{{ ba.last4 }}{{ ba.defaultForCurrency ? ' (default)' : '' }}
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label class="label">Description (optional)</label>
+            <input
+              v-model="payoutDescription"
+              type="text"
+              placeholder="e.g., Weekly payout"
+              class="input"
+            >
+          </div>
+
+          <div
+            v-if="error"
+            class="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700"
+          >
+            {{ error }}
+          </div>
+
+          <div class="flex justify-end space-x-3 pt-4">
+            <button
+              type="button"
+              class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
+              @click="showPayoutModal = false"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              :disabled="creatingPayout || payoutAmount <= 0 || payoutAmount > balance.available"
+              class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-dark disabled:opacity-50"
+            >
+              {{ creatingPayout ? 'Processing...' : `Pay out ${formatCurrency(payoutAmount)}` }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</template>

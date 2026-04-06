@@ -125,6 +125,12 @@ useOrderUpdates((data) => {
               Tips
             </NavItem>
             <NavItem
+              to="/admin/payouts"
+              icon="banknotes"
+            >
+              Payouts
+            </NavItem>
+            <NavItem
               to="/admin/settings"
               icon="cog"
             >
@@ -221,6 +227,13 @@ useOrderUpdates((data) => {
               @click="toggleMobileMenu"
             >
               Tips
+            </NavItem>
+            <NavItem
+              to="/admin/payouts"
+              icon="banknotes"
+              @click="toggleMobileMenu"
+            >
+              Payouts
             </NavItem>
             <NavItem
               to="/admin/settings"
