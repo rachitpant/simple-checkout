@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import * as XLSX from 'xlsx'
+// ExcelJS imported dynamically in downloadOrders to avoid SSR/Workers issues
 import { useOrderStore } from '~/stores/orderStore'
 import { useCookie } from '#app'
 
@@ -44,7 +44,7 @@ const filteredOrders = computed(() => {
 })
 
 // Download functionality
-const downloadOrders = () => {
+const downloadOrders = async () => {
   if (filteredOrders.value.length === 0) {
     alert('No orders to download')
     return
@@ -62,8 +62,8 @@ const downloadOrders = () => {
     // Format items with line breaks
     const itemsInfo = order.items.map((item) => {
       const product = menuStore.getItemById(item.menuItemId)
-      const productName = product?.shortName
-      return `${productName} : ${item.quantity}`
+      const productName = product?.shortName || product?.name || `Item #${item.menuItemId}`
+      return `${productName} x${item.quantity}`
     }).join('\n')
 
     // Format pricing info
@@ -88,23 +88,22 @@ const downloadOrders = () => {
   })
 
   // Create workbook and worksheet
-  const wb = XLSX.utils.book_new()
-  const ws = XLSX.utils.json_to_sheet(excelData)
+  const ExcelJS = await import('exceljs')
+  const wb = new ExcelJS.Workbook()
+  const ws = wb.addWorksheet('Orders')
 
-  // Auto-size columns
-  const colWidths = [
-    { wch: 10 }, // Order ID
-    { wch: 30 }, // Customer (wider for multi-line)
-    { wch: 20 }, // Order Date
-    { wch: 12 }, // Status
-    { wch: 40 }, // Items (wider for multi-line)
-    { wch: 12 }, // Total Items
-    { wch: 20 } // Amount (wider for multi-line)
-  ]
-  ws['!cols'] = colWidths
+  // Add header row
+  const columns = ['Order ID', 'Customer', 'Order Date', 'Status', 'Items', 'Total Items', 'Amount']
+  const colWidths = [10, 30, 20, 12, 40, 12, 20]
+  ws.columns = columns.map((header, i) => ({ header, width: colWidths[i] }))
 
-  // Add worksheet to workbook
-  XLSX.utils.book_append_sheet(wb, ws, 'Orders')
+  // Add data rows
+  for (const row of excelData) {
+    ws.addRow(Object.values(row))
+  }
+
+  // Style header row
+  ws.getRow(1).font = { bold: true }
 
   // Generate filename based on selected filter
   let filename = 'orders'
@@ -115,7 +114,6 @@ const downloadOrders = () => {
     filename += `_${dateRangeFilter.value}`
   }
 
-  // Add status filter to filename if not 'all'
   if (statusFilter.value !== 'all') {
     filename += `_${statusFilter.value}`
   }
@@ -123,7 +121,14 @@ const downloadOrders = () => {
   filename += '.xlsx'
 
   // Download file
-  XLSX.writeFile(wb, filename)
+  const buffer = await wb.xlsx.writeBuffer()
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 // Status badge class

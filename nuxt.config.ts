@@ -47,7 +47,16 @@ export default defineNuxtConfig({
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'DENY',
         'Referrer-Policy': 'strict-origin-when-cross-origin',
-        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+        'Content-Security-Policy': [
+          'default-src \'self\'',
+          'script-src \'self\' \'unsafe-inline\' https://js.stripe.com ws://localhost:* http://localhost:*',
+          'style-src \'self\' \'unsafe-inline\'',
+          'frame-src https://js.stripe.com',
+          'img-src \'self\' data: https: blob:',
+          'connect-src \'self\' https://api.stripe.com ws://localhost:* http://localhost:* wss://local.growdaddy.app:*',
+          'font-src \'self\' data:'
+        ].join('; ')
       }
     },
     // Static assets have content hashes — cache them long-term
