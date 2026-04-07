@@ -2,30 +2,36 @@
 import { ref, computed, onMounted, watch } from 'vue'
 // ExcelJS imported dynamically in downloadOrders to avoid SSR/Workers issues
 import { useOrderStore } from '~/stores/orderStore'
-import { useCookie } from '#app'
 
 const route = useRoute()
+const router = useRouter()
 const orderStore = useOrderStore()
 const menuStore = useMenuStore()
 
-// Filters
-const statusFilter = ref<'all' | 'pending' | 'completed' | 'cancelled'>('all')
-const dateRangeFilter = useCookie<string>('order-date-filter', {
-  default: () => 'today',
-  maxAge: 34560000, // seconds
-  sameSite: 'lax'
-})
-
-// Pre-fill search from query param (e.g., from guest customer link)
-const emailFilter = route.query.email as string || ''
-const searchQuery = ref(emailFilter)
+// Initialize filters from URL query params
+const dateRangeFilter = ref(route.query.range as string || 'today')
+const statusFilter = ref(route.query.status as string || 'all')
+const searchQuery = ref(route.query.search as string || '')
+const currentPage = ref(parseInt(route.query.page as string) || 1)
 let searchDebounce: ReturnType<typeof setTimeout> | null = null
 
 // Orders come pre-filtered from the server
 const filteredOrders = computed(() => orderStore.getAllOrders)
 
+// Update URL query params to reflect current filters (replaces history entry)
+function updateUrl() {
+  const query: Record<string, string> = {}
+  if (dateRangeFilter.value !== 'today') query.range = dateRangeFilter.value
+  if (statusFilter.value !== 'all') query.status = statusFilter.value
+  if (searchQuery.value) query.search = searchQuery.value
+  if (currentPage.value > 1) query.page = String(currentPage.value)
+  router.replace({ query })
+}
+
 // Fetch with current filters
 async function fetchWithFilters(page = 1) {
+  currentPage.value = page
+  updateUrl()
   await orderStore.fetchOrders({
     range: dateRangeFilter.value,
     status: statusFilter.value,
@@ -136,30 +142,17 @@ const getStatusBadgeClass = (status: string) => {
   }
 }
 
-// Watch filters — refetch from server
+// Watch filters — refetch from server (reset to page 1)
 watch(dateRangeFilter, () => fetchWithFilters())
 watch(statusFilter, () => fetchWithFilters())
 watch(searchQuery, () => {
-  // Debounce search to avoid too many API calls
   if (searchDebounce) clearTimeout(searchDebounce)
   searchDebounce = setTimeout(() => fetchWithFilters(), 300)
 })
 
-// Load data on mount
+// Load data on mount using filters already set from URL
 onMounted(async () => {
-  // Check for range query parameter
-  const rangeParam = route.query.range as string
-
-  if (rangeParam && ['today', 'week', 'month', 'all-time'].includes(rangeParam)) {
-    dateRangeFilter.value = rangeParam
-  }
-
-  // If filtering by email (from guest customer link), show all-time orders
-  if (emailFilter) {
-    dateRangeFilter.value = 'all-time'
-  }
-
-  await fetchWithFilters()
+  await fetchWithFilters(currentPage.value)
   await menuStore.fetchInventory()
 })
 

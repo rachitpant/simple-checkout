@@ -4,12 +4,14 @@ import { format, parseISO } from 'date-fns'
 import { useRouter } from 'vue-router'
 import { useCustomerStore } from '~/stores/customerStore'
 
+const route = useRoute()
 const router = useRouter()
 const customerStore = useCustomerStore()
 
-// Filters
-const sortBy = ref('name')
-const searchQuery = ref('')
+// Initialize filters from URL query params
+const sortBy = ref(route.query.sort as string || 'name')
+const searchQuery = ref(route.query.search as string || '')
+const currentPage = ref(parseInt(route.query.page as string) || 1)
 let searchDebounce: ReturnType<typeof setTimeout> | null = null
 
 // Format date
@@ -41,7 +43,17 @@ const filteredCustomers = computed(() => {
   })
 })
 
+function updateUrl() {
+  const query: Record<string, string> = {}
+  if (searchQuery.value) query.search = searchQuery.value
+  if (sortBy.value !== 'name') query.sort = sortBy.value
+  if (currentPage.value > 1) query.page = String(currentPage.value)
+  router.replace({ query })
+}
+
 async function fetchWithFilters(page = 1) {
+  currentPage.value = page
+  updateUrl()
   await customerStore.fetchCustomers({
     search: searchQuery.value,
     page,
@@ -49,13 +61,14 @@ async function fetchWithFilters(page = 1) {
   })
 }
 
-// Debounce search
+// Watch filters
 watch(searchQuery, () => {
   if (searchDebounce) clearTimeout(searchDebounce)
   searchDebounce = setTimeout(() => fetchWithFilters(), 300)
 })
+watch(sortBy, () => updateUrl())
 
-onMounted(() => fetchWithFilters())
+onMounted(() => fetchWithFilters(currentPage.value))
 
 definePageMeta({
   layout: 'dashboard'
@@ -202,7 +215,7 @@ definePageMeta({
                 </NuxtLink>
                 <NuxtLink
                   v-else
-                  :to="`/admin/orders?email=${encodeURIComponent(customer.email)}`"
+                  :to="`/admin/orders?search=${encodeURIComponent(customer.email)}&range=all-time`"
                   class="text-primary hover:text-primary-dark"
                 >
                   View Orders
