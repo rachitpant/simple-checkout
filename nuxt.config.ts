@@ -41,7 +41,15 @@ export default defineNuxtConfig({
   },
   routeRules: {
     // Prevent Safari from caching SSR HTML (causes hydration errors on redeploy)
-    '/**': { headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' } },
+    '/**': {
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
+      }
+    },
     // Static assets have content hashes — cache them long-term
     '/_nuxt/**': { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
     // Permanent redirects - customize these for your store
