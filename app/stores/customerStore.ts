@@ -11,6 +11,7 @@ export interface Customer {
   orderCount: number
   totalSpent: number
   lastOrderDate: string | null
+  adminNotes: string
 }
 
 export const useCustomerStore = defineStore('customer', () => {

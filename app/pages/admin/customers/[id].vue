@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { format, parseISO } from 'date-fns'
 import { useCustomerStore } from '~/stores/customerStore'
@@ -13,6 +13,9 @@ const orderStore = useOrderStore()
 orderStore.fetchOrders()
 
 const customerId = route.params.id as string
+const notes = ref('')
+const savingNotes = ref(false)
+const notesSaved = ref(false)
 
 // Get customer
 const customer = computed(() => {
@@ -20,8 +23,30 @@ const customer = computed(() => {
   if (!customerData) {
     router.push('/admin/customers')
   }
+  if (customerData && !notes.value && customerData.adminNotes) {
+    notes.value = customerData.adminNotes
+  }
   return customerData
 })
+
+async function saveNotes() {
+  savingNotes.value = true
+  notesSaved.value = false
+  try {
+    await $fetch(`/api/admin/customers/${customerId}`, {
+      method: 'PUT',
+      body: { adminNotes: notes.value }
+    })
+    notesSaved.value = true
+    setTimeout(() => { notesSaved.value = false }, 2000)
+  }
+  catch (err) {
+    console.error('Failed to save notes:', err)
+  }
+  finally {
+    savingNotes.value = false
+  }
+}
 
 // Get customer's orders
 const customerOrders = computed(() => {
@@ -95,8 +120,32 @@ definePageMeta({
               Phone
             </p>
             <p class="text-sm font-medium text-gray-900">
-              {{ customer.phone }}
+              {{ customer.phone || '-' }}
             </p>
+          </div>
+          <div>
+            <p class="text-sm font-medium text-gray-500 mb-1">
+              Notes
+            </p>
+            <textarea
+              v-model="notes"
+              rows="3"
+              placeholder="Add notes about this customer..."
+              class="input text-sm"
+            />
+            <div class="flex items-center gap-2 mt-2">
+              <button
+                :disabled="savingNotes"
+                class="px-3 py-1.5 text-sm font-medium text-white bg-primary rounded-md hover:bg-primary-dark disabled:opacity-50"
+                @click="saveNotes"
+              >
+                {{ savingNotes ? 'Saving...' : 'Save Notes' }}
+              </button>
+              <span
+                v-if="notesSaved"
+                class="text-xs text-green-600"
+              >Saved</span>
+            </div>
           </div>
         </div>
       </div>

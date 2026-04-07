@@ -84,6 +84,7 @@ export const users = sqliteTable('users', {
   localAccountEmailVerified: integer('local_account_email_verified', { mode: 'boolean' }).notNull().default(false),
   phone: text('phone'),
   stripeCustomerId: text('stripe_customer_id'),
+  adminNotes: text('admin_notes'),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),

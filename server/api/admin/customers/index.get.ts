@@ -34,6 +34,7 @@ export default defineEventHandler(async (event) => {
     order_count: number
     total_spent: number
     last_order_date: number | null
+    admin_notes: string | null
   }>(sql`
     SELECT * FROM (
       SELECT
@@ -45,7 +46,8 @@ export default defineEventHandler(async (event) => {
         u.created_at as join_date,
         coalesce(os.order_count, 0) as order_count,
         coalesce(os.total_spent, 0) as total_spent,
-        os.last_order_date as last_order_date
+        os.last_order_date as last_order_date,
+        u.admin_notes as admin_notes
       FROM users u
       LEFT JOIN (
         SELECT user_id, count(*) as order_count, sum(order_total) as total_spent, max(created_at) as last_order_date
@@ -66,7 +68,8 @@ export default defineEventHandler(async (event) => {
         min(created_at) as join_date,
         count(*) as order_count,
         coalesce(sum(order_total), 0) as total_spent,
-        max(created_at) as last_order_date
+        max(created_at) as last_order_date,
+        null as admin_notes
       FROM orders
       WHERE user_id IS NULL AND email IS NOT NULL ${searchClause}
       GROUP BY email
@@ -101,7 +104,8 @@ export default defineEventHandler(async (event) => {
     joinDate: timestampToISO(row.join_date),
     orderCount: row.order_count,
     totalSpent: Math.round(row.total_spent * 100) / 100,
-    lastOrderDate: row.last_order_date ? timestampToISO(row.last_order_date) : null
+    lastOrderDate: row.last_order_date ? timestampToISO(row.last_order_date) : null,
+    adminNotes: row.admin_notes || ''
   }))
 
   return {
