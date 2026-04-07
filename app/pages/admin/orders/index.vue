@@ -19,29 +19,20 @@ const dateRangeFilter = useCookie<string>('order-date-filter', {
 // Pre-fill search from query param (e.g., from guest customer link)
 const emailFilter = route.query.email as string || ''
 const searchQuery = ref(emailFilter)
+let searchDebounce: ReturnType<typeof setTimeout> | null = null
 
-// Computed filtered orders
-const filteredOrders = computed(() => {
-  let orders = orderStore.getAllOrders
+// Orders come pre-filtered from the server
+const filteredOrders = computed(() => orderStore.getAllOrders)
 
-  // Filter by status
-  if (statusFilter.value !== 'all') {
-    orders = orders.filter(order => order.status === statusFilter.value)
-  }
-
-  // Filter by search query
-  if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
-    orders = orders.filter(order =>
-      order.id.toString().includes(query)
-      || order.displayOrderId?.toLowerCase().includes(query)
-      || order.name?.toLowerCase().includes(query)
-      || order.email?.toLowerCase().includes(query)
-    )
-  }
-
-  return orders
-})
+// Fetch with current filters
+async function fetchWithFilters(page = 1) {
+  await orderStore.fetchOrders({
+    range: dateRangeFilter.value,
+    status: statusFilter.value,
+    search: searchQuery.value,
+    page
+  })
+}
 
 // Download functionality
 const downloadOrders = async () => {
@@ -145,9 +136,13 @@ const getStatusBadgeClass = (status: string) => {
   }
 }
 
-// Watch for date range filter changes
-watch(dateRangeFilter, (newValue) => {
-  orderStore.fetchOrders(newValue)
+// Watch filters — refetch from server
+watch(dateRangeFilter, () => fetchWithFilters())
+watch(statusFilter, () => fetchWithFilters())
+watch(searchQuery, () => {
+  // Debounce search to avoid too many API calls
+  if (searchDebounce) clearTimeout(searchDebounce)
+  searchDebounce = setTimeout(() => fetchWithFilters(), 300)
 })
 
 // Load data on mount
@@ -164,7 +159,7 @@ onMounted(async () => {
     dateRangeFilter.value = 'all-time'
   }
 
-  await orderStore.fetchOrders(dateRangeFilter.value)
+  await fetchWithFilters()
   await menuStore.fetchInventory()
 })
 
@@ -398,6 +393,35 @@ definePageMeta({
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <!-- Pagination -->
+      <div
+        v-if="orderStore.totalPages > 1"
+        class="flex items-center justify-between px-4 py-3 border-t border-gray-200"
+      >
+        <div class="text-sm text-gray-500">
+          Showing {{ ((orderStore.currentPage - 1) * orderStore.pageSize) + 1 }}–{{ Math.min(orderStore.currentPage * orderStore.pageSize, orderStore.totalCount) }} of {{ orderStore.totalCount }} orders
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            :disabled="orderStore.currentPage <= 1"
+            class="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            @click="fetchWithFilters(orderStore.currentPage - 1)"
+          >
+            Previous
+          </button>
+          <span class="text-sm text-gray-700">
+            Page {{ orderStore.currentPage }} of {{ orderStore.totalPages }}
+          </span>
+          <button
+            :disabled="orderStore.currentPage >= orderStore.totalPages"
+            class="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            @click="fetchWithFilters(orderStore.currentPage + 1)"
+          >
+            Next
+          </button>
+        </div>
       </div>
     </div>
   </div>

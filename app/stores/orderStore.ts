@@ -8,6 +8,12 @@ export const useOrderStore = defineStore('order', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
+  // Pagination state
+  const currentPage = ref(1)
+  const totalCount = ref(0)
+  const totalPages = ref(0)
+  const pageSize = ref(50)
+
   // Computed getters
   const getAllOrders = computed(() => orders.value)
 
@@ -49,23 +55,38 @@ export const useOrderStore = defineStore('order', () => {
   }
 
   // API functions
-  const fetchOrders = async (rangeFilter: string = 'all-time') => {
+  const fetchOrders = async (params: {
+    range?: string
+    status?: string
+    search?: string
+    page?: number
+    limit?: number
+  } = {}) => {
     loading.value = true
     error.value = null
 
     try {
-      const query: Record<string, string> = {}
-      if (rangeFilter !== 'all-time') {
-        query.range = rangeFilter
-      }
-      const { data } = await $fetch<{ data: OrderWithItems[] }>('/api/admin/orders', {
-        query
-      })
+      const query: Record<string, string | number> = {}
+      if (params.range && params.range !== 'all-time') query.range = params.range
+      if (params.status && params.status !== 'all') query.status = params.status
+      if (params.search) query.search = params.search
+      if (params.page) query.page = params.page
+      if (params.limit) query.limit = params.limit
 
-      orders.value = data
+      const result = await $fetch<{
+        data: OrderWithItems[]
+        pagination: { page: number, limit: number, totalCount: number, totalPages: number }
+      }>('/api/admin/orders', { query })
+
+      orders.value = result.data
+      currentPage.value = result.pagination.page
+      totalCount.value = result.pagination.totalCount
+      totalPages.value = result.pagination.totalPages
+      pageSize.value = result.pagination.limit
     }
-    catch (err: any) {
-      error.value = err.message || 'Failed to fetch orders'
+    catch (err: unknown) {
+      const e = err as { message?: string }
+      error.value = e.message || 'Failed to fetch orders'
       console.error('Error fetching orders:', err)
       throw err
     }
@@ -75,7 +96,6 @@ export const useOrderStore = defineStore('order', () => {
   }
 
   const updateOrderStatus = async (orderId: number, status: string) => {
-    // Find and update the order in the local state immediately
     const order = orders.value.find(order => order.id === orderId)
     if (order) {
       order.status = status
@@ -90,6 +110,10 @@ export const useOrderStore = defineStore('order', () => {
     orders,
     loading,
     error,
+    currentPage,
+    totalCount,
+    totalPages,
+    pageSize,
 
     // Getters
     getAllOrders,

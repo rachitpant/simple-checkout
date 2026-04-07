@@ -1,5 +1,5 @@
 import { TZDate } from '@date-fns/tz'
-import { desc, gte, lte, and, eq } from 'drizzle-orm'
+import { desc, gte, lte, and, eq, sql } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
 import { orders, orderItems, restaurantSettings } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
@@ -46,6 +46,35 @@ export default defineEventHandler(async (event) => {
     if (startDate) conditions.push(gte(orders.createdAt, startDate))
     if (endDate) conditions.push(lte(orders.createdAt, endDate))
 
+    // Server-side status filter
+    const statusParam = query.status as string | undefined
+    if (statusParam && statusParam !== 'all') {
+      conditions.push(eq(orders.status, statusParam))
+    }
+
+    // Server-side search filter
+    const search = query.search as string | undefined
+    if (search) {
+      const searchLower = `%${search.toLowerCase()}%`
+      conditions.push(
+        sql`(lower(${orders.name}) LIKE ${searchLower} OR lower(${orders.email}) LIKE ${searchLower} OR ${orders.displayOrderId} LIKE ${searchLower} OR cast(${orders.id} as text) LIKE ${searchLower})`
+      )
+    }
+
+    // Pagination
+    const page = parseInt(query.page as string) || 1
+    const limit = Math.min(parseInt(query.limit as string) || 50, 100)
+    const offset = (page - 1) * limit
+
+    // Get total count for pagination
+    const countResult = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(orders)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .get()
+    const totalCount = countResult?.count ?? 0
+
+    // Fetch orders with pagination
     const ordersResult = await db
       .select({
         id: orders.id,
@@ -71,25 +100,43 @@ export default defineEventHandler(async (event) => {
       .from(orders)
       .where(conditions.length > 0 ? and(...conditions) : undefined)
       .orderBy(desc(orders.createdAt))
+      .limit(limit)
+      .offset(offset)
       .all()
 
-    // Fetch order items for each order
-    const ordersWithItems = await Promise.all(
-      ordersResult.map(async (order) => {
-        const items = await db
-          .select()
-          .from(orderItems)
-          .where(eq(orderItems.orderId, order.id))
-          .all()
+    // Batch fetch all order items in one query (fixes N+1)
+    let allItems: typeof orderItems.$inferSelect[] = []
+    if (ordersResult.length > 0) {
+      const orderIds = ordersResult.map(o => o.id)
+      allItems = await db
+        .select()
+        .from(orderItems)
+        .where(sql`${orderItems.orderId} IN (${sql.join(orderIds.map(id => sql`${id}`), sql`, `)})`)
+        .all()
+    }
 
-        return {
-          ...order,
-          items
-        }
-      })
-    )
+    // Group items by orderId
+    const itemsByOrderId = new Map<number, typeof allItems>()
+    for (const item of allItems) {
+      const existing = itemsByOrderId.get(item.orderId) || []
+      existing.push(item)
+      itemsByOrderId.set(item.orderId, existing)
+    }
 
-    return { data: ordersWithItems }
+    const ordersWithItems = ordersResult.map(order => ({
+      ...order,
+      items: itemsByOrderId.get(order.id) || []
+    }))
+
+    return {
+      data: ordersWithItems,
+      pagination: {
+        page,
+        limit,
+        totalCount,
+        totalPages: Math.ceil(totalCount / limit)
+      }
+    }
   }
   catch (error) {
     console.error('Error fetching orders:', error)

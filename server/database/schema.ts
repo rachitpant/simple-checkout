@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { integer, sqliteTable, text, real, check, unique, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { integer, sqliteTable, text, real, check, unique, uniqueIndex, index } from 'drizzle-orm/sqlite-core'
 
 export const menuCategories = sqliteTable('menu_categories', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -116,8 +116,8 @@ export const orders = sqliteTable('orders', {
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
-}, table => ({
-  check: check('valid_order', sql`
+}, table => [
+  check('valid_order', sql`
     ${table.status} IN ('pending', 'completed', 'cancelled', 'refunded', 'partly-refunded') AND
     ${table.orderType} IN ('online', 'onsite') AND
     ${table.orderTotal} >= 0 AND
@@ -127,8 +127,13 @@ export const orders = sqliteTable('orders', {
     ${table.email} != '' AND
     ${table.name} != '' AND
     ${table.phoneNumber}!= ''
-  `)
-}))
+  `),
+  index('idx_orders_created_at').on(table.createdAt),
+  index('idx_orders_status').on(table.status),
+  index('idx_orders_email').on(table.email),
+  index('idx_orders_user_id').on(table.userId),
+  index('idx_orders_status_created').on(table.status, table.createdAt)
+])
 
 export const orderItems = sqliteTable('order_items', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -147,7 +152,10 @@ export const orderItems = sqliteTable('order_items', {
   updatedAt: integer('updated_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
-})
+}, table => [
+  index('idx_order_items_order_id').on(table.orderId),
+  index('idx_order_items_menu_item_id').on(table.menuItemId)
+])
 
 export const refunds = sqliteTable('refunds', {
   id: integer('id').primaryKey({ autoIncrement: true }),
