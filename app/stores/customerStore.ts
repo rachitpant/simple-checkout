@@ -2,22 +2,27 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
 export interface Customer {
-  id: string
+  id: number | string
   name: string
   email: string
   phone: string
-  address: string
+  isGuest: boolean
   joinDate: string
   orderCount: number
   totalSpent: number
   lastOrderDate: string | null
-  notes: string
 }
 
 export const useCustomerStore = defineStore('customer', () => {
   const customers = ref<Customer[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
+
+  // Pagination state
+  const currentPage = ref(1)
+  const totalCount = ref(0)
+  const totalPages = ref(0)
+  const pageSize = ref(50)
 
   // Computed getters
   const getAllCustomers = computed(() => customers.value)
@@ -46,16 +51,34 @@ export const useCustomerStore = defineStore('customer', () => {
   })
 
   // API functions
-  const fetchCustomers = async () => {
+  const fetchCustomers = async (params: {
+    search?: string
+    page?: number
+    limit?: number
+  } = {}) => {
     loading.value = true
     error.value = null
 
     try {
-      const { data } = await $fetch<{ data: Customer[] }>('/api/admin/customers')
-      customers.value = data
+      const query: Record<string, string | number> = {}
+      if (params.search) query.search = params.search
+      if (params.page) query.page = params.page
+      if (params.limit) query.limit = params.limit
+
+      const result = await $fetch<{
+        data: Customer[]
+        pagination: { page: number, limit: number, totalCount: number, totalPages: number }
+      }>('/api/admin/customers', { query })
+
+      customers.value = result.data
+      currentPage.value = result.pagination.page
+      totalCount.value = result.pagination.totalCount
+      totalPages.value = result.pagination.totalPages
+      pageSize.value = result.pagination.limit
     }
-    catch (err: any) {
-      error.value = err.message || 'Failed to fetch customers'
+    catch (err: unknown) {
+      const e = err as { message?: string }
+      error.value = e.message || 'Failed to fetch customers'
       console.error('Error fetching customers:', err)
       throw err
     }
@@ -69,6 +92,10 @@ export const useCustomerStore = defineStore('customer', () => {
     customers,
     loading,
     error,
+    currentPage,
+    totalCount,
+    totalPages,
+    pageSize,
 
     // Getters
     getAllCustomers,

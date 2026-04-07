@@ -1,83 +1,116 @@
-import { desc, sql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
-import { users, orders } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
+
+function timestampToISO(ts: string | number | null): string {
+  if (!ts) return ''
+  const n = typeof ts === 'string' ? parseInt(ts) : ts
+  return new Date(n < 1e12 ? n * 1000 : n).toISOString()
+}
 
 export default defineEventHandler(async (event) => {
   await requireAdminSession(event)
 
   const db = useDB()
+  const query = getQuery(event)
 
-  // Fetch all registered users with order stats
-  const customersResult = await db
-    .select({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      phone: users.phone,
-      createdAt: users.createdAt
-    })
-    .from(users)
-    .orderBy(desc(users.createdAt))
-    .all()
+  const page = parseInt(query.page as string) || 1
+  const limit = Math.min(parseInt(query.limit as string) || 50, 100)
+  const offset = (page - 1) * limit
+  const search = query.search as string || ''
 
-  // Fetch order stats per registered user
-  const orderStats = await db
-    .select({
-      userId: orders.userId,
-      orderCount: sql<number>`count(*)`,
-      totalSpent: sql<number>`coalesce(sum(${orders.orderTotal}), 0)`,
-      lastOrderDate: sql<string>`max(${orders.createdAt})`
-    })
-    .from(orders)
-    .where(sql`${orders.userId} is not null`)
-    .groupBy(orders.userId)
-    .all()
+  const searchClause = search
+    ? sql`AND (lower(name) LIKE ${`%${search.toLowerCase()}%`} OR lower(email) LIKE ${`%${search.toLowerCase()}%`})`
+    : sql``
 
-  const statsMap = new Map(orderStats.map(s => [s.userId, s]))
+  // Single UNION ALL query: registered users + guest customers, paginated at SQL level
+  const results = await db.all<{
+    id: string
+    name: string
+    email: string
+    phone: string
+    is_guest: number
+    join_date: number
+    order_count: number
+    total_spent: number
+    last_order_date: number | null
+  }>(sql`
+    SELECT * FROM (
+      SELECT
+        cast(u.id as text) as id,
+        u.name as name,
+        u.email as email,
+        coalesce(u.phone, '') as phone,
+        0 as is_guest,
+        u.created_at as join_date,
+        coalesce(os.order_count, 0) as order_count,
+        coalesce(os.total_spent, 0) as total_spent,
+        os.last_order_date as last_order_date
+      FROM users u
+      LEFT JOIN (
+        SELECT user_id, count(*) as order_count, sum(order_total) as total_spent, max(created_at) as last_order_date
+        FROM orders
+        WHERE user_id IS NOT NULL
+        GROUP BY user_id
+      ) os ON os.user_id = u.id
+      WHERE 1=1 ${searchClause}
 
-  const customers = customersResult.map(customer => {
-    const stats = statsMap.get(customer.id)
-    return {
-      id: customer.id,
-      name: customer.name || '',
-      email: customer.email || '',
-      phone: customer.phone || '',
-      isGuest: false,
-      joinDate: new Date(customer.createdAt).toISOString(),
-      orderCount: stats?.orderCount ?? 0,
-      totalSpent: stats?.totalSpent ?? 0,
-      lastOrderDate: stats?.lastOrderDate ? new Date(stats.lastOrderDate).toISOString() : null
-    }
-  })
+      UNION ALL
 
-  // Fetch guest customers (orders without userId), grouped by email
-  // Use the name from the most recent order for each email
-  const guestStats = await db
-    .select({
-      email: orders.email,
-      name: sql<string>`(SELECT o2.name FROM orders o2 WHERE o2.email = ${orders.email} AND o2.user_id IS NULL ORDER BY o2.created_at DESC LIMIT 1)`,
-      orderCount: sql<number>`count(*)`,
-      totalSpent: sql<number>`coalesce(sum(${orders.orderTotal}), 0)`,
-      firstOrderDate: sql<string>`min(${orders.createdAt})`,
-      lastOrderDate: sql<string>`max(${orders.createdAt})`
-    })
-    .from(orders)
-    .where(sql`${orders.userId} is null AND ${orders.email} is not null`)
-    .groupBy(orders.email)
-    .all()
+      SELECT
+        'guest-' || email as id,
+        GROUP_CONCAT(DISTINCT name) as name,
+        email as email,
+        '' as phone,
+        1 as is_guest,
+        min(created_at) as join_date,
+        count(*) as order_count,
+        coalesce(sum(order_total), 0) as total_spent,
+        max(created_at) as last_order_date
+      FROM orders
+      WHERE user_id IS NULL AND email IS NOT NULL ${searchClause}
+      GROUP BY email
+    )
+    ORDER BY order_count DESC, total_spent DESC
+    LIMIT ${limit} OFFSET ${offset}
+  `)
 
-  const guests = guestStats.map((guest, idx) => ({
-    id: `guest-${idx}`,
-    name: guest.name || '',
-    email: guest.email || '',
-    phone: '',
-    isGuest: true,
-    joinDate: guest.firstOrderDate ? new Date(guest.firstOrderDate).toISOString() : '',
-    orderCount: guest.orderCount,
-    totalSpent: guest.totalSpent,
-    lastOrderDate: guest.lastOrderDate ? new Date(guest.lastOrderDate).toISOString() : null
+  // Count query
+  const countResult = await db.get<{ count: number }>(sql`
+    SELECT count(*) as count FROM (
+      SELECT u.id
+      FROM users u
+      WHERE 1=1 ${searchClause}
+
+      UNION ALL
+
+      SELECT 'guest-' || email as id
+      FROM orders
+      WHERE user_id IS NULL AND email IS NOT NULL ${searchClause}
+      GROUP BY email
+    )
+  `)
+  const totalCount = countResult?.count ?? 0
+
+  const data = results.map(row => ({
+    id: row.id,
+    name: row.name || '',
+    email: row.email || '',
+    phone: row.phone || '',
+    isGuest: row.is_guest === 1,
+    joinDate: timestampToISO(row.join_date),
+    orderCount: row.order_count,
+    totalSpent: Math.round(row.total_spent * 100) / 100,
+    lastOrderDate: row.last_order_date ? timestampToISO(row.last_order_date) : null
   }))
 
-  return { data: [...customers, ...guests] }
+  return {
+    data,
+    pagination: {
+      page,
+      limit,
+      totalCount,
+      totalPages: Math.ceil(totalCount / limit)
+    }
+  }
 })

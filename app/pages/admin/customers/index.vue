@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { format, parseISO } from 'date-fns'
 import { useRouter } from 'vue-router'
 import { useCustomerStore } from '~/stores/customerStore'
 
 const router = useRouter()
 const customerStore = useCustomerStore()
-customerStore.fetchCustomers()
 
 // Filters
 const sortBy = ref('name')
 const searchQuery = ref('')
+let searchDebounce: ReturnType<typeof setTimeout> | null = null
 
 // Format date
 const formatDate = (dateString: string) => {
@@ -23,22 +23,9 @@ const goBack = () => {
   router.back()
 }
 
-// Computed filtered customers
+// Customers come pre-filtered from server; sort client-side since page is small
 const filteredCustomers = computed(() => {
-  let customers = customerStore.getAllCustomers
-
-  // Filter by search query
-  if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
-    customers = customers.filter(customer =>
-      customer.name.toLowerCase().includes(query)
-      || customer.email.toLowerCase().includes(query)
-      || (customer.phone && customer.phone.includes(query))
-    )
-  }
-
-  // Sort customers
-  return [...customers].sort((a, b) => {
+  return [...customerStore.getAllCustomers].sort((a, b) => {
     switch (sortBy.value) {
       case 'name':
         return a.name.localeCompare(b.name)
@@ -53,6 +40,23 @@ const filteredCustomers = computed(() => {
     }
   })
 })
+
+async function fetchWithFilters(page = 1) {
+  await customerStore.fetchCustomers({
+    search: searchQuery.value,
+    page,
+    limit: 50
+  })
+}
+
+// Debounce search
+watch(searchQuery, () => {
+  if (searchDebounce) clearTimeout(searchDebounce)
+  searchDebounce = setTimeout(() => fetchWithFilters(), 300)
+})
+
+onMounted(() => fetchWithFilters())
+
 definePageMeta({
   layout: 'dashboard'
 })
@@ -111,7 +115,7 @@ definePageMeta({
             id="searchCustomer"
             v-model="searchQuery"
             type="text"
-            placeholder="Search by name, email, phone, or address"
+            placeholder="Search by name, email, or phone"
             class="input"
           >
         </div>
@@ -210,11 +214,40 @@ definePageMeta({
                 colspan="6"
                 class="px-4 py-4 text-center text-sm text-gray-500"
               >
-                No customers found
+                {{ customerStore.loading ? 'Loading...' : 'No customers found' }}
               </td>
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <!-- Pagination -->
+      <div
+        v-if="customerStore.totalPages > 1"
+        class="flex items-center justify-between px-4 py-3 border-t border-gray-200"
+      >
+        <div class="text-sm text-gray-500">
+          Showing {{ ((customerStore.currentPage - 1) * customerStore.pageSize) + 1 }}–{{ Math.min(customerStore.currentPage * customerStore.pageSize, customerStore.totalCount) }} of {{ customerStore.totalCount }} customers
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            :disabled="customerStore.currentPage <= 1"
+            class="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            @click="fetchWithFilters(customerStore.currentPage - 1)"
+          >
+            Previous
+          </button>
+          <span class="text-sm text-gray-700">
+            Page {{ customerStore.currentPage }} of {{ customerStore.totalPages }}
+          </span>
+          <button
+            :disabled="customerStore.currentPage >= customerStore.totalPages"
+            class="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            @click="fetchWithFilters(customerStore.currentPage + 1)"
+          >
+            Next
+          </button>
+        </div>
       </div>
     </div>
   </div>

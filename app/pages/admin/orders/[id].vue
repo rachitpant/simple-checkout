@@ -549,7 +549,15 @@ definePageMeta({
         </h2>
         <div>
           <p class="text-sm text-gray-600 mb-2">
-            <span class="font-medium text-gray-900">Name:</span> {{ customer?.name || order.name }}
+            <span class="font-medium text-gray-900">Name:</span>
+            <NuxtLink
+              v-if="order.userId"
+              :to="`/admin/customers/${order.userId}`"
+              class="text-primary hover:text-primary-dark"
+            >
+              {{ customer?.name || order.name }}
+            </NuxtLink>
+            <span v-else>{{ order.name }}</span>
           </p>
           <p class="text-sm text-gray-600 mb-2">
             <span class="font-medium text-gray-900">Email:</span> {{ customer?.email || order.email }}
