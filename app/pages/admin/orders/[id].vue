@@ -6,12 +6,23 @@ import { useCustomerStore } from '~/stores/customerStore'
 import { showInfoToast } from '~/utils/toast'
 
 const route = useRoute()
+const router = useRouter()
 const orderId = parseInt(route.params.id as string)
 const orderStore = useOrderStore()
 const menuStore = useMenuStore()
 menuStore.fetchInventory()
 const customerStore = useCustomerStore()
 customerStore.fetchCustomers()
+
+const goBack = () => {
+  // If there's browser history, go back (preserves filters/state on previous page)
+  if (window.history.length > 1) {
+    router.back()
+  }
+  else {
+    navigateTo('/admin/orders')
+  }
+}
 
 // Tax details
 const showTaxDetails = ref(route.query.showTaxDetails === 'true')
@@ -321,12 +332,12 @@ definePageMeta({
         >
           Issue Refund
         </button>
-        <NuxtLink
-          to="/admin/orders"
+        <button
           class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-300 transition-colors"
+          @click="goBack"
         >
-          Back to Orders
-        </NuxtLink>
+          Back
+        </button>
       </div>
     </div>
 
@@ -886,11 +897,11 @@ definePageMeta({
     <p class="text-xl text-gray-600">
       Order not found.
     </p>
-    <NuxtLink
-      to="/admin/orders"
-      class="mt-4 inline-block bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors"
+    <button
+      class="mt-4 bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark transition-colors"
+      @click="goBack"
     >
-      Back to Orders
-    </NuxtLink>
+      Back
+    </button>
   </div>
 </template>
