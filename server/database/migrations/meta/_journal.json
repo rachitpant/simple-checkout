@@ -211,6 +211,13 @@
       "when": 1775506705586,
       "tag": "0029_abandoned_justin_hammer",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1775539112509,
+      "tag": "0030_smooth_mojo",
+      "breakpoints": true
     }
   ]
 }
