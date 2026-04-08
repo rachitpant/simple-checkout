@@ -1,93 +1,23 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
 import { Bar } from 'vue-chartjs'
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from 'chart.js'
-import { useCustomerStore } from '~/stores/customerStore'
-import { useOrderStore } from '~/stores/orderStore'
-import type { OrderWithItems } from '~~/types'
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
 
-const orderStore = useOrderStore()
-const customerStore = useCustomerStore()
-const menuStore = useMenuStore()
+// SSR-compatible fetch — runs on server during initial load
+const { data: dashboard, status } = await useFetch('/api/admin/dashboard')
+const loading = computed(() => status.value === 'pending')
 
-// Fetch orders for dashboard
-const recentOrders = ref<OrderWithItems[]>([])
-const todayOrders = ref<OrderWithItems[]>([])
-const loading = ref(false)
+const dayLabels = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
-const fetchDashboardData = async () => {
-  try {
-    loading.value = true
-    // Fetch this week's orders for chart + top customers
-    const { data: weekData } = await $fetch<{ data: OrderWithItems[] }>('/api/admin/orders', {
-      query: { range: 'week' }
-    })
-    recentOrders.value = weekData
-
-    // Fetch today's orders for stats
-    const { data: dayData } = await $fetch<{ data: OrderWithItems[] }>('/api/admin/orders', {
-      query: { range: 'today' }
-    })
-    todayOrders.value = dayData
-  }
-  catch (error) {
-    console.error('Error fetching dashboard orders:', error)
-  }
-  finally {
-    loading.value = false
-  }
-}
-
-// Latest orders for display (top 7)
-const latestOrders = computed(() => recentOrders.value.slice(0, 7))
-
-// Top customers for the current week
-const topCustomers = computed(() => {
-  const customerMap = new Map()
-
-  recentOrders.value.forEach((order) => {
-    const email = order.email
-    if (customerMap.has(email)) {
-      customerMap.get(email).totalSpent += order.orderTotal
-    }
-    else {
-      customerMap.set(email, {
-        name: order.name,
-        email: order.email,
-        totalSpent: order.orderTotal
-      })
-    }
-  })
-
-  return Array.from(customerMap.values())
-    .sort((a, b) => b.totalSpent - a.totalSpent)
-    .slice(0, 5)
-})
-
-// Chart data
-const orderChartData = computed(() => {
-  const dayLabels = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-  const ordersByDay = new Array(7).fill(0)
-
-  recentOrders.value.forEach((order) => {
-    const orderDate = new Date(order.createdAt)
-    const dayOfWeek = orderDate.getDay()
-    ordersByDay[dayOfWeek]++
-  })
-
-  return {
-    labels: dayLabels,
-    datasets: [
-      {
-        label: 'Orders This Week',
-        backgroundColor: 'var(--color-primary)',
-        data: ordersByDay
-      }
-    ]
-  }
-})
+const orderChartData = computed(() => ({
+  labels: dayLabels,
+  datasets: [{
+    label: 'Orders This Week',
+    backgroundColor: 'var(--color-primary)',
+    data: dashboard.value?.data?.weeklyOrdersByDay || new Array(7).fill(0)
+  }]
+}))
 
 const chartOptions = {
   responsive: true,
@@ -95,19 +25,11 @@ const chartOptions = {
   scales: {
     y: {
       beginAtZero: true,
-      ticks: {
-        precision: 0
-      }
+      ticks: { precision: 0 }
     }
   }
 }
 
-// Calculate today's revenue
-const todayRevenue = computed(() => {
-  return todayOrders.value.reduce((sum, order) => sum + order.orderTotal, 0).toFixed(2)
-})
-
-// Status badge class (same as orders page)
 const getStatusBadgeClass = (status: string) => {
   switch (status) {
     case 'pending':
@@ -121,18 +43,16 @@ const getStatusBadgeClass = (status: string) => {
   }
 }
 
-// Format date function (same as orders page)
-const getFormattedDate = (dateString: string) => {
-  return orderStore.getFormattedDate(dateString)
+function formatDate(timestamp: number | Date | string): string {
+  try {
+    let date: Date
+    if (typeof timestamp === 'number') date = new Date(timestamp < 1e12 ? timestamp * 1000 : timestamp)
+    else if (typeof timestamp === 'string') date = new Date(timestamp)
+    else date = timestamp
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+  }
+  catch { return '' }
 }
-
-// Load data on mount
-onMounted(async () => {
-  await Promise.all([
-    fetchDashboardData(),
-    menuStore.fetchInventory()
-  ])
-})
 
 definePageMeta({
   layout: 'dashboard'
@@ -154,7 +74,7 @@ definePageMeta({
               Today's Orders
             </p>
             <p class="text-2xl font-bold text-gray-900">
-              {{ todayOrders.length }}
+              {{ dashboard?.data?.today?.orderCount ?? 0 }}
             </p>
           </div>
           <div class="p-3 bg-primary/10 rounded-full">
@@ -183,7 +103,7 @@ definePageMeta({
               Today's Revenue
             </p>
             <p class="text-2xl font-bold text-gray-900">
-              ${{ todayRevenue }}
+              ${{ (dashboard?.data?.today?.totalRevenue ?? 0).toFixed(2) }}
             </p>
           </div>
           <div class="p-3 bg-success/10 rounded-full">
@@ -246,7 +166,7 @@ definePageMeta({
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
               <tr
-                v-for="customer in topCustomers"
+                v-for="customer in dashboard?.data?.topCustomers"
                 :key="customer.email"
                 class="hover:bg-gray-50"
               >
@@ -268,7 +188,7 @@ definePageMeta({
                   </div>
                 </td>
               </tr>
-              <tr v-if="topCustomers.length === 0 && !loading">
+              <tr v-if="(dashboard?.data?.topCustomers?.length ?? 0) === 0 && !loading">
                 <td
                   colspan="2"
                   class="px-4 py-3 text-center text-gray-500"
@@ -291,10 +211,11 @@ definePageMeta({
         <NuxtLink
           to="/admin/orders"
           class="text-sm text-primary hover:text-primary-dark"
-        >View All</NuxtLink>
+        >
+          View All
+        </NuxtLink>
       </div>
 
-      <!-- Loading state -->
       <div
         v-if="loading"
         class="flex justify-center items-center py-8"
@@ -319,9 +240,6 @@ definePageMeta({
                 Date
               </th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Items
-              </th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Total
               </th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -334,7 +252,7 @@ definePageMeta({
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
             <tr
-              v-for="order in latestOrders"
+              v-for="order in dashboard?.data?.latestOrders"
               :key="order.id"
               class="hover:bg-gray-50"
             >
@@ -356,12 +274,7 @@ definePageMeta({
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="text-sm text-gray-900">
-                  {{ getFormattedDate(order.createdAt) }}
-                </div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm text-gray-900">
-                  {{ order.items.length }} items
+                  {{ formatDate(order.createdAt) }}
                 </div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
@@ -383,9 +296,9 @@ definePageMeta({
                 </NuxtLink>
               </td>
             </tr>
-            <tr v-if="latestOrders.length === 0 && !loading">
+            <tr v-if="(dashboard?.data?.latestOrders?.length ?? 0) === 0 && !loading">
               <td
-                colspan="7"
+                colspan="6"
                 class="px-6 py-4 text-center text-gray-500"
               >
                 No orders found
