@@ -78,6 +78,10 @@ const filteredCoupons = computed(() => {
   return coupons
 })
 
+const hasExpiredOrInactive = computed(() => {
+  return filteredCoupons.value.some(c => !c.isActive || couponStore.isCouponExpired(c))
+})
+
 // Reset create form
 const resetCreateForm = () => {
   newCoupon.value = {
@@ -251,6 +255,14 @@ onMounted(() => {
           >
         </div>
       </div>
+    </div>
+
+    <!-- Reuse tip -->
+    <div
+      v-if="hasExpiredOrInactive"
+      class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-md text-sm text-blue-700"
+    >
+      You can reactivate expired or inactive coupons by editing them — update the expiry date and mark as active instead of creating new ones.
     </div>
 
     <!-- Coupons Table -->
