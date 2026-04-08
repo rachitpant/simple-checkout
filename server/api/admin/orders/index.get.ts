@@ -46,6 +46,12 @@ export default defineEventHandler(async (event) => {
     if (startDate) conditions.push(gte(orders.createdAt, startDate))
     if (endDate) conditions.push(lte(orders.createdAt, endDate))
 
+    // Filter by userId (for customer detail page)
+    const userIdParam = query.userId as string | undefined
+    if (userIdParam) {
+      conditions.push(eq(orders.userId, parseInt(userIdParam)))
+    }
+
     // Server-side status filter
     const statusParam = query.status as string | undefined
     if (statusParam && statusParam !== 'all') {

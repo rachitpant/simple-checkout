@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useOrderStore } from '~/stores/orderStore'
-import type { CancelOrderResponse, Refund } from '~~/types'
+import type { CancelOrderResponse, Refund, OrderWithItems } from '~~/types'
 import { useCustomerStore } from '~/stores/customerStore'
 import { showInfoToast } from '~/utils/toast'
 
 const route = useRoute()
 const router = useRouter()
 const orderId = parseInt(route.params.id as string)
-const orderStore = useOrderStore()
 const menuStore = useMenuStore()
 menuStore.fetchInventory()
 const customerStore = useCustomerStore()
 customerStore.fetchCustomers()
+
+// Order fetched directly — not from the shared store
+const order = ref<OrderWithItems | null>(null)
+const orderLoading = ref(true)
 
 const goBack = () => {
   // If there's browser history, go back (preserves filters/state on previous page)
@@ -27,13 +29,10 @@ const goBack = () => {
 // Tax details
 const showTaxDetails = ref(route.query.showTaxDetails === 'true')
 
-// Get order
-const order = computed(() => orderStore.getOrderById(orderId))
-
 interface TaxDetail { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }
 const parsedTaxDetails = computed<TaxDetail[]>(() => {
   if (!order.value?.taxDetails) return []
-  try { return JSON.parse(order.value.taxDetails) }
+  try { return JSON.parse(order.value.taxDetails as string) }
   catch { return [] }
 })
 
@@ -182,7 +181,7 @@ const processAction = async () => {
         return
     }
 
-    orderStore.updateOrderStatus(order.value.id, newStatus)
+    order.value.status = newStatus
   }
   catch (error) {
     console.error('Error processing action:', error)
@@ -241,6 +240,17 @@ const formattedPickupTime = computed(() => {
   return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 })
 
+function formatOrderDate(timestamp: number | Date | string): string {
+  try {
+    let date: Date
+    if (typeof timestamp === 'number') date = new Date(timestamp < 1e12 ? timestamp * 1000 : timestamp)
+    else if (typeof timestamp === 'string') date = new Date(timestamp)
+    else date = timestamp
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+  }
+  catch { return 'Invalid date' }
+}
+
 const getRefundedItemName = (orderItemId: number | null) => {
   if (!order.value) return 'Unknown Item'
 
@@ -254,14 +264,16 @@ const getRefundedItemName = (orderItemId: number | null) => {
 
 // Load data on mount
 onMounted(async () => {
-  // If order is not in store, fetch all orders
-  if (!order.value) {
-    await orderStore.fetchOrders()
-  }
-
-  // Fetch refunds after order is loaded
-  if (order.value) {
+  try {
+    const { data } = await $fetch<{ data: OrderWithItems }>(`/api/admin/orders/${orderId}`)
+    order.value = data
     await fetchRefunds()
+  }
+  catch (err) {
+    console.error('Failed to load order:', err)
+  }
+  finally {
+    orderLoading.value = false
   }
 })
 
@@ -306,7 +318,7 @@ definePageMeta({
           </span>
         </div>
         <p class="text-gray-500">
-          {{ orderStore.getFormattedDate(order.createdAt) }}
+          {{ formatOrderDate(order.createdAt) }}
         </p>
       </div>
 

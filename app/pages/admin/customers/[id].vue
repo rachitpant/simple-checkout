@@ -1,21 +1,20 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { format, parseISO } from 'date-fns'
 import { useCustomerStore } from '~/stores/customerStore'
-import { useOrderStore } from '~/stores/orderStore'
+import type { OrderWithItems } from '~~/types'
 
 const route = useRoute()
 const router = useRouter()
 const customerStore = useCustomerStore()
 customerStore.fetchCustomers()
-const orderStore = useOrderStore()
-orderStore.fetchOrders()
 
 const customerId = route.params.id as string
 const notes = ref('')
 const savingNotes = ref(false)
 const notesSaved = ref(false)
+const customerOrders = ref<OrderWithItems[]>([])
 
 // Get customer
 const customer = computed(() => {
@@ -48,22 +47,37 @@ async function saveNotes() {
   }
 }
 
-// Get customer's orders
-const customerOrders = computed(() => {
-  if (!customer.value) return []
-  return orderStore.getAllOrders.filter(order => order.userId == customer.value?.id)
-})
-
 // Format date
 const formatDate = (dateString: string) => {
   if (!dateString) return ''
   return format(parseISO(dateString), 'MMM d, yyyy')
 }
 
+function formatOrderDate(timestamp: number | Date): string {
+  try {
+    const date = typeof timestamp === 'number' ? new Date(timestamp * 1000) : timestamp
+    return format(date, 'MMM dd')
+  }
+  catch { return '' }
+}
+
 // Go back
 const goBack = () => {
   router.back()
 }
+
+// Fetch this customer's orders directly (not from shared store)
+onMounted(async () => {
+  try {
+    const { data } = await $fetch<{ data: OrderWithItems[] }>('/api/admin/orders', {
+      query: { userId: customerId, limit: 100 }
+    })
+    customerOrders.value = data
+  }
+  catch (err) {
+    console.error('Failed to fetch customer orders:', err)
+  }
+})
 
 definePageMeta({
   layout: 'dashboard'
@@ -227,7 +241,7 @@ definePageMeta({
                 #{{ order.displayOrderId || order.id }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {{ orderStore.formatDate(order.createdAt) }}
+                {{ formatOrderDate(order.createdAt) }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                 ${{ order.orderTotal.toFixed(2) }}
