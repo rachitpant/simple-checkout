@@ -700,7 +700,7 @@ definePageMeta({
           Add Menu Item
         </button>
         <button
-          class="bg-btn-secondary text-primary border border-primary px-4 py-2 rounded-md hover:bg-accent-light transition-colors"
+          class="bg-secondary-superlight text-primary border border-primary px-4 py-2 rounded-md hover:bg-accent-light transition-colors"
           @click="showManageModal = true"
         >
           Manage Categories &amp; Filters
