@@ -32,11 +32,13 @@ export default defineNuxtConfig({
     // Email Worker settings (for local development HTTP fallback)
     emailWorkerUrl: process.env.NUXT_EMAIL_WORKER_URL,
     emailWorkerSecret: process.env.NUXT_EMAIL_WORKER_SECRET,
+    vapidPrivateKey: process.env.NUXT_VAPID_PRIVATE_KEY,
 
     // Public keys that will be exposed to the client
     public: {
       stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
-      oauthProxyUrl: process.env.NUXT_PUBLIC_OAUTH_PROXY_URL
+      oauthProxyUrl: process.env.NUXT_PUBLIC_OAUTH_PROXY_URL,
+      vapidPublicKey: process.env.NUXT_PUBLIC_VAPID_PUBLIC_KEY
     }
   },
   routeRules: {

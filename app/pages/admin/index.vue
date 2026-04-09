@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { Bar } from 'vue-chartjs'
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from 'chart.js'
+import { usePushNotifications } from '~/lib/pushNotifications'
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
+
+// Push notifications
+const { isSupported: pushSupported, isSubscribed: pushSubscribed, loading: pushLoading, subscribe: pushSubscribe, unsubscribe: pushUnsubscribe } = usePushNotifications()
 
 // SSR-compatible fetch — runs on server during initial load
 const { data: dashboard, status } = await useFetch('/api/admin/dashboard')
@@ -73,9 +77,37 @@ definePageMeta({
 
 <template>
   <div>
-    <h1 class="text-2xl font-bold text-gray-900 mb-6">
-      Dashboard
-    </h1>
+    <div class="flex items-center justify-between mb-6">
+      <h1 class="text-2xl font-bold text-gray-900">
+        Dashboard
+      </h1>
+      <ClientOnly>
+        <button
+          v-if="pushSupported"
+          :disabled="pushLoading"
+          class="flex items-center gap-2 px-3 py-1.5 text-sm rounded-md transition-colors"
+          :class="pushSubscribed
+            ? 'bg-success-light text-success-dark hover:bg-success/20'
+            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
+          @click="pushSubscribed ? pushUnsubscribe() : pushSubscribe()"
+        >
+          <svg
+            class="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+            />
+          </svg>
+          {{ pushLoading ? 'Loading...' : (pushSubscribed ? 'Notifications On' : 'Enable Notifications') }}
+        </button>
+      </ClientOnly>
+    </div>
 
     <!-- Stats -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">

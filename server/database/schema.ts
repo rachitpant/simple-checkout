@@ -318,6 +318,17 @@ export const taxItemOverrides = sqliteTable('tax_item_overrides', {
   unique('unique_tax_item').on(table.taxCategoryId, table.menuItemId)
 ])
 
+// Push notification subscriptions for admin order alerts
+export const pushSubscriptions = sqliteTable('push_subscriptions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  endpoint: text('endpoint').notNull().unique(),
+  keyP256dh: text('key_p256dh').notNull(),
+  keyAuth: text('key_auth').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+})
+
 // Placeholder tables for future options phase
 export const optionGroups = sqliteTable('option_groups', {
   id: integer('id').primaryKey({ autoIncrement: true }),

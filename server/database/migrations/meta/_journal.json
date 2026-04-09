@@ -225,6 +225,20 @@
       "when": 1775702287559,
       "tag": "0031_windy_iceman",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1775710467383,
+      "tag": "0032_clammy_amphibian",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1775712139893,
+      "tag": "0033_robust_shadow_king",
+      "breakpoints": true
     }
   ]
 }

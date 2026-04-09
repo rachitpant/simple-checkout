@@ -364,6 +364,24 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
       // Don't throw here as the payment was successful
     }
 
+    // Send push notification to admins
+    try {
+      const itemsSummary = emailCartItems.slice(0, 2)
+        .map(i => `${i.menuItem.name} x${i.quantity}`)
+        .join(', ')
+      const moreItems = emailCartItems.length > 2 ? ` and ${emailCartItems.length - 2} more` : ''
+
+      await sendPushToAdmins({
+        title: `New order from ${customerName || 'Guest'}!`,
+        body: `Order #${displayOrderId || newOrder?.id} — $${(paymentIntent.amount / 100).toFixed(2)}\n${itemsSummary}${moreItems}`,
+        url: `/admin/orders/${newOrder?.id}`,
+        tag: `order-${newOrder?.id}`
+      })
+    }
+    catch (pushError) {
+      console.error('Failed to send push notification:', pushError)
+    }
+
     // If order creation failed, throw the error after attempting to send email
     if (orderCreationError) {
       throw orderCreationError
