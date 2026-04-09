@@ -260,7 +260,7 @@ onMounted(() => {
     <!-- Reuse tip -->
     <div
       v-if="hasExpiredOrInactive"
-      class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-md text-sm text-blue-700"
+      class="mb-4 p-3 bg-secondary-superlight border border-secondary-light rounded-md text-sm text-secondary-dark"
     >
       You can reactivate expired or inactive coupons by editing them — update the expiry date and mark as active instead of creating new ones.
     </div>
