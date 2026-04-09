@@ -54,6 +54,19 @@ function formatDate(timestamp: number | Date | string): string {
   catch { return '' }
 }
 
+async function markViewed(orderId: number) {
+  const order = dashboard.value?.data?.latestOrders?.find(o => o.id === orderId)
+  if (order && !order.viewed) {
+    order.viewed = true
+    try {
+      await $fetch(`/api/admin/orders/${orderId}/viewed`, { method: 'POST' })
+    }
+    catch {
+      // Silently fail
+    }
+  }
+}
+
 definePageMeta({
   layout: 'dashboard'
 })
@@ -255,6 +268,7 @@ definePageMeta({
               v-for="order in dashboard?.data?.latestOrders"
               :key="order.id"
               class="hover:bg-gray-50"
+              :class="!order.viewed ? 'bg-secondary-superlight' : ''"
             >
               <td class="px-6 py-4 whitespace-nowrap">
                 <NuxtLink
@@ -283,7 +297,16 @@ definePageMeta({
                 </div>
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <span :class="getStatusBadgeClass(order.status)">
+                <span
+                  v-if="!order.viewed"
+                  class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-secondary text-white"
+                >
+                  New
+                </span>
+                <span
+                  v-else
+                  :class="getStatusBadgeClass(order.status)"
+                >
                   {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
                 </span>
               </td>
@@ -291,6 +314,7 @@ definePageMeta({
                 <NuxtLink
                   :to="`/admin/orders/${order.id}`"
                   class="text-primary hover:text-primary-dark"
+                  @click="markViewed(order.id)"
                 >
                   View
                 </NuxtLink>

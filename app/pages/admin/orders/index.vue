@@ -24,6 +24,20 @@ function toggleOrderItems(orderId: number) {
     expandedOrders.value.clear()
     expandedOrders.value.add(orderId)
   }
+  markViewed(orderId)
+}
+
+async function markViewed(orderId: number) {
+  const order = filteredOrders.value.find(o => o.id === orderId)
+  if (order && !order.viewed) {
+    order.viewed = true
+    try {
+      await $fetch(`/api/admin/orders/${orderId}/viewed`, { method: 'POST' })
+    }
+    catch {
+      // Silently fail — viewed state is non-critical
+    }
+  }
 }
 
 function getItemName(item: { menuItemId: number }) {
@@ -361,7 +375,10 @@ definePageMeta({
             >
               <tr
                 class="hover:bg-gray-50"
-                :class="expandedOrders.has(order.id) ? 'bg-btn-secondary border-l-2 border-l-primary' : ''"
+                :class="[
+                  expandedOrders.has(order.id) ? 'bg-secondary-superlight border-l-2 border-l-primary' : '',
+                  !order.viewed && !expandedOrders.has(order.id) ? 'bg-secondary-superlight' : ''
+                ]"
               >
                 <td class="px-6 py-4 whitespace-nowrap">
                   <NuxtLink
@@ -398,7 +415,16 @@ definePageMeta({
                   </div>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
-                  <span :class="getStatusBadgeClass(order.status)">
+                  <span
+                    v-if="!order.viewed"
+                    class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-secondary text-white"
+                  >
+                    New
+                  </span>
+                  <span
+                    v-else
+                    :class="getStatusBadgeClass(order.status)"
+                  >
                     {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
                   </span>
                 </td>
@@ -406,6 +432,7 @@ definePageMeta({
                   <NuxtLink
                     :to="`/admin/orders/${order.id}`"
                     class="text-primary hover:text-primary-dark"
+                    @click="markViewed(order.id)"
                   >
                     View
                   </NuxtLink>
@@ -414,7 +441,7 @@ definePageMeta({
               <!-- Expanded order items -->
               <tr
                 v-if="expandedOrders.has(order.id)"
-                class="bg-btn-secondary border-l-2 border-l-primary"
+                class="bg-secondary-superlight border-l-2 border-l-primary"
               >
                 <td
                   colspan="7"

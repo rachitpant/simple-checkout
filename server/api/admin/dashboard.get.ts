@@ -76,6 +76,7 @@ export default defineEventHandler(async (event) => {
       email: orders.email,
       orderTotal: orders.orderTotal,
       status: orders.status,
+      viewed: orders.viewed,
       createdAt: orders.createdAt
     })
     .from(orders)
@@ -103,6 +104,7 @@ export default defineEventHandler(async (event) => {
         email: o.email,
         orderTotal: o.orderTotal,
         status: o.status,
+        viewed: o.viewed,
         createdAt: o.createdAt
       }))
     }

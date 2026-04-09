@@ -79,6 +79,19 @@ onMounted(async () => {
   }
 })
 
+async function markViewed(orderId: number) {
+  const order = customerOrders.value.find(o => o.id === orderId)
+  if (order && !(order as any).viewed) {
+    (order as any).viewed = true
+    try {
+      await $fetch(`/api/admin/orders/${orderId}/viewed`, { method: 'POST' })
+    }
+    catch {
+      // Silently fail
+    }
+  }
+}
+
 definePageMeta({
   layout: 'dashboard'
 })
@@ -236,6 +249,7 @@ definePageMeta({
             <tr
               v-for="order in customerOrders"
               :key="order.id"
+              :class="!(order as any).viewed ? 'bg-secondary-superlight' : ''"
             >
               <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                 #{{ order.displayOrderId || order.id }}
@@ -247,7 +261,16 @@ definePageMeta({
                 ${{ order.orderTotal.toFixed(2) }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap">
-                <span :class="`badge ${order.status === 'completed' ? 'badge-success' : 'badge-warning'}`">
+                <span
+                  v-if="!(order as any).viewed"
+                  class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-secondary text-white"
+                >
+                  New
+                </span>
+                <span
+                  v-else
+                  :class="`badge ${order.status === 'completed' ? 'badge-success' : 'badge-warning'}`"
+                >
                   {{ order.status }}
                 </span>
               </td>
@@ -255,7 +278,10 @@ definePageMeta({
                 <NuxtLink
                   :to="`/admin/orders/${order.id}`"
                   class="text-primary hover:text-primary-dark"
-                >View</NuxtLink>
+                  @click="markViewed(order.id)"
+                >
+                  View
+                </NuxtLink>
               </td>
             </tr>
             <tr v-if="customerOrders.length === 0">

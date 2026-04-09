@@ -111,6 +111,7 @@ export const orders = sqliteTable('orders', {
   paymentIntentId: text('payment_intent_id').unique(),
   displayOrderId: text('display_order_id'),
   errorMessage: text('error_message'),
+  viewed: integer('viewed', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
