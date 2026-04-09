@@ -96,7 +96,7 @@ export const users = sqliteTable('users', {
 export const orders = sqliteTable('orders', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   userId: integer('user_id').references(() => users.id),
-  status: text('status').notNull(), // 'pending', 'completed', 'cancelled'
+  status: text('status').notNull(), // 'pending', 'preparing', 'ready', 'completed', 'cancelled'
   orderTotal: real('order_total').notNull(),
   originalAmount: real('original_amount'),
   couponCode: text('coupon_code'),
@@ -120,7 +120,7 @@ export const orders = sqliteTable('orders', {
     .default(sql`(cast(strftime('%s','now') as int))`)
 }, table => [
   check('valid_order', sql`
-    ${table.status} IN ('pending', 'completed', 'cancelled', 'refunded', 'partly-refunded') AND
+    ${table.status} IN ('pending', 'preparing', 'ready', 'completed', 'cancelled', 'refunded', 'partly-refunded') AND
     ${table.orderType} IN ('online', 'onsite') AND
     ${table.orderTotal} >= 0 AND
     (${table.originalAmount} IS NULL OR ${table.originalAmount} >= 0) AND

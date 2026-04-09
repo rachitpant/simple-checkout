@@ -129,9 +129,23 @@ const processAction = async () => {
   if (!order.value || !actionType.value) return
 
   try {
-    let newStatus: 'completed' | 'cancelled' | 'refunded' | 'partly-refunded'
+    let newStatus: 'preparing' | 'ready' | 'completed' | 'cancelled' | 'refunded' | 'partly-refunded'
 
     switch (actionType.value) {
+      case 'preparing':
+        await $fetch(`/api/admin/orders/${order.value.id}/fulfill`, {
+          method: 'POST',
+          body: { status: 'preparing' }
+        })
+        newStatus = 'preparing'
+        break
+      case 'ready':
+        await $fetch(`/api/admin/orders/${order.value.id}/fulfill`, {
+          method: 'POST',
+          body: { status: 'ready' }
+        })
+        newStatus = 'ready'
+        break
       case 'complete':
         await $fetch(`/api/admin/orders/${order.value.id}/fulfill`, {
           method: 'POST'
@@ -196,6 +210,10 @@ const getActionText = computed(() => {
   if (!actionType.value) return ''
 
   switch (actionType.value) {
+    case 'preparing':
+      return 'mark this order as preparing'
+    case 'ready':
+      return 'mark this order as ready for pickup'
     case 'complete':
       return 'fulfill this order'
     case 'cancel':
@@ -208,8 +226,10 @@ const getActionText = computed(() => {
 })
 
 // Check if action is available
-const canFulfill = computed(() => order.value?.status === 'pending' || order.value?.status === 'partly-refunded' || order.value?.status === 'refunded')
-const canCancel = computed(() => !(order.value?.status == 'cancelled' || order.value?.status == 'completed'))
+const canPrepare = computed(() => order.value?.status === 'pending')
+const canReady = computed(() => order.value?.status === 'preparing')
+const canFulfill = computed(() => order.value?.status === 'ready' || order.value?.status === 'preparing' || order.value?.status === 'pending')
+const canCancel = computed(() => !['cancelled', 'completed'].includes(order.value?.status || ''))
 // always allow refund , unless its cancelled and remaining balance is 0
 const canRefund = computed(() => order.value?.status !== 'cancelled' || remainingBalance.value !== 0)
 
@@ -220,6 +240,10 @@ const getStatusBadgeClass = computed(() => {
   switch (order.value.status) {
     case 'pending':
       return 'bg-yellow-100 text-yellow-800'
+    case 'preparing':
+      return 'bg-secondary-superlight text-secondary-dark'
+    case 'ready':
+      return 'bg-success-light text-success-dark'
     case 'completed':
       return 'bg-success-light text-success-dark'
     case 'cancelled':
@@ -324,11 +348,25 @@ definePageMeta({
 
       <div class="mt-4 sm:mt-0 flex flex-wrap gap-2">
         <button
-          v-if="canFulfill"
+          v-if="canPrepare"
+          class="bg-secondary text-white px-4 py-2 rounded-md hover:bg-secondary-dark transition-colors"
+          @click="openConfirmModal('preparing')"
+        >
+          Start Preparing
+        </button>
+        <button
+          v-if="canReady"
           class="bg-success text-white px-4 py-2 rounded-md hover:bg-success-dark transition-colors"
+          @click="openConfirmModal('ready')"
+        >
+          Mark Ready
+        </button>
+        <button
+          v-if="canFulfill"
+          class="bg-success-dark text-white px-4 py-2 rounded-md hover:bg-green-800 transition-colors"
           @click="openConfirmModal('complete')"
         >
-          Fulfill Order
+          Complete Order
         </button>
         <button
           v-if="canCancel"

@@ -31,15 +31,14 @@ const chartOptions = {
 }
 
 const getStatusBadgeClass = (status: string) => {
+  const base = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full'
   switch (status) {
-    case 'pending':
-      return 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-warning-light text-warning-dark'
-    case 'completed':
-      return 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-success-light text-success-dark'
-    case 'cancelled':
-      return 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-danger-light text-danger-dark'
-    default:
-      return 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800'
+    case 'pending': return `${base} bg-warning-light text-warning-dark`
+    case 'preparing': return `${base} bg-secondary-superlight text-secondary-dark`
+    case 'ready': return `${base} bg-success-light text-success-dark`
+    case 'completed': return `${base} bg-success-light text-success-dark`
+    case 'cancelled': return `${base} bg-danger-light text-danger-dark`
+    default: return `${base} bg-gray-100 text-gray-800`
   }
 }
 

@@ -178,15 +178,16 @@ const downloadOrders = async () => {
 
 // Status badge class
 const getStatusBadgeClass = (status: string) => {
+  const base = 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full'
   switch (status) {
-    case 'pending':
-      return 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800'
-    case 'completed':
-      return 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-success-light text-success-dark'
-    case 'cancelled':
-      return 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800'
-    default:
-      return 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800'
+    case 'pending': return `${base} bg-yellow-100 text-yellow-800`
+    case 'preparing': return `${base} bg-secondary-superlight text-secondary-dark`
+    case 'ready': return `${base} bg-success-light text-success-dark`
+    case 'completed': return `${base} bg-success-light text-success-dark`
+    case 'cancelled': return `${base} bg-red-100 text-red-800`
+    case 'refunded': return `${base} bg-red-100 text-red-800`
+    case 'partly-refunded': return `${base} bg-orange-100 text-orange-800`
+    default: return `${base} bg-gray-100 text-gray-800`
   }
 }
 
@@ -280,6 +281,12 @@ definePageMeta({
             </option>
             <option value="pending">
               Pending
+            </option>
+            <option value="preparing">
+              Preparing
+            </option>
+            <option value="ready">
+              Ready
             </option>
             <option value="completed">
               Completed
