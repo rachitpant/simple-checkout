@@ -14,6 +14,40 @@ const statusFilter = ref(route.query.status as string || 'all')
 const searchQuery = ref(route.query.search as string || '')
 const currentPage = ref(parseInt(route.query.page as string) || 1)
 let searchDebounce: ReturnType<typeof setTimeout> | null = null
+const expandedOrders = ref<Set<number>>(new Set())
+
+function toggleOrderItems(orderId: number) {
+  if (expandedOrders.value.has(orderId)) {
+    expandedOrders.value.clear()
+  }
+  else {
+    expandedOrders.value.clear()
+    expandedOrders.value.add(orderId)
+  }
+}
+
+function getItemName(item: { menuItemId: number }) {
+  const product = menuStore.getItemById(item.menuItemId)
+  return product?.shortName || product?.name || `Item #${item.menuItemId}`
+}
+
+function parseOptions(options: string | null | object): { groupName: string, choices: { name: string, price: number }[] }[] {
+  if (!options) return []
+  if (typeof options === 'string') {
+    try { return JSON.parse(options) }
+    catch { return [] }
+  }
+  return options as { groupName: string, choices: { name: string, price: number }[] }[]
+}
+
+function formatPickupTime(timestamp: number | Date | string | null): string {
+  if (!timestamp) return ''
+  let date: Date
+  if (typeof timestamp === 'number') date = new Date(timestamp < 1e12 ? timestamp * 1000 : timestamp)
+  else if (typeof timestamp === 'string') date = new Date(timestamp)
+  else date = timestamp
+  return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+}
 
 // Orders come pre-filtered from the server
 const filteredOrders = computed(() => orderStore.getAllOrders)
@@ -321,56 +355,108 @@ definePageMeta({
             </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
-            <tr
+            <template
               v-for="order in filteredOrders"
               :key="order.id"
-              class="hover:bg-gray-50"
             >
-              <td class="px-6 py-4 whitespace-nowrap">
-                <NuxtLink
-                  :to="`/admin/orders/${order.id}`"
-                  class="text-sm font-medium text-primary hover:text-primary-dark"
+              <tr
+                class="hover:bg-gray-50"
+                :class="expandedOrders.has(order.id) ? 'bg-btn-secondary border-l-2 border-l-primary' : ''"
+              >
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <NuxtLink
+                    :to="`/admin/orders/${order.id}`"
+                    class="text-sm font-medium text-primary hover:text-primary-dark"
+                  >
+                    #{{ order.displayOrderId || order.id }}
+                  </NuxtLink>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="text-sm font-medium text-gray-900">
+                    {{ order.name }}
+                  </div>
+                  <div class="text-sm text-gray-500">
+                    {{ order.email }}
+                  </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="text-sm text-gray-900">
+                    {{ orderStore.getFormattedDate(order.createdAt) }}
+                  </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <button
+                    class="text-sm font-medium text-primary hover:text-primary-dark cursor-pointer"
+                    @click="toggleOrderItems(order.id)"
+                  >
+                    {{ order.items.length }} items
+                  </button>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="text-sm font-medium text-gray-900">
+                    ${{ order.orderTotal.toFixed(2) }}
+                  </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <span :class="getStatusBadgeClass(order.status)">
+                    {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
+                  </span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                  <NuxtLink
+                    :to="`/admin/orders/${order.id}`"
+                    class="text-primary hover:text-primary-dark"
+                  >
+                    View
+                  </NuxtLink>
+                </td>
+              </tr>
+              <!-- Expanded order items -->
+              <tr
+                v-if="expandedOrders.has(order.id)"
+                class="bg-btn-secondary border-l-2 border-l-primary"
+              >
+                <td
+                  colspan="7"
+                  class="px-6 py-3"
                 >
-                  #{{ order.displayOrderId || order.id }}
-                </NuxtLink>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">
-                  {{ order.name }}
-                </div>
-                <div class="text-sm text-gray-500">
-                  {{ order.email }}
-                </div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm text-gray-900">
-                  {{ orderStore.getFormattedDate(order.createdAt) }}
-                </div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm text-gray-900">
-                  {{ order.items.length }} items
-                </div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">
-                  ${{ order.orderTotal.toFixed(2) }}
-                </div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <span :class="getStatusBadgeClass(order.status)">
-                  {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
-                </span>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                <NuxtLink
-                  :to="`/admin/orders/${order.id}`"
-                  class="text-primary hover:text-primary-dark"
-                >
-                  View
-                </NuxtLink>
-              </td>
-            </tr>
+                  <div class="flex justify-between items-start">
+                    <div class="space-y-1.5">
+                      <div
+                        v-for="item in order.items"
+                        :key="item.id"
+                        class="text-sm"
+                      >
+                        <span class="font-medium text-gray-900">{{ getItemName(item) }}</span>
+                        <span class="text-gray-500"> x{{ item.quantity }}</span>
+                        <span class="text-gray-400 ml-2">${{ item.price.toFixed(2) }}</span>
+                        <template v-if="parseOptions(item.selectedOptions).length > 0">
+                          <span
+                            v-for="opt in parseOptions(item.selectedOptions)"
+                            :key="opt.groupName"
+                            class="text-xs text-gray-500 ml-2"
+                          >
+                            {{ opt.groupName }}: {{ opt.choices.map(c => c.name).join(', ') }}
+                          </span>
+                        </template>
+                        <span
+                          v-if="item.specialInstructions"
+                          class="text-xs text-blue-600 italic ml-2"
+                        >
+                          "{{ item.specialInstructions }}"
+                        </span>
+                      </div>
+                    </div>
+                    <div
+                      v-if="order.pickupTime"
+                      class="flex-shrink-0 ml-6 px-3 py-1.5 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white"
+                    >
+                      Pickup: {{ formatPickupTime(order.pickupTime) }}
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </template>
             <tr v-if="filteredOrders.length === 0">
               <td
                 colspan="7"
