@@ -245,17 +245,9 @@ definePageMeta({
       </div>
     </div>
 
-    <!-- Loading state -->
-    <div
-      v-if="orderStore.loading"
-      class="flex justify-center items-center py-8"
-    >
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-    </div>
-
     <!-- Error state -->
     <div
-      v-else-if="orderStore.error"
+      v-if="orderStore.error"
       class="bg-red-50 border border-red-200 rounded-md p-4 mb-6"
     >
       <div class="flex">
@@ -340,7 +332,10 @@ definePageMeta({
     </div>
 
     <!-- Orders Table -->
-    <div class="bg-white shadow rounded-lg overflow-hidden">
+    <div
+      class="bg-white shadow rounded-lg overflow-hidden transition-opacity duration-200"
+      :class="orderStore.loading ? 'opacity-60' : 'opacity-100'"
+    >
       <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
           <thead class="bg-gray-50">
