@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ShoppingCart, X, Plus, Minus, Trash2, Mail, Lock, AlertCircle, ChevronDown, LogOut, Settings } from 'lucide-vue-next'
+import { ShoppingCart, X, Plus, Minus, Trash2, Mail, Lock, AlertCircle, ChevronDown, LogOut, Settings, ClipboardList } from 'lucide-vue-next'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { type CartItem, ItemUnavailableError } from '~~/types'
@@ -502,6 +502,14 @@ const handlePasswordReset = async () => {
                     {{ user.email }}
                   </p>
                 </div>
+                <button
+                  v-if="!isCheckoutPage"
+                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                  @click="navigateTo('/account/orders'); isUserMenuOpen = false"
+                >
+                  <ClipboardList class="w-4 h-4 mr-2" />
+                  My Orders
+                </button>
                 <button
                   v-if="!isCheckoutPage && user.isAdmin"
                   class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
