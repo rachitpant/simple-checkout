@@ -33,6 +33,22 @@ export default defineEventHandler(async (event) => {
     })
     .where(eq(users.email, session.user.email))
 
+  // Update Stripe customer profile
+  if (session.user.stripeCustomerId) {
+    try {
+      const Stripe = (await import('stripe')).default
+      const config = useRuntimeConfig()
+      const stripe = new Stripe(config.stripeSecretKey, { apiVersion: '2025-06-30.basil' })
+      await stripe.customers.update(session.user.stripeCustomerId, {
+        name,
+        phone: validated.phone || undefined
+      })
+    }
+    catch (error) {
+      console.error('Failed to update Stripe customer profile:', error)
+    }
+  }
+
   // Update session user data
   await setUserSession(event, {
     user: {

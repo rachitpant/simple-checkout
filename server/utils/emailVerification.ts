@@ -6,7 +6,8 @@ const PASSWORD_RESET_TOKEN_EXPIRY = 15 * 60 // 15 minutes
 
 interface VerificationTokenPayload {
   email: string
-  type: 'email_verification' | 'forgot_password'
+  newEmail?: string
+  type: 'email_verification' | 'forgot_password' | 'email_change'
   verificationType?: 'local' | 'oauth'
   redirectUrl?: string
   exp: number
@@ -51,6 +52,19 @@ export const generatePasswordResetToken = async (email: string, redirectUrl?: st
   return await jwt.sign(payload, JWT_SECRET)
 }
 
+export const generateEmailChangeToken = async (currentEmail: string, newEmail: string): Promise<string> => {
+  const now = Math.floor(Date.now() / 1000)
+  const payload: VerificationTokenPayload = {
+    email: currentEmail.toLowerCase(),
+    newEmail: newEmail.toLowerCase(),
+    type: 'email_change',
+    iat: now,
+    exp: now + VERIFICATION_TOKEN_EXPIRY
+  }
+
+  return await jwt.sign(payload, JWT_SECRET)
+}
+
 export const verifyEmailToken = async (token: string): Promise<VerificationTokenPayload | null> => {
   try {
     const isValid = await jwt.verify(token, JWT_SECRET)
@@ -61,7 +75,7 @@ export const verifyEmailToken = async (token: string): Promise<VerificationToken
 
     const decoded = jwt.decode(token) as DecodedJWT
 
-    if (!decoded.payload || !['email_verification', 'forgot_password'].includes(decoded.payload.type)) {
+    if (!decoded.payload || !['email_verification', 'forgot_password', 'email_change'].includes(decoded.payload.type)) {
       return null
     }
 
