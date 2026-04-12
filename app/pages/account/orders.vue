@@ -56,24 +56,32 @@ onMounted(async () => {
   }
 })
 
+function isToday(timestamp: number | string): boolean {
+  const date = typeof timestamp === 'number' ? new Date(timestamp * 1000) : new Date(timestamp)
+  const now = new Date()
+  return date.getFullYear() === now.getFullYear()
+    && date.getMonth() === now.getMonth()
+    && date.getDate() === now.getDate()
+}
+
 const latestOrder = computed(() => orders.value[0] || null)
-const olderOrders = computed(() => orders.value.slice(1))
+const moreTodayOrders = computed(() => orders.value.slice(1).filter(o => isToday(o.createdAt)))
+const olderOrders = computed(() => orders.value.slice(1).filter(o => !isToday(o.createdAt)))
 
 function getItemName(menuItemId: number): string {
   const item = menuStore.getItemById(menuItemId)
   return item?.name || `Item #${menuItemId}`
 }
 
-function latestOrderTitle(): string {
-  if (!latestOrder.value) return ''
-  const created = typeof latestOrder.value.createdAt === 'number'
-    ? new Date(latestOrder.value.createdAt * 1000)
-    : new Date(latestOrder.value.createdAt)
+function orderTitle(order: Order): string {
+  const created = typeof order.createdAt === 'number'
+    ? new Date(order.createdAt * 1000)
+    : new Date(order.createdAt)
   const minutesAgo = (Date.now() - created.getTime()) / 60000
 
   if (minutesAgo <= 5) return 'Ordered Just Now'
   if (minutesAgo <= 120) return 'Ordered Recently'
-  return 'Last Order'
+  return 'Earlier Today'
 }
 
 function formatDate(timestamp: number | string): string {
@@ -128,116 +136,118 @@ const statusClass = (status: string) => {
     </div>
 
     <template v-else>
-      <!-- Latest Order (full details) -->
+      <!-- Today's Orders (all expanded with full details) -->
       <div
         v-if="latestOrder"
-        class="bg-white border border-gray-200 rounded-lg p-6 mb-8"
+        class="space-y-6 mb-8"
       >
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <h3 class="text-lg font-semibold text-gray-900">
-              {{ latestOrderTitle() }}
-            </h3>
-            <p class="text-sm text-gray-500 mt-1">
-              Order #{{ latestOrder.displayOrderId || latestOrder.id }} &middot; {{ formatDate(latestOrder.createdAt) }}
-            </p>
-          </div>
-          <div class="flex items-center gap-3">
-            <span
-              v-if="latestOrder.pickupTime"
-              class="text-sm text-gray-600"
-            >
-              Pickup: {{ formatPickupTime(latestOrder.pickupTime) }}
-            </span>
-            <span :class="statusClass(latestOrder.status)">
-              {{ latestOrder.status.charAt(0).toUpperCase() + latestOrder.status.slice(1) }}
-            </span>
-          </div>
-        </div>
-
-        <!-- Items with images -->
-        <div class="space-y-3 mb-4">
-          <div
-            v-for="item in latestOrder.items"
-            :key="item.id"
-            class="flex items-center gap-4"
+        <div
+          v-for="(todayOrder, idx) in [latestOrder, ...moreTodayOrders]"
+          :key="todayOrder.id"
+        >
+          <h3
+            v-if="idx === 0"
+            class="text-lg font-semibold text-gray-900 mb-3"
           >
-            <img
-              :src="item.image"
-              :alt="getItemName(item.menuItemId)"
-              class="w-14 h-14 rounded-lg object-cover"
-            >
-            <div class="flex-1 min-w-0">
-              <div class="text-sm font-medium text-gray-900">
-                {{ getItemName(item.menuItemId) }}
-              </div>
-              <div
-                v-if="item.selectedOptions.length > 0"
-                class="text-xs text-gray-500"
-              >
+            {{ orderTitle(todayOrder) }}
+          </h3>
+          <h3
+            v-else-if="idx === 1"
+            class="text-lg font-semibold text-gray-900 mb-3"
+          >
+            More Orders Placed Today
+          </h3>
+
+          <div class="bg-white border border-gray-200 rounded-lg p-6">
+            <div class="flex items-center justify-between mb-4">
+              <p class="text-sm text-gray-500">
+                Order #{{ todayOrder.displayOrderId || todayOrder.id }} &middot; {{ formatDate(todayOrder.createdAt) }}
+              </p>
+              <div class="flex items-center gap-3">
                 <span
-                  v-for="opt in item.selectedOptions"
-                  :key="opt.groupName"
-                  class="mr-2"
+                  v-if="todayOrder.pickupTime"
+                  class="text-sm text-gray-600"
                 >
-                  {{ opt.groupName }}: {{ opt.choices.map(c => c.name).join(', ') }}
+                  Pickup: {{ formatPickupTime(todayOrder.pickupTime) }}
+                </span>
+                <span :class="statusClass(todayOrder.status)">
+                  {{ todayOrder.status.charAt(0).toUpperCase() + todayOrder.status.slice(1) }}
                 </span>
               </div>
+            </div>
+
+            <!-- Items with images -->
+            <div class="space-y-3 mb-4">
               <div
-                v-if="item.specialInstructions"
-                class="text-xs text-blue-600 italic"
+                v-for="item in todayOrder.items"
+                :key="item.id"
+                class="flex items-center gap-4"
               >
-                "{{ item.specialInstructions }}"
+                <img
+                  :src="item.image"
+                  :alt="getItemName(item.menuItemId)"
+                  class="w-14 h-14 rounded-lg object-cover"
+                >
+                <div class="flex-1 min-w-0">
+                  <div class="text-sm font-medium text-gray-900">
+                    {{ getItemName(item.menuItemId) }}
+                  </div>
+                  <div
+                    v-if="item.selectedOptions.length > 0"
+                    class="text-xs text-gray-500"
+                  >
+                    <span
+                      v-for="opt in item.selectedOptions"
+                      :key="opt.groupName"
+                      class="mr-2"
+                    >
+                      {{ opt.groupName }}: {{ opt.choices.map(c => c.name).join(', ') }}
+                    </span>
+                  </div>
+                  <div
+                    v-if="item.specialInstructions"
+                    class="text-xs text-blue-600 italic"
+                  >
+                    "{{ item.specialInstructions }}"
+                  </div>
+                </div>
+                <div class="text-sm text-gray-600">
+                  x{{ item.quantity }}
+                </div>
+                <div class="text-sm font-medium text-gray-900 w-16 text-right">
+                  ${{ (item.price * item.quantity).toFixed(2) }}
+                </div>
               </div>
             </div>
-            <div class="text-sm text-gray-600">
-              x{{ item.quantity }}
-            </div>
-            <div class="text-sm font-medium text-gray-900 w-16 text-right">
-              ${{ (item.price * item.quantity).toFixed(2) }}
-            </div>
-          </div>
-        </div>
 
-        <!-- Totals -->
-        <div class="border-t pt-3 space-y-1">
-          <div
-            v-if="latestOrder.originalAmount && latestOrder.couponDiscountAmount && latestOrder.couponDiscountAmount > 0"
-            class="flex justify-between text-sm text-gray-600"
-          >
-            <span>Subtotal</span>
-            <span>${{ latestOrder.originalAmount.toFixed(2) }}</span>
-          </div>
-          <div
-            v-if="latestOrder.couponDiscountAmount && latestOrder.couponDiscountAmount > 0"
-            class="flex justify-between text-sm text-green-600"
-          >
-            <span>Discount</span>
-            <span>-${{ latestOrder.couponDiscountAmount.toFixed(2) }}</span>
-          </div>
-          <div
-            v-if="latestOrder.taxAmount && latestOrder.taxAmount > 0"
-            class="flex justify-between text-sm text-gray-600"
-          >
-            <span>Tax</span>
-            <span>${{ latestOrder.taxAmount.toFixed(2) }}</span>
-          </div>
-          <div
-            v-if="latestOrder.taxDetails.length > 0 && latestOrder.taxAmount && latestOrder.taxAmount > 0"
-            class="pl-4 space-y-0.5"
-          >
-            <div
-              v-for="tax in latestOrder.taxDetails"
-              :key="tax.categoryName"
-              class="flex justify-between text-xs text-gray-400"
-            >
-              <span>{{ tax.categoryName }} ({{ (Math.round(tax.rate * 10000) / 100).toFixed(2) }}%)</span>
-              <span>${{ tax.taxAmount.toFixed(2) }}</span>
+            <!-- Totals -->
+            <div class="border-t pt-3 space-y-1">
+              <div
+                v-if="todayOrder.originalAmount && todayOrder.couponDiscountAmount && todayOrder.couponDiscountAmount > 0"
+                class="flex justify-between text-sm text-gray-600"
+              >
+                <span>Subtotal</span>
+                <span>${{ todayOrder.originalAmount.toFixed(2) }}</span>
+              </div>
+              <div
+                v-if="todayOrder.couponDiscountAmount && todayOrder.couponDiscountAmount > 0"
+                class="flex justify-between text-sm text-green-600"
+              >
+                <span>Discount</span>
+                <span>-${{ todayOrder.couponDiscountAmount.toFixed(2) }}</span>
+              </div>
+              <div
+                v-if="todayOrder.taxAmount && todayOrder.taxAmount > 0"
+                class="flex justify-between text-sm text-gray-600"
+              >
+                <span>Tax</span>
+                <span>${{ todayOrder.taxAmount.toFixed(2) }}</span>
+              </div>
+              <div class="flex justify-between text-base font-bold text-gray-900 pt-1">
+                <span>Total</span>
+                <span>${{ todayOrder.orderTotal.toFixed(2) }}</span>
+              </div>
             </div>
-          </div>
-          <div class="flex justify-between text-base font-bold text-gray-900 pt-1">
-            <span>Total</span>
-            <span>${{ latestOrder.orderTotal.toFixed(2) }}</span>
           </div>
         </div>
       </div>
@@ -260,9 +270,6 @@ const statusClass = (status: string) => {
                 <th class="px-4 py-3">
                   Items
                 </th>
-                <th class="px-4 py-3">
-                  Status
-                </th>
                 <th class="px-4 py-3 text-right">
                   Total
                 </th>
@@ -282,11 +289,6 @@ const statusClass = (status: string) => {
                 </td>
                 <td class="px-4 py-3 text-gray-600">
                   {{ order.items.map(i => `${getItemName(i.menuItemId)} x${i.quantity}`).join(', ') }}
-                </td>
-                <td class="px-4 py-3">
-                  <span :class="statusClass(order.status)">
-                    {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
-                  </span>
                 </td>
                 <td class="px-4 py-3 text-right font-medium text-gray-900">
                   ${{ order.orderTotal.toFixed(2) }}
