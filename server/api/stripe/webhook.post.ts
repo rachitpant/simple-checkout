@@ -165,12 +165,12 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
       }
     }
 
-    // Get billing details from payment method
-    let customerName = ''
-    let customerEmail = ''
-    let customerPhone = ''
+    // Get contact details: prioritize checkout form values (metadata), then billing details, then user record
+    let customerName = paymentIntent.metadata?.contactName || ''
+    let customerEmail = paymentIntent.metadata?.contactEmail || ''
+    let customerPhone = paymentIntent.metadata?.contactPhone || ''
 
-    if (paymentIntent.payment_method) {
+    if ((!customerName || !customerEmail) && paymentIntent.payment_method) {
       let paymentMethod: Stripe.PaymentMethod
 
       if (typeof paymentIntent.payment_method === 'string') {
@@ -180,9 +180,9 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
         paymentMethod = paymentIntent.payment_method
       }
 
-      customerName = paymentMethod.billing_details?.name || user?.name || ''
-      customerEmail = paymentMethod.billing_details?.email || user?.email || ''
-      customerPhone = paymentMethod.billing_details?.phone || user?.phone || ''
+      customerName = customerName || paymentMethod.billing_details?.name || user?.name || ''
+      customerEmail = customerEmail || paymentMethod.billing_details?.email || user?.email || ''
+      customerPhone = customerPhone || paymentMethod.billing_details?.phone || user?.phone || ''
     }
 
     const currentMenuItems = await db.select()

@@ -51,5 +51,30 @@ export default defineEventHandler(async (event) => {
     })
     .where(eq(pendingCarts.cartRefId, cartRefId))
 
-  return paymentIntent
+  // Create a CustomerSession for saved card features (logged-in customers only)
+  let customerSessionClientSecret: string | undefined
+  if (stripeCustomerId) {
+    try {
+      const customerSession = await stripe.customerSessions.create({
+        customer: stripeCustomerId,
+        components: {
+          payment_element: {
+            enabled: true,
+            features: {
+              payment_method_redisplay: 'enabled',
+              payment_method_save: 'enabled',
+              payment_method_save_usage: 'on_session',
+              payment_method_remove: 'enabled'
+            }
+          }
+        }
+      })
+      customerSessionClientSecret = customerSession.client_secret
+    }
+    catch (error) {
+      console.error('Failed to create customer session:', error)
+    }
+  }
+
+  return { paymentIntent, customerSessionClientSecret }
 })

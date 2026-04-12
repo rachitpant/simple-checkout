@@ -145,9 +145,10 @@ const initializeStripeElements = async () => {
     // Add a small delay to ensure cleanup is complete
     await new Promise(resolve => setTimeout(resolve, 100))
 
-    // Create Elements instance with client secret
+    // Create Elements instance with client secret (and customer session for saved cards)
     elements.value = stripe.value.elements({
       clientSecret: cartStore.paymentIntent.client_secret,
+      customerSessionClientSecret: cartStore.customerSessionClientSecret,
       appearance: {
         theme: 'stripe',
         variables: {
@@ -277,20 +278,18 @@ onMounted(async () => {
 
     // If there is an existing payment intent, update payment intent if:
     // User is not logged in but payment intent has a customer attached
-    if (cartStore.paymentIntentId && !loggedIn.value && cartStore.paymentIntent?.customer
-    ) {
+    // OR user just signed in but PI has no customer (need new CustomerSession for saved cards)
+    if (cartStore.paymentIntentId && (
+      (!loggedIn.value && cartStore.paymentIntent?.customer)
+      || (loggedIn.value && !cartStore.paymentIntent?.customer)
+    )) {
       await cartStore.cancelPaymentIntent()
     }
 
-    // If there is an existing payment intent, update payment intent if:
-    // 1. Payment intent original amount does not match cart total
-    // 2. Coupon code in payment intent does not match cart coupon code
-    // 3. User is logged in but customer in payment intent is null
-    // All these conditions should be met before updating the payment intent
+    // If there is an existing payment intent, update if amount or coupon changed
     if (cartStore.paymentIntentId && (
       cartStore.paymentIntent?.metadata?.originalAmount !== cartStore.getTotalPrice()
       || (cartStore.paymentIntent?.metadata?.couponCode || '') !== cartStore.cartCouponCode
-      || (loggedIn.value && !cartStore.paymentIntent?.customer)
     )) {
       await cartStore.saveCartToServer()
       await cartStore.updatePaymentIntent()
@@ -336,6 +335,13 @@ const handleContactSubmit = async () => {
   }
 
   try {
+    // Save contact info to PI metadata (used by webhook for order creation)
+    // This ensures the contact form values are always used, even with saved cards
+    await $fetch('/api/stripe/payment-intent/contact', {
+      method: 'POST',
+      body: { name: name.value, email: email.value, phone: phone.value }
+    })
+
     // Initialize payment element
     contactFormSubmitted.value = true
     await initializePaymentElement()

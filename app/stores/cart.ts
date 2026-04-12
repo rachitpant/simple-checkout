@@ -81,6 +81,8 @@ export const useCartStore = defineStore('cart', () => {
     customer?: string | null
   }) | null>(null)
 
+  const customerSessionClientSecret = ref<string | undefined>()
+
   const pickupTime = useCookie<string | null>(CART_PICKUP_TIME_COOKIE_NAME, {
     default: () => null,
     maxAge: COOKIE_EXPIRES_HOURS * 60 * 60,
@@ -436,12 +438,14 @@ export const useCartStore = defineStore('cart', () => {
     }
     await saveCartToServer()
 
-    paymentIntent.value = await $fetch<PaymentIntent>('/api/stripe/payment-intent/create', {
+    const result = await $fetch<{ paymentIntent: PaymentIntent, customerSessionClientSecret?: string }>('/api/stripe/payment-intent/create', {
       method: 'POST',
       body: { pickupTime: pickupTime.value }
     })
-    paymentIntentId.value = paymentIntent.value?.id
-    return paymentIntent.value
+    customerSessionClientSecret.value = result.customerSessionClientSecret
+    paymentIntent.value = result.paymentIntent
+    paymentIntentId.value = result.paymentIntent?.id
+    return result.paymentIntent
   }
 
   async function updatePaymentIntent(): Promise<void> {
@@ -517,6 +521,7 @@ export const useCartStore = defineStore('cart', () => {
     paymentIntent,
     paymentIntentId,
     pickupTime,
+    customerSessionClientSecret,
     setPaymentIntent,
     createPaymentIntent,
     updatePaymentIntent,
