@@ -608,30 +608,49 @@ definePageMeta({
         <h2 class="text-lg font-semibold text-gray-900 mb-4">
           Customer Information
         </h2>
-        <div>
-          <p class="text-sm text-gray-600 mb-2">
-            <span class="font-medium text-gray-900">Name:</span>
-            <NuxtLink
-              v-if="order.userId"
-              :to="`/admin/customers/${order.userId}`"
-              class="text-primary hover:text-primary-dark"
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Order Contact -->
+          <div>
+            <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+              Order Contact
+            </h3>
+            <p class="text-sm text-gray-900">
+              {{ order.name }}
+            </p>
+            <p class="text-sm text-gray-600">
+              {{ order.email }}
+            </p>
+            <p class="text-sm text-gray-600">
+              {{ order.phoneNumber || '-' }}
+            </p>
+            <p
+              v-if="formattedPickupTime"
+              class="text-sm text-gray-900 font-medium mt-6"
             >
-              {{ customer?.name || order.name }}
-            </NuxtLink>
-            <span v-else>{{ order.name }}</span>
-          </p>
-          <p class="text-sm text-gray-600 mb-2">
-            <span class="font-medium text-gray-900">Email:</span> {{ customer?.email || order.email }}
-          </p>
-          <p class="text-sm text-gray-600 mb-2">
-            <span class="font-medium text-gray-900">Phone:</span> {{ customer?.phone || order.phoneNumber || 'N/A' }}
-          </p>
-          <p
-            v-if="formattedPickupTime"
-            class="text-sm text-gray-600 mb-2"
-          >
-            <span class="font-medium text-gray-900">Pickup Time:</span> {{ formattedPickupTime }}
-          </p>
+              Pickup &#128339;: {{ formattedPickupTime }}
+            </p>
+          </div>
+
+          <!-- Account Profile (only if registered and differs) -->
+          <div v-if="customer && order.userId">
+            <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+              Account Profile
+            </h3>
+            <p class="text-sm text-gray-900">
+              <NuxtLink
+                :to="`/admin/customers/${order.userId}`"
+                class="text-primary hover:text-primary-dark"
+              >
+                {{ customer.name }}
+              </NuxtLink>
+            </p>
+            <p class="text-sm text-gray-600">
+              {{ customer.email }}
+            </p>
+            <p class="text-sm text-gray-600">
+              {{ customer.phone || '-' }}
+            </p>
+          </div>
         </div>
       </div>
     </div>
