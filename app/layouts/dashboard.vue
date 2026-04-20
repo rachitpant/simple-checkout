@@ -106,6 +106,12 @@ const logout = async () => {
               Tax Rates
             </NavItem>
             <NavItem
+              to="/admin/tips"
+              icon="heart"
+            >
+              Tips
+            </NavItem>
+            <NavItem
               to="/admin/settings"
               icon="cog"
             >
@@ -195,6 +201,13 @@ const logout = async () => {
               @click="toggleMobileMenu"
             >
               Tax Rates
+            </NavItem>
+            <NavItem
+              to="/admin/tips"
+              icon="heart"
+              @click="toggleMobileMenu"
+            >
+              Tips
             </NavItem>
             <NavItem
               to="/admin/settings"

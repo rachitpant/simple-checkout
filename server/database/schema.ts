@@ -103,6 +103,7 @@ export const orders = sqliteTable('orders', {
   couponDiscountAmount: real('coupon_discount_amount').default(0),
   taxAmount: real('tax_amount').default(0),
   taxDetails: text('tax_details'), // JSON: per-category tax breakdown
+  tipAmount: real('tip_amount').default(0),
   orderType: text('order_type').notNull(), // 'online', 'onsite'
   pickupTime: integer('pickup_time', { mode: 'timestamp' }),
   phoneNumber: text('phone_number'),
@@ -248,6 +249,11 @@ export const restaurantSettings = sqliteTable('restaurant_settings', {
   minOrderLeadMinutes: integer('min_order_lead_minutes').notNull().default(20),
   pickupSlotInterval: integer('pickup_slot_interval').notNull().default(15),
   pickupSlotWindowHours: real('pickup_slot_window_hours').notNull().default(2.5),
+  tipEnabled: integer('tip_enabled', { mode: 'boolean' }).notNull().default(false),
+  tipMode: text('tip_mode').notNull().default('voluntary'), // 'voluntary' | 'mandatory'
+  tipRates: text('tip_rates').notNull().default('[15, 18, 24]'), // JSON array of percentages (voluntary)
+  mandatoryGratuityRate: real('mandatory_gratuity_rate').notNull().default(18), // percentage (mandatory)
+  tipSubjectToTax: integer('tip_subject_to_tax', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),

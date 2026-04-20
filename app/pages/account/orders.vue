@@ -34,6 +34,7 @@ interface Order {
   couponDiscountAmount: number | null
   taxAmount: number | null
   taxDetails: TaxDetail[]
+  tipAmount: number | null
   pickupTime: number | string | null
   createdAt: number | string
   items: OrderItem[]
@@ -74,6 +75,7 @@ function getItemName(menuItemId: number): string {
 }
 
 function orderTitle(order: Order): string {
+  if (!isToday(order.createdAt)) return 'Last Order'
   const created = typeof order.createdAt === 'number'
     ? new Date(order.createdAt * 1000)
     : new Date(order.createdAt)
@@ -125,8 +127,12 @@ const statusClass = (status: string) => {
       v-else-if="orders.length === 0"
       class="text-center text-gray-500 py-12"
     >
-      <p class="text-lg">No orders yet</p>
-      <p class="text-sm mt-2">Your order history will appear here after you place an order.</p>
+      <p class="text-lg">
+        No orders yet
+      </p>
+      <p class="text-sm mt-2">
+        Your order history will appear here after you place an order.
+      </p>
       <NuxtLink
         to="/order"
         class="inline-block mt-4 px-4 py-2 bg-primary text-white rounded-md hover:bg-primary-dark"
@@ -242,6 +248,13 @@ const statusClass = (status: string) => {
               >
                 <span>Tax</span>
                 <span>${{ todayOrder.taxAmount.toFixed(2) }}</span>
+              </div>
+              <div
+                v-if="todayOrder.tipAmount && todayOrder.tipAmount > 0"
+                class="flex justify-between text-sm text-gray-600"
+              >
+                <span>Tip / Gratuity</span>
+                <span>${{ todayOrder.tipAmount.toFixed(2) }}</span>
               </div>
               <div class="flex justify-between text-base font-bold text-gray-900 pt-1">
                 <span>Total</span>

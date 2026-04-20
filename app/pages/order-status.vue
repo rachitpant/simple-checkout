@@ -45,6 +45,13 @@ const totalAmount = computed(() => {
   return '0.00'
 })
 
+const tipLabel = computed(() => {
+  const mode = cartStore.tipConfig?.mode
+  if (mode === 'mandatory') return 'Gratuity'
+  if (mode === 'voluntary') return 'Tip'
+  return 'Tip / Gratuity'
+})
+
 // Format pickup time from HH:MM to display format
 const formatPickupTime = (time: string) => {
   const [h, m] = time.split(':').map(Number)
@@ -55,8 +62,8 @@ const formatPickupTime = (time: string) => {
 }
 
 onMounted(async () => {
-  // Wait 1 second before querying to allow webhook processing
-  await new Promise(resolve => setTimeout(resolve, 1000))
+  // Wait 2 second before querying to allow webhook processing
+  await new Promise(resolve => setTimeout(resolve, 2000))
 
   try {
     if (!paymentIntentId.value) {
@@ -97,8 +104,8 @@ onMounted(async () => {
   finally {
     loading.value = false
 
-    // Clear cart and payment intent from store regardless of result
-    await cartStore.clearCart()
+    // Clear client-side state only — webhook is responsible for deleting the pending cart server-side
+    await cartStore.clearCart(false)
   }
 })
 
@@ -232,8 +239,29 @@ definePageMeta({
           </div>
 
           <!-- Total -->
-          <div class="pt-4 border-t border-gray-200">
-            <div class="flex justify-between items-center">
+          <div class="pt-4 border-t border-gray-200 space-y-1">
+            <div
+              v-if="orderData?.couponDiscountAmount && orderData.couponDiscountAmount > 0"
+              class="flex justify-between text-sm text-green-600"
+            >
+              <span>Discount</span>
+              <span>-${{ orderData.couponDiscountAmount.toFixed(2) }}</span>
+            </div>
+            <div
+              v-if="orderData?.taxAmount && orderData.taxAmount > 0"
+              class="flex justify-between text-sm text-gray-600"
+            >
+              <span>Tax</span>
+              <span>${{ orderData.taxAmount.toFixed(2) }}</span>
+            </div>
+            <div
+              v-if="orderData?.tipAmount && orderData.tipAmount > 0"
+              class="flex justify-between text-sm text-gray-600"
+            >
+              <span>{{ tipLabel }}</span>
+              <span>${{ orderData.tipAmount.toFixed(2) }}</span>
+            </div>
+            <div class="flex justify-between items-center pt-1">
               <span class="text-lg font-medium">Total Paid</span>
               <span class="text-2xl font-bold">${{ totalAmount }}</span>
             </div>

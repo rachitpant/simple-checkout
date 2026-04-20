@@ -239,6 +239,13 @@
       "when": 1775712139893,
       "tag": "0033_robust_shadow_king",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1776219830397,
+      "tag": "0034_redundant_lord_hawal",
+      "breakpoints": true
     }
   ]
 }

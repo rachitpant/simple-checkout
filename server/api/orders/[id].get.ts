@@ -18,6 +18,8 @@ export default defineEventHandler(async (event) => {
     originalAmount: orders.originalAmount,
     couponCode: orders.couponCode,
     couponDiscountAmount: orders.couponDiscountAmount,
+    taxAmount: orders.taxAmount,
+    tipAmount: orders.tipAmount,
     pickupTime: orders.pickupTime,
     createdAt: orders.createdAt
   })

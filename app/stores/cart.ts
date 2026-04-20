@@ -11,6 +11,9 @@ const CART_UPDATED_COOKIE_NAME = 'store_cart_updated'
 const CART_COUPON_CODE_COOKIE_NAME = 'store_cart_coupon_code'
 const CART_PAYMENT_INTENT_COOKIE_NAME = 'store_payment_intent'
 const CART_PICKUP_TIME_COOKIE_NAME = 'store_pickup_time'
+const CART_TIP_TYPE_COOKIE_NAME = 'store_tip_type'
+const CART_TIP_PERCENT_COOKIE_NAME = 'store_tip_percent'
+const CART_TIP_CUSTOM_COOKIE_NAME = 'store_tip_custom'
 const COOKIE_EXPIRES_HOURS = 2
 const SAVE_DEBOUNCE_MS = 500
 
@@ -46,6 +49,49 @@ export const useCartStore = defineStore('cart', () => {
   const cart = ref<CartItem[]>([])
   const cartUpdated = ref(false)
   const saving = ref(false)
+
+  // Tip state
+  interface TipConfig { enabled: boolean, mode: string, rates: number[], mandatoryRate: number, subjectToTax: boolean }
+  const tipConfig = ref<TipConfig>({ enabled: false, mode: 'voluntary', rates: [], mandatoryRate: 18, subjectToTax: false })
+  const tipType = useCookie<'percent' | 'custom' | 'none'>(CART_TIP_TYPE_COOKIE_NAME, {
+    default: () => 'none',
+    maxAge: COOKIE_EXPIRES_HOURS * 60 * 60,
+    sameSite: 'lax'
+  })
+  const tipPercent = useCookie<number>(CART_TIP_PERCENT_COOKIE_NAME, {
+    default: () => 0,
+    maxAge: COOKIE_EXPIRES_HOURS * 60 * 60,
+    sameSite: 'lax'
+  })
+  const tipCustomAmount = useCookie<number>(CART_TIP_CUSTOM_COOKIE_NAME, {
+    default: () => 0,
+    maxAge: COOKIE_EXPIRES_HOURS * 60 * 60,
+    sameSite: 'lax'
+  })
+
+  const tipAmount = computed(() => {
+    if (!tipConfig.value.enabled) return 0
+    // Mandatory gratuity — always applied
+    if (tipConfig.value.mode === 'mandatory') {
+      const subtotal = parseFloat(getTotalPrice())
+      return Math.round(subtotal * tipConfig.value.mandatoryRate) / 100
+    }
+    // Voluntary tip
+    if (tipType.value === 'none') return 0
+    if (tipType.value === 'custom') return Math.round(tipCustomAmount.value * 100) / 100
+    const subtotal = parseFloat(getTotalPrice())
+    return Math.round(subtotal * tipPercent.value) / 100
+  })
+
+  async function fetchTipConfig() {
+    try {
+      const { data } = await $fetch<{ data: TipConfig }>('/api/tip-config')
+      tipConfig.value = data
+    }
+    catch {
+      // Tip config is optional
+    }
+  }
 
   // Tax rates for estimated tax calculation
   interface TaxRateInfo { id: number, name: string, rate: number, overrides: { menuItemId: number, rate: number, isExempt: boolean }[] }
@@ -145,27 +191,32 @@ export const useCartStore = defineStore('cart', () => {
     }
   }
 
-  /** Clear cart completely (local + server + cookies) */
-  async function clearCart() {
+  /** Clear cart completely. Pass clearServer=false when payment succeeded — webhook handles server cleanup. */
+  async function clearCart(clearServer = true) {
     cart.value = []
     paymentIntent.value = null
     paymentIntentId.value = null
     cartCouponCode.value = ''
     pickupTime.value = null
+    tipType.value = 'none'
+    tipPercent.value = 0
+    tipCustomAmount.value = 0
     if (saveTimer) clearTimeout(saveTimer)
-    try {
-      await $fetch('/api/cart/clear', { method: 'POST' })
-    }
-    catch (error) {
-      console.error('Failed to clear cart on server:', error)
+    if (clearServer) {
+      try {
+        await $fetch('/api/cart/clear', { method: 'POST' })
+      }
+      catch (error) {
+        console.error('Failed to clear cart on server:', error)
+      }
     }
     cartRefId.value = null
     cartLastUpdated.value = null
   }
 
   async function init() {
-    // Fetch tax rates for estimated tax calculation
-    await fetchTaxRates()
+    // Fetch tax rates and tip config
+    await Promise.all([fetchTaxRates(), fetchTipConfig()])
 
     // Hydrate cart from DB if cartRefId exists
     if (cartRefId.value) {
@@ -240,6 +291,8 @@ export const useCartStore = defineStore('cart', () => {
       cartLastUpdated.value = null
     }
     if (paymentIntent.value?.status == 'succeeded') {
+      paymentIntent.value = null
+      paymentIntentId.value = null
       return
     }
     if (newCart.length > 0) {
@@ -263,6 +316,9 @@ export const useCartStore = defineStore('cart', () => {
       paymentIntentId.value = null
       cartCouponCode.value = ''
       pickupTime.value = null
+      tipType.value = 'none'
+      tipPercent.value = 0
+      tipCustomAmount.value = 0
       cartLastUpdated.value = null
     }
   })
@@ -295,8 +351,14 @@ export const useCartStore = defineStore('cart', () => {
     }
   })
 
-  // When pickup time changes, update the payment intent metadata
+  // When pickup time or tip changes, update the payment intent
   watch(pickupTime, async () => {
+    if (paymentIntent.value?.id && cart.value.length > 0) {
+      await updatePaymentIntent()
+    }
+  })
+
+  watch(tipAmount, async () => {
     if (paymentIntent.value?.id && cart.value.length > 0) {
       await updatePaymentIntent()
     }
@@ -440,7 +502,7 @@ export const useCartStore = defineStore('cart', () => {
 
     const result = await $fetch<{ paymentIntent: PaymentIntent, customerSessionClientSecret?: string }>('/api/stripe/payment-intent/create', {
       method: 'POST',
-      body: { pickupTime: pickupTime.value }
+      body: { pickupTime: pickupTime.value, tipAmount: tipAmount.value }
     })
     customerSessionClientSecret.value = result.customerSessionClientSecret
     paymentIntent.value = result.paymentIntent
@@ -460,7 +522,7 @@ export const useCartStore = defineStore('cart', () => {
       try {
         paymentIntent.value = await $fetch<PaymentIntent>('/api/stripe/payment-intent/update', {
           method: 'POST',
-          body: { pickupTime: pickupTime.value }
+          body: { pickupTime: pickupTime.value, tipAmount: tipAmount.value }
         })
       }
       catch (error: unknown) {
@@ -517,6 +579,12 @@ export const useCartStore = defineStore('cart', () => {
     decrementQuantity,
     getTotalPrice,
     estimatedTax,
+    tipConfig,
+    tipType,
+    fetchTipConfig,
+    tipPercent,
+    tipCustomAmount,
+    tipAmount,
     getQuantityInCart,
     paymentIntent,
     paymentIntentId,

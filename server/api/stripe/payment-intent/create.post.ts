@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
 import { pendingCarts } from '~~/server/database/schema'
 import { getValidatedCartFromDb } from '~~/server/utils/cartUtils'
+import { validateTip } from '~~/server/utils/tipValidation'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -14,6 +15,7 @@ const CART_COUPON_CODE_COOKIE_NAME = 'store_cart_coupon_code'
 export default defineEventHandler(async (event) => {
   const body = await readBody(event) || {}
   const pickupTime = body.pickupTime || ''
+  const clientTipAmount = parseFloat(body.tipAmount) || 0
   const stripeCustomerId = await getUserSession(event).then(session => session.user?.stripeCustomerId) || undefined
 
   // Remove coupon code from cookies
@@ -24,8 +26,12 @@ export default defineEventHandler(async (event) => {
 
   const { cartRefId, simplifiedCartItems, amount, taxAmount, taxLineItems } = await getValidatedCartFromDb(event)
 
-  const totalWithTax = amount + taxAmount
-  const amountInCents = Math.round(totalWithTax * 100)
+  // Validate tip server-side (mandatory gratuity is recalculated, voluntary is accepted)
+  const combinedTaxRate = taxLineItems.reduce((sum, li) => sum + li.rate, 0)
+  const tip = await validateTip(clientTipAmount, amount, combinedTaxRate)
+
+  const total = amount + taxAmount + tip.tipAmount + tip.tipTaxAmount
+  const amountInCents = Math.round(total * 100)
 
   const paymentIntent = await stripe.paymentIntents.create({
     amount: amountInCents,
@@ -36,8 +42,10 @@ export default defineEventHandler(async (event) => {
       couponCode: '',
       couponDiscountAmount: '0.00',
       originalAmount: amount.toFixed(2),
-      taxAmount: taxAmount.toFixed(2),
+      taxAmount: (taxAmount + tip.tipTaxAmount).toFixed(2),
       taxDetails: JSON.stringify(taxLineItems),
+      tipAmount: tip.tipAmount.toFixed(2),
+      tipTaxAmount: tip.tipTaxAmount.toFixed(2),
       pickupTime
     }
   })

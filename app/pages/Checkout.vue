@@ -19,6 +19,7 @@ import type { PickupSlot } from '~~/types'
 
 const config = useRuntimeConfig()
 const cartStore = useCartStore()
+await cartStore.fetchTipConfig()
 const menuStore = useMenuStore()
 
 // Pickup slots
@@ -92,6 +93,11 @@ const taxDetails = computed<TaxDetail[]>(() => {
   catch {
     return []
   }
+})
+
+const tipTaxAmount = computed(() => {
+  const val = parseFloat(cartStore.paymentIntent?.metadata?.tipTaxAmount || '0')
+  return val > 0 ? val : 0
 })
 
 const handleApplyCoupon = async () => {
@@ -603,7 +609,7 @@ async function handleSubmit(event: any) {
                 <span>
                   Tax
                   <button
-                    v-if="taxDetails.length > 1"
+                    v-if="taxDetails.length > 1 || tipTaxAmount > 0"
                     class="text-xs text-primary ml-1 underline"
                     @click="showTaxDetails = !showTaxDetails"
                   >
@@ -613,7 +619,7 @@ async function handleSubmit(event: any) {
                 <span>${{ taxAmount }}</span>
               </div>
               <div
-                v-if="showTaxDetails && taxDetails.length > 1"
+                v-if="showTaxDetails && (taxDetails.length > 1 || tipTaxAmount > 0)"
                 class="mt-1 space-y-0.5 pl-2"
               >
                 <div
@@ -624,10 +630,90 @@ async function handleSubmit(event: any) {
                   <span>{{ tax.categoryName }} ({{ (tax.rate * 100).toFixed(2) }}%)</span>
                   <span>${{ tax.taxAmount.toFixed(2) }}</span>
                 </div>
+                <div
+                  v-if="tipTaxAmount > 0"
+                  class="flex justify-between text-gray-400 text-xs"
+                >
+                  <span>Tax on Gratuity</span>
+                  <span>${{ tipTaxAmount.toFixed(2) }}</span>
+                </div>
               </div>
             </div>
           </div>
-          <div class="flex justify-between items-center text-xl font-bold">
+          <!-- Tip / Gratuity -->
+          <div
+            v-if="cartStore.tipConfig.enabled"
+            class="mt-3"
+          >
+            <!-- Mandatory Gratuity -->
+            <template v-if="cartStore.tipConfig.mode === 'mandatory'">
+              <div class="flex justify-between text-gray-600">
+                <span>Gratuity ({{ cartStore.tipConfig.mandatoryRate }}%)</span>
+                <span>${{ cartStore.tipAmount.toFixed(2) }}</span>
+              </div>
+            </template>
+
+            <!-- Voluntary Tip -->
+            <template v-else>
+              <div class="flex justify-between text-gray-600 mb-2">
+                <span>Tip</span>
+                <span v-if="cartStore.tipAmount > 0">${{ cartStore.tipAmount.toFixed(2) }}</span>
+                <span
+                  v-else
+                  class="text-gray-400"
+                >-</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  v-for="rate in cartStore.tipConfig.rates"
+                  :key="rate"
+                  class="px-3 py-1.5 text-sm rounded-full border transition-colors"
+                  :class="cartStore.tipType === 'percent' && cartStore.tipPercent === rate
+                    ? 'bg-primary text-white border-primary'
+                    : 'bg-white text-gray-700 border-gray-300 hover:border-primary'"
+                  @click="cartStore.tipType = 'percent'; cartStore.tipPercent = rate"
+                >
+                  {{ rate }}%
+                </button>
+                <button
+                  class="px-3 py-1.5 text-sm rounded-full border transition-colors"
+                  :class="cartStore.tipType === 'custom'
+                    ? 'bg-primary text-white border-primary'
+                    : 'bg-white text-gray-700 border-gray-300 hover:border-primary'"
+                  @click="cartStore.tipType = 'custom'"
+                >
+                  Custom
+                </button>
+                <button
+                  class="px-3 py-1.5 text-sm rounded-full border transition-colors"
+                  :class="cartStore.tipType === 'none'
+                    ? 'bg-gray-200 text-gray-700 border-gray-300'
+                    : 'bg-white text-gray-500 border-gray-300 hover:border-gray-400'"
+                  @click="cartStore.tipType = 'none'; cartStore.tipPercent = 0; cartStore.tipCustomAmount = 0"
+                >
+                  No Tip
+                </button>
+              </div>
+              <div
+                v-if="cartStore.tipType === 'custom'"
+                class="mt-2"
+              >
+                <div class="flex items-center gap-2">
+                  <span class="text-gray-500">$</span>
+                  <input
+                    v-model.number="cartStore.tipCustomAmount"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    class="w-24 text-sm border border-gray-300 rounded-md px-2 py-1 focus:ring-primary focus:border-primary"
+                  >
+                </div>
+              </div>
+            </template>
+          </div>
+
+          <div class="flex justify-between items-center text-xl font-bold mt-3">
             <span>Total:</span>
             <span>${{ totalAmount }}</span>
           </div>

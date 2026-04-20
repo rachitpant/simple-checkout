@@ -17,6 +17,7 @@ interface CartItem {
 interface OrderEmailData {
   customerName: string
   customerEmail: string
+  accountEmail?: string // logged-in user's email, if different from customerEmail
   orderId?: string
   cartItems: CartItem[]
   totalAmount: string
@@ -42,33 +43,33 @@ export const prepareCartItems = (items: any[]): CartItem[] => {
  * Send order confirmation email via Email Worker
  */
 export const sendOrderConfirmationEmail = async (event: H3Event, data: OrderEmailData) => {
-  try {
-    // Transform cart items to email worker format
-    const items = data.cartItems.map(item => ({
-      name: item.menuItem.name,
-      quantity: item.quantity,
-      price: item.menuItem.price,
-      lineTotal: item.lineTotal
-    }))
+  const items = data.cartItems.map(item => ({
+    name: item.menuItem.name,
+    quantity: item.quantity,
+    price: item.menuItem.price,
+    lineTotal: item.lineTotal
+  }))
 
-    const result = await sendOrderConfirmationEmailViaWorker(event, {
-      to: data.customerEmail,
-      customerName: data.customerName,
-      orderId: data.orderId,
-      items,
-      totalAmount: data.totalAmount
-    })
-
-    if (!result.success) {
-      console.error('Failed to send order confirmation email:', result.error)
-      throw new Error(result.error || 'Failed to send email')
-    }
-
-    console.log('Order confirmation email sent successfully')
-    return result
+  const recipients = [data.customerEmail]
+  if (data.accountEmail && data.accountEmail !== data.customerEmail) {
+    recipients.push(data.accountEmail)
   }
-  catch (error) {
-    console.error('Error sending order confirmation email:', error)
-    throw error
+  const to = recipients.join(', ')
+
+  const result = await sendOrderConfirmationEmailViaWorker(event, {
+    to,
+    customerName: data.customerName,
+    orderId: data.orderId,
+    items,
+    totalAmount: data.totalAmount
+  })
+
+  if (!result.success) {
+    console.error(`Failed to send order confirmation email to ${to}:`, result.error)
   }
+  else {
+    console.log(`Order confirmation email sent to ${to}`)
+  }
+
+  return result
 }

@@ -145,6 +145,7 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
     const couponDiscountAmountStr = paymentIntent.metadata?.couponDiscountAmount || '0.00'
     const taxAmountStr = paymentIntent.metadata?.taxAmount || '0.00'
     const taxDetailsStr = paymentIntent.metadata?.taxDetails || '[]'
+    const tipAmountStr = paymentIntent.metadata?.tipAmount || '0.00'
     const pickupTimeStr = paymentIntent.metadata?.pickupTime || ''
     let errorMessage: string = ''
 
@@ -207,7 +208,8 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
       discountAmount = parseFloat(couponDiscountAmountStr)
     }
     const taxAmount = parseFloat(taxAmountStr)
-    const expectedFinalAmount = Math.max(0.5, calculatedOriginalTotal - discountAmount + taxAmount)
+    const tipAmount = parseFloat(tipAmountStr)
+    const expectedFinalAmount = Math.max(0.5, calculatedOriginalTotal - discountAmount + taxAmount + tipAmount)
     const actualPaymentAmount = paymentIntent.amount / 100 // Convert from cents
 
     if (Math.abs(expectedFinalAmount - actualPaymentAmount) > 0.60) {
@@ -264,6 +266,7 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
         couponDiscountAmount: discountAmount,
         taxAmount,
         taxDetails: taxDetailsStr,
+        tipAmount: parseFloat(tipAmountStr),
         orderType: 'online',
         errorMessage,
         phoneNumber: customerPhone,
@@ -347,13 +350,13 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
         const emailData = {
           customerName: customerName || 'Valued Customer',
           customerEmail: customerEmail,
+          accountEmail: user?.email,
           orderId: displayOrderId || newOrder?.id?.toString(),
           cartItems: prepareCartItems(emailCartItems),
           totalAmount: (paymentIntent.amount / 100).toFixed(2)
         }
 
         await sendOrderConfirmationEmail(event, emailData)
-        console.log(`Order confirmation email sent to ${customerEmail}`)
       }
       else {
         console.warn('No customer email available for order confirmation')

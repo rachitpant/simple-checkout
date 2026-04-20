@@ -565,6 +565,17 @@ definePageMeta({
                   </td>
                 </tr>
               </template>
+              <tr v-if="order.tipAmount && order.tipAmount > 0">
+                <td
+                  :colspan="hasSomeItemRefunds ? 4 : 3"
+                  class="px-4 py-3 text-right font-medium text-gray-900"
+                >
+                  Tip:
+                </td>
+                <td class="px-4 py-3 font-medium text-green-700">
+                  ${{ order.tipAmount.toFixed(2) }}
+                </td>
+              </tr>
               <tr>
                 <td
                   :colspan="hasSomeItemRefunds ? 4 : 3"
