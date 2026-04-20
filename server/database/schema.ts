@@ -104,6 +104,8 @@ export const orders = sqliteTable('orders', {
   taxAmount: real('tax_amount').default(0),
   taxDetails: text('tax_details'), // JSON: per-category tax breakdown
   tipAmount: real('tip_amount').default(0),
+  tipTaxAmount: real('tip_tax_amount').default(0),
+  tipTaxDetails: text('tip_tax_details'), // JSON: per-category tax breakdown on gratuity
   orderType: text('order_type').notNull(), // 'online', 'onsite'
   pickupTime: integer('pickup_time', { mode: 'timestamp' }),
   phoneNumber: text('phone_number'),
@@ -149,6 +151,7 @@ export const orderItems = sqliteTable('order_items', {
   specialInstructions: text('special_instructions'),
   selectedOptions: text('selected_options'), // JSON blob
   taxDetails: text('tax_details'), // JSON: [{ categoryName, rate, taxAmount }]
+  tipTaxDetails: text('tip_tax_details'), // JSON: per-category tax breakdown on gratuity for this item
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),

@@ -71,7 +71,7 @@ export default defineEventHandler(async (event) => {
       couponCode: couponCode || '',
       couponDiscountAmount: couponDiscount.toFixed(2),
       originalAmount: amount.toFixed(2),
-      taxAmount: (taxAmount + tip.tipTaxAmount).toFixed(2),
+      taxAmount: taxAmount.toFixed(2),
       taxDetails: JSON.stringify(taxLineItems),
       tipAmount: tip.tipAmount.toFixed(2),
       tipTaxAmount: tip.tipTaxAmount.toFixed(2),

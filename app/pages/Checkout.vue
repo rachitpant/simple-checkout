@@ -78,7 +78,9 @@ const hasDiscount = computed(() => {
 })
 
 const taxAmount = computed(() => {
-  return cartStore.paymentIntent?.metadata?.taxAmount || '0.00'
+  const itemTax = parseFloat(cartStore.paymentIntent?.metadata?.taxAmount || '0')
+  const tipTax = parseFloat(cartStore.paymentIntent?.metadata?.tipTaxAmount || '0')
+  return (itemTax + tipTax).toFixed(2)
 })
 
 const hasTax = computed(() => {
