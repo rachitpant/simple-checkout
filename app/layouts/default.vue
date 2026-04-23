@@ -754,18 +754,25 @@ const handlePasswordReset = async () => {
               <span class="text-lg font-bold">${{ cartStore.getTotalPrice() }}</span>
             </div>
             <div
-              v-if="cartStore.estimatedTax > 0"
+              v-if="cartStore.serviceChargeEstimate > 0"
               class="flex justify-between items-center text-sm text-gray-500 mt-1"
             >
-              <span>Estimated tax</span>
-              <span>${{ cartStore.estimatedTax.toFixed(2) }}</span>
+              <span>{{ cartStore.tipConfig.label || 'Service Charge' }}</span>
+              <span>${{ cartStore.serviceChargeEstimate.toFixed(2) }}</span>
             </div>
             <div
               v-if="cartStore.tipAmount > 0"
               class="flex justify-between items-center text-sm text-gray-500 mt-1"
             >
-              <span>{{ cartStore.tipConfig.mode === 'mandatory' ? 'Gratuity' : 'Tip' }}</span>
+              <span>Tip</span>
               <span>${{ cartStore.tipAmount.toFixed(2) }}</span>
+            </div>
+            <div
+              v-if="cartStore.estimatedTax > 0"
+              class="flex justify-between items-center text-sm text-gray-500 mt-1"
+            >
+              <span>Estimated tax</span>
+              <span>${{ cartStore.estimatedTax.toFixed(2) }}</span>
             </div>
           </div>
           <p

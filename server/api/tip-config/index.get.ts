@@ -9,14 +9,17 @@ export default defineEventHandler(async () => {
     tipMode: restaurantSettings.tipMode,
     tipRates: restaurantSettings.tipRates,
     mandatoryGratuityRate: restaurantSettings.mandatoryGratuityRate,
-    tipSubjectToTax: restaurantSettings.tipSubjectToTax
+    mandatoryGratuityThreshold: restaurantSettings.mandatoryGratuityThreshold,
+    tipSubjectToTax: restaurantSettings.tipSubjectToTax,
+    serviceChargeSubjectToTax: restaurantSettings.serviceChargeSubjectToTax,
+    tipLabel: restaurantSettings.tipLabel
   })
     .from(restaurantSettings)
     .where(eq(restaurantSettings.id, 1))
     .get()
 
   if (!settings || !settings.tipEnabled) {
-    return { data: { enabled: false, mode: 'voluntary', rates: [], mandatoryRate: 0, subjectToTax: false } }
+    return { data: { enabled: false, mode: 'voluntary', rates: [], mandatoryRate: 0, mandatoryThreshold: null, subjectToTax: false, serviceChargeSubjectToTax: false, label: 'Gratuity' } }
   }
 
   return {
@@ -25,7 +28,10 @@ export default defineEventHandler(async () => {
       mode: settings.tipMode,
       rates: JSON.parse(settings.tipRates) as number[],
       mandatoryRate: settings.mandatoryGratuityRate,
-      subjectToTax: settings.tipSubjectToTax
+      mandatoryThreshold: settings.mandatoryGratuityThreshold,
+      subjectToTax: settings.tipSubjectToTax,
+      serviceChargeSubjectToTax: settings.serviceChargeSubjectToTax,
+      label: settings.tipLabel || 'Gratuity'
     }
   }
 })

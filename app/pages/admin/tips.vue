@@ -5,13 +5,23 @@ definePageMeta({ layout: 'dashboard' })
 
 // Config state
 const tipEnabled = ref(false)
-const tipMode = ref<'voluntary' | 'mandatory'>('voluntary')
+const tipMode = ref<'voluntary' | 'mandatory' | 'mixed_threshold' | 'mixed_threshold_all' | 'mixed_always_all'>('voluntary')
 const tipRates = ref<number[]>([15, 18, 24])
 const mandatoryGratuityRate = ref(18)
+const mandatoryGratuityThreshold = ref<number | null>(null)
 const tipSubjectToTax = ref(false)
+const serviceChargeSubjectToTax = ref(false)
+const tipLabel = ref('Gratuity')
+
+const hasMandatory = computed(() => ['mandatory', 'mixed_threshold', 'mixed_threshold_all', 'mixed_always_all'].includes(tipMode.value))
+const hasVoluntary = computed(() => ['voluntary', 'mixed_threshold', 'mixed_threshold_all', 'mixed_always_all'].includes(tipMode.value))
+const hasThreshold = computed(() => ['mixed_threshold', 'mixed_threshold_all'].includes(tipMode.value))
 const configLoading = ref(true)
 const configSaving = ref(false)
+const configSaved = ref(false)
 const configExpanded = ref(true)
+const fieldErrors = ref<Record<string, string>>({})
+const saveError = ref('')
 
 // Report state
 const reportPeriod = ref<'month' | 'quarter' | 'year' | 'custom'>('month')
@@ -29,12 +39,15 @@ const showOrders = ref(false)
 
 onMounted(async () => {
   try {
-    const { data } = await $fetch<{ data: { enabled: boolean, mode: string, rates: number[], mandatoryRate: number, subjectToTax: boolean } }>('/api/tip-config')
+    const { data } = await $fetch<{ data: { enabled: boolean, mode: string, rates: number[], mandatoryRate: number, mandatoryThreshold: number | null, subjectToTax: boolean, serviceChargeSubjectToTax: boolean, label: string } }>('/api/tip-config')
     tipEnabled.value = data.enabled
-    tipMode.value = (data.mode as 'voluntary' | 'mandatory') || 'voluntary'
+    tipMode.value = (data.mode as typeof tipMode.value) || 'voluntary'
     tipRates.value = data.rates.length > 0 ? data.rates : [15, 18, 24]
     mandatoryGratuityRate.value = data.mandatoryRate || 18
+    mandatoryGratuityThreshold.value = data.mandatoryThreshold ?? null
     tipSubjectToTax.value = data.subjectToTax
+    serviceChargeSubjectToTax.value = data.serviceChargeSubjectToTax ?? false
+    tipLabel.value = data.label || 'Gratuity'
   }
   catch { /* use defaults */ }
   finally {
@@ -43,7 +56,46 @@ onMounted(async () => {
   await fetchReport()
 })
 
+function validateFields(): Record<string, string> {
+  const errors: Record<string, string> = {}
+  if (!tipEnabled.value) return errors
+
+  if (hasMandatory.value) {
+    if (!mandatoryGratuityRate.value || mandatoryGratuityRate.value <= 0 || mandatoryGratuityRate.value > 100) {
+      errors.mandatoryGratuityRate = 'Service charge rate must be between 0.1 and 100.'
+    }
+  }
+
+  if (hasThreshold.value) {
+    if (mandatoryGratuityThreshold.value == null || mandatoryGratuityThreshold.value <= 0) {
+      errors.mandatoryGratuityThreshold = 'Order threshold amount is required for this mode.'
+    }
+  }
+
+  if (hasVoluntary.value) {
+    const invalid = tipRates.value.some(r => r === null || r === undefined || (r as unknown) === '' || isNaN(Number(r)) || Number(r) <= 0 || Number(r) > 100)
+    if (invalid) {
+      errors.tipRates = 'All tip rates must be valid numbers between 1 and 100.'
+    }
+  }
+
+  if (!tipLabel.value?.trim()) {
+    errors.tipLabel = 'Receipt label is required.'
+  }
+
+  return errors
+}
+
 async function saveConfig() {
+  fieldErrors.value = {}
+  saveError.value = ''
+
+  const clientErrors = validateFields()
+  if (Object.keys(clientErrors).length > 0) {
+    fieldErrors.value = clientErrors
+    return
+  }
+
   configSaving.value = true
   try {
     await $fetch('/api/admin/tip-config', {
@@ -53,12 +105,23 @@ async function saveConfig() {
         tipMode: tipMode.value,
         tipRates: tipRates.value,
         mandatoryGratuityRate: mandatoryGratuityRate.value,
-        tipSubjectToTax: tipSubjectToTax.value
+        mandatoryGratuityThreshold: hasThreshold.value ? (mandatoryGratuityThreshold.value ?? null) : null,
+        tipSubjectToTax: tipSubjectToTax.value,
+        serviceChargeSubjectToTax: serviceChargeSubjectToTax.value,
+        tipLabel: tipLabel.value || 'Gratuity'
       }
     })
+    configSaved.value = true
+    setTimeout(() => { configSaved.value = false }, 2000)
   }
-  catch (error) {
-    console.error('Failed to save tip config:', error)
+  catch (error: any) {
+    const serverFields = error?.data?.data?.fields
+    if (serverFields && Object.keys(serverFields).length > 0) {
+      fieldErrors.value = serverFields
+    }
+    else {
+      saveError.value = error?.data?.message || error?.message || 'Failed to save configuration.'
+    }
   }
   finally {
     configSaving.value = false
@@ -188,31 +251,147 @@ const tipPercentage = computed(() => {
             <!-- Mode selector -->
             <div>
               <label class="label">Tip Mode</label>
-              <div class="flex gap-4">
-                <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <div class="space-y-2">
+                <label class="flex items-start gap-2 cursor-pointer">
                   <input
                     v-model="tipMode"
                     type="radio"
                     value="voluntary"
-                    class="text-primary focus:ring-primary"
+                    class="mt-0.5 text-primary focus:ring-primary"
                   >
-                  Voluntary Tip
+                  <div>
+                    <div class="text-sm font-medium text-gray-700">
+                      Voluntary tip
+                    </div>
+                    <div class="text-xs text-gray-500">
+                      Customers choose how much to tip. No automatic charge.
+                    </div>
+                  </div>
                 </label>
-                <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                <label class="flex items-start gap-2 cursor-pointer">
                   <input
                     v-model="tipMode"
                     type="radio"
                     value="mandatory"
-                    class="text-primary focus:ring-primary"
+                    class="mt-0.5 text-primary focus:ring-primary"
                   >
-                  Mandatory Gratuity
+                  <div>
+                    <div class="text-sm font-medium text-gray-700">
+                      Mandatory service charge (all orders)
+                    </div>
+                    <div class="text-xs text-gray-500">
+                      All orders automatically include the service charge. No voluntary tip option.
+                    </div>
+                  </div>
+                </label>
+                <label class="flex items-start gap-2 cursor-pointer">
+                  <input
+                    v-model="tipMode"
+                    type="radio"
+                    value="mixed_threshold"
+                    class="mt-0.5 text-primary focus:ring-primary"
+                  >
+                  <div>
+                    <div class="text-sm font-medium text-gray-700">
+                      Mandatory above threshold, voluntary below
+                    </div>
+                    <div class="text-xs text-gray-500">
+                      Large orders get the automatic service charge; smaller orders get the voluntary tip option only.
+                    </div>
+                  </div>
+                </label>
+                <label class="flex items-start gap-2 cursor-pointer">
+                  <input
+                    v-model="tipMode"
+                    type="radio"
+                    value="mixed_threshold_all"
+                    class="mt-0.5 text-primary focus:ring-primary"
+                  >
+                  <div>
+                    <div class="text-sm font-medium text-gray-700">
+                      Mandatory above threshold + voluntary on all orders
+                    </div>
+                    <div class="text-xs text-gray-500">
+                      Large orders get the automatic service charge; all orders can also add a voluntary tip.
+                    </div>
+                  </div>
+                </label>
+                <label class="flex items-start gap-2 cursor-pointer">
+                  <input
+                    v-model="tipMode"
+                    type="radio"
+                    value="mixed_always_all"
+                    class="mt-0.5 text-primary focus:ring-primary"
+                  >
+                  <div>
+                    <div class="text-sm font-medium text-gray-700">
+                      Mandatory (all orders) + voluntary optional
+                    </div>
+                    <div class="text-xs text-gray-500">
+                      All orders get the automatic service charge, and customers can also add a voluntary tip.
+                    </div>
+                  </div>
                 </label>
               </div>
             </div>
 
-            <!-- Voluntary: Tip rate options -->
-            <div v-if="tipMode === 'voluntary'">
-              <label class="label">Tip Rate Options (%)</label>
+            <!-- Mandatory service charge rate -->
+            <div v-if="hasMandatory">
+              <label class="label">Service Charge Rate (%)</label>
+              <div class="flex items-center gap-2">
+                <input
+                  v-model.number="mandatoryGratuityRate"
+                  type="number"
+                  min="1"
+                  max="50"
+                  step="0.5"
+                  class="w-20 text-sm border rounded px-2 py-1"
+                  :class="fieldErrors.mandatoryGratuityRate ? 'border-red-500 bg-red-50' : 'border-gray-300'"
+                  @input="delete fieldErrors.mandatoryGratuityRate"
+                >
+                <span class="text-gray-400">% of subtotal</span>
+              </div>
+              <p
+                v-if="fieldErrors.mandatoryGratuityRate"
+                class="text-xs text-red-600 mt-1"
+              >
+                {{ fieldErrors.mandatoryGratuityRate }}
+              </p>
+            </div>
+
+            <!-- Order threshold (for threshold-based modes) -->
+            <div v-if="hasThreshold">
+              <label class="label">Apply service charge to orders above</label>
+              <div class="flex items-center gap-2">
+                <span class="text-gray-500">$</span>
+                <input
+                  v-model.number="mandatoryGratuityThreshold"
+                  type="number"
+                  min="0"
+                  step="1"
+                  placeholder="e.g. 50"
+                  class="w-24 text-sm border rounded px-2 py-1"
+                  :class="fieldErrors.mandatoryGratuityThreshold ? 'border-red-500 bg-red-50' : 'border-gray-300'"
+                  @input="delete fieldErrors.mandatoryGratuityThreshold"
+                >
+              </div>
+              <p
+                v-if="fieldErrors.mandatoryGratuityThreshold"
+                class="text-xs text-red-600 mt-1"
+              >
+                {{ fieldErrors.mandatoryGratuityThreshold }}
+              </p>
+              <p
+                v-else
+                class="text-xs text-gray-500 mt-1"
+              >
+                Orders with a subtotal at or above this amount will have the service charge automatically applied.
+              </p>
+            </div>
+
+            <!-- Voluntary tip rate options -->
+            <div v-if="hasVoluntary">
+              <label class="label">Voluntary Tip Rate Options (%)</label>
               <div class="flex flex-wrap gap-2 items-center">
                 <div
                   v-for="(rate, idx) in tipRates"
@@ -224,7 +403,9 @@ const tipPercentage = computed(() => {
                     type="number"
                     min="1"
                     max="100"
-                    class="w-16 text-sm border border-gray-300 rounded px-2 py-1"
+                    class="w-16 text-sm border rounded px-2 py-1"
+                    :class="fieldErrors.tipRates ? 'border-red-500 bg-red-50' : 'border-gray-300'"
+                    @input="delete fieldErrors.tipRates"
                   >
                   <span class="text-gray-400">%</span>
                   <button
@@ -243,59 +424,111 @@ const tipPercentage = computed(() => {
                   + Add rate
                 </button>
               </div>
-              <p class="text-xs text-gray-500 mt-1">
+              <p
+                v-if="fieldErrors.tipRates"
+                class="text-xs text-red-600 mt-1"
+              >
+                {{ fieldErrors.tipRates }}
+              </p>
+              <p
+                v-else
+                class="text-xs text-gray-500 mt-1"
+              >
                 Customers will also see a "Custom" option and "No Tip".
               </p>
             </div>
 
-            <!-- Mandatory: Fixed gratuity rate -->
-            <div v-if="tipMode === 'mandatory'">
-              <label class="label">Mandatory Gratuity Rate (%)</label>
-              <div class="flex items-center gap-2">
-                <input
-                  v-model.number="mandatoryGratuityRate"
-                  type="number"
-                  min="1"
-                  max="50"
-                  step="0.5"
-                  class="w-20 text-sm border border-gray-300 rounded px-2 py-1"
-                >
-                <span class="text-gray-400">%</span>
-              </div>
-              <p class="text-xs text-gray-500 mt-1">
-                This gratuity is automatically added to every order. Customers cannot remove it.
+            <!-- Receipt label -->
+            <div>
+              <label class="label">Receipt Label</label>
+              <input
+                v-model="tipLabel"
+                type="text"
+                maxlength="50"
+                placeholder="e.g. Gratuity, Service Charge, Tip"
+                class="input max-w-xs"
+                :class="fieldErrors.tipLabel ? 'border-red-500 bg-red-50' : ''"
+                @input="delete fieldErrors.tipLabel"
+              >
+              <p
+                v-if="fieldErrors.tipLabel"
+                class="text-xs text-red-600 mt-1"
+              >
+                {{ fieldErrors.tipLabel }}
+              </p>
+              <p
+                v-else
+                class="text-xs text-gray-500 mt-1"
+              >
+                How the mandatory service charge line appears on the customer's receipt.
               </p>
             </div>
 
-            <!-- Tax on tips -->
-            <div class="flex items-center gap-3">
-              <input
-                id="tip-tax"
-                v-model="tipSubjectToTax"
-                type="checkbox"
-                class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
+            <!-- Tax settings -->
+            <div class="space-y-3">
+              <div
+                v-if="hasVoluntary"
+                class="space-y-1"
               >
-              <label
-                for="tip-tax"
-                class="text-sm text-gray-700"
+                <div class="flex items-center gap-3">
+                  <input
+                    id="tip-tax"
+                    v-model="tipSubjectToTax"
+                    type="checkbox"
+                    class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
+                  >
+                  <label
+                    for="tip-tax"
+                    class="text-sm text-gray-700"
+                  >
+                    Voluntary tips subject to sales tax
+                  </label>
+                </div>
+                <p class="text-xs text-gray-400 ml-7">
+                  In most states, voluntary tips are not subject to sales tax if fully distributed to employees. This is not legal tax advice. Consult your tax accountant.
+                </p>
+              </div>
+              <div
+                v-if="hasMandatory"
+                class="space-y-1"
               >
-                {{ tipMode === 'mandatory' ? 'Gratuity' : 'Tips' }} subject to sales tax
-              </label>
+                <div class="flex items-center gap-3">
+                  <input
+                    id="service-charge-tax"
+                    v-model="serviceChargeSubjectToTax"
+                    type="checkbox"
+                    class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
+                  >
+                  <label
+                    for="service-charge-tax"
+                    class="text-sm text-gray-700"
+                  >
+                    Service charge subject to sales tax
+                  </label>
+                </div>
+                <p class="text-xs text-gray-400 ml-7">
+                  Mandatory service charges are generally subject to sales tax in most states. This is not legal tax advice. Consult your tax accountant.
+                </p>
+              </div>
             </div>
-            <p class="text-xs text-gray-400 -mt-2 ml-7">
-              {{ tipMode === 'mandatory'
-                ? 'Mandatory tips/gratuities are generally subject to sales tax.'
-                : 'In most states, voluntary tips are not subject to sales tax.' }}
-            </p>
           </template>
+
+          <!-- General save error -->
+          <div
+            v-if="saveError"
+            class="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700"
+          >
+            {{ saveError }}
+          </div>
 
           <!-- Save button -->
           <button
             :disabled="configSaving"
-            class="px-4 py-2 text-sm font-medium text-white bg-primary rounded-md hover:bg-primary-dark disabled:opacity-50"
+            class="px-4 py-2 text-sm font-medium text-white rounded-md disabled:opacity-50 transition-colors"
+            :class="configSaved ? 'bg-green-600 hover:bg-green-700' : 'bg-primary hover:bg-primary-dark'"
             @click="saveConfig"
           >
-            {{ configSaving ? 'Saving...' : 'Save Configuration' }}
+            {{ configSaving ? 'Saving...' : configSaved ? 'Saved!' : 'Save Configuration' }}
           </button>
         </template>
       </div>

@@ -1,58 +1,111 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, gte, isNull, lte, or } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
-import { restaurantSettings } from '~~/server/database/schema'
+import { restaurantSettings, tipTaxCategories, serviceChargeTaxCategories } from '~~/server/database/schema'
+import { getRestaurantNow } from '~~/server/utils/timezone'
+
+export interface TaxDetail {
+  categoryName: string
+  rate: number
+  taxAmount: number
+}
 
 export interface ValidatedTip {
   tipAmount: number
-  tipSubjectToTax: boolean
-  tipTaxAmount: number // additional tax on the tip (if subject to tax)
+  tipTaxAmount: number
+  tipTaxDetails: TaxDetail[]
+  serviceChargeAmount: number
+  serviceChargeTaxAmount: number
+  serviceChargeTaxDetails: TaxDetail[]
 }
 
-/**
- * Validate and compute the tip amount server-side.
- * For mandatory gratuity: recalculate from the subtotal (ignore client amount).
- * For voluntary: accept the client amount.
- * If tip is subject to tax, compute the additional tax.
- */
+function computeGratuityTax(
+  amount: number,
+  subtotal: number,
+  cats: { name: string, rate: number, conditionType: string, conditionThreshold: number | null }[]
+): { total: number, details: TaxDetail[] } {
+  const effectiveRate = subtotal > 0 ? (amount / subtotal) * 100 : 0
+  const details: TaxDetail[] = []
+  let total = 0
+  for (const cat of cats) {
+    if (cat.conditionType === 'rate_exceeds') {
+      if (cat.conditionThreshold == null || effectiveRate <= cat.conditionThreshold) continue
+    }
+    const taxAmt = Math.round(amount * cat.rate * 100) / 100
+    total += taxAmt
+    details.push({ categoryName: cat.name, rate: cat.rate, taxAmount: taxAmt })
+  }
+  return { total: Math.round(total * 100) / 100, details }
+}
+
 export async function validateTip(
   clientTipAmount: number,
   subtotal: number,
-  combinedTaxRate: number // sum of all active tax rates as decimal
+  _combinedTaxRate: number
 ): Promise<ValidatedTip> {
   const db = useDB()
   const settings = await db.select({
     tipEnabled: restaurantSettings.tipEnabled,
     tipMode: restaurantSettings.tipMode,
     mandatoryGratuityRate: restaurantSettings.mandatoryGratuityRate,
-    tipSubjectToTax: restaurantSettings.tipSubjectToTax
+    mandatoryGratuityThreshold: restaurantSettings.mandatoryGratuityThreshold,
+    tipSubjectToTax: restaurantSettings.tipSubjectToTax,
+    serviceChargeSubjectToTax: restaurantSettings.serviceChargeSubjectToTax,
+    timezone: restaurantSettings.timezone
   })
     .from(restaurantSettings)
     .where(eq(restaurantSettings.id, 1))
     .get()
 
-  if (!settings || !settings.tipEnabled) {
-    return { tipAmount: 0, tipSubjectToTax: false, tipTaxAmount: 0 }
-  }
+  const empty: ValidatedTip = { tipAmount: 0, tipTaxAmount: 0, tipTaxDetails: [], serviceChargeAmount: 0, serviceChargeTaxAmount: 0, serviceChargeTaxDetails: [] }
+  if (!settings || !settings.tipEnabled) return empty
 
-  let tipAmount: number
+  const restaurantNow = getRestaurantNow(settings.timezone ?? 'America/New_York')
+  const mode = settings.tipMode
+  const threshold = settings.mandatoryGratuityThreshold
+  const mandatoryRate = settings.mandatoryGratuityRate
+  const voluntaryAmount = Math.max(0, Math.round(clientTipAmount * 100) / 100)
 
-  if (settings.tipMode === 'mandatory') {
-    // Server computes the mandatory gratuity — ignore client amount
-    tipAmount = Math.round(subtotal * settings.mandatoryGratuityRate) / 100
-  }
-  else {
-    // Voluntary — accept client amount (but ensure non-negative)
-    tipAmount = Math.max(0, Math.round(clientTipAmount * 100) / 100)
-  }
+  const mandatoryApplies
+    = mode === 'mandatory'
+    || mode === 'mixed_always_all'
+    || ((mode === 'mixed_threshold' || mode === 'mixed_threshold_all') && (threshold == null || subtotal >= threshold))
+
+  const voluntaryAllowed
+    = mode === 'voluntary'
+    || mode === 'mixed_always_all'
+    || mode === 'mixed_threshold_all'
+    || (mode === 'mixed_threshold' && threshold != null && subtotal < threshold)
+
+  const serviceChargeAmount = mandatoryApplies ? Math.round(subtotal * mandatoryRate) / 100 : 0
+  const tipAmount = voluntaryAllowed ? voluntaryAmount : 0
 
   let tipTaxAmount = 0
-  if (settings.tipSubjectToTax && tipAmount > 0 && combinedTaxRate > 0) {
-    tipTaxAmount = Math.round(tipAmount * combinedTaxRate * 100) / 100
+  let tipTaxDetails: TaxDetail[] = []
+  if (settings.tipSubjectToTax && tipAmount > 0) {
+    const cats = await db.select()
+      .from(tipTaxCategories)
+      .where(and(
+        lte(tipTaxCategories.effectiveFrom, restaurantNow),
+        or(isNull(tipTaxCategories.effectiveUntil), gte(tipTaxCategories.effectiveUntil!, restaurantNow))
+      ))
+    const result = computeGratuityTax(tipAmount, subtotal, cats)
+    tipTaxAmount = result.total
+    tipTaxDetails = result.details
   }
 
-  return {
-    tipAmount,
-    tipSubjectToTax: settings.tipSubjectToTax,
-    tipTaxAmount
+  let serviceChargeTaxAmount = 0
+  let serviceChargeTaxDetails: TaxDetail[] = []
+  if (settings.serviceChargeSubjectToTax && serviceChargeAmount > 0) {
+    const cats = await db.select()
+      .from(serviceChargeTaxCategories)
+      .where(and(
+        lte(serviceChargeTaxCategories.effectiveFrom, restaurantNow),
+        or(isNull(serviceChargeTaxCategories.effectiveUntil), gte(serviceChargeTaxCategories.effectiveUntil!, restaurantNow))
+      ))
+    const result = computeGratuityTax(serviceChargeAmount, subtotal, cats)
+    serviceChargeTaxAmount = result.total
+    serviceChargeTaxDetails = result.details
   }
+
+  return { tipAmount, tipTaxAmount, tipTaxDetails, serviceChargeAmount, serviceChargeTaxAmount, serviceChargeTaxDetails }
 }

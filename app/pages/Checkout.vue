@@ -80,12 +80,15 @@ const hasDiscount = computed(() => {
 const taxAmount = computed(() => {
   const itemTax = parseFloat(cartStore.paymentIntent?.metadata?.taxAmount || '0')
   const tipTax = parseFloat(cartStore.paymentIntent?.metadata?.tipTaxAmount || '0')
-  return (itemTax + tipTax).toFixed(2)
+  const scTax = parseFloat(cartStore.paymentIntent?.metadata?.serviceChargeTaxAmount || '0')
+  return (itemTax + tipTax + scTax).toFixed(2)
 })
 
 const hasTax = computed(() => {
   return parseFloat(taxAmount.value) > 0
 })
+
+const hasServiceCharge = computed(() => parseFloat(cartStore.paymentIntent?.metadata?.serviceChargeAmount || '0') > 0)
 
 interface TaxDetail { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }
 const taxDetails = computed<TaxDetail[]>(() => {
@@ -100,6 +103,29 @@ const taxDetails = computed<TaxDetail[]>(() => {
 const tipTaxAmount = computed(() => {
   const val = parseFloat(cartStore.paymentIntent?.metadata?.tipTaxAmount || '0')
   return val > 0 ? val : 0
+})
+
+const serviceChargeTaxAmount = computed(() => {
+  const val = parseFloat(cartStore.paymentIntent?.metadata?.serviceChargeTaxAmount || '0')
+  return val > 0 ? val : 0
+})
+
+// Service charge from PI metadata (definitive once PI exists)
+const serviceChargeFromMeta = computed(() => {
+  return parseFloat(cartStore.paymentIntent?.metadata?.serviceChargeAmount || '0')
+})
+
+// Whether to show the voluntary tip picker based on mode and current subtotal
+const showVoluntaryTipPicker = computed(() => {
+  if (!cartStore.tipConfig.enabled) return false
+  const mode = cartStore.tipConfig.mode
+  if (mode === 'voluntary') return true
+  if (mode === 'mandatory') return false
+  const subtotal = parseFloat(cartStore.getTotalPrice())
+  const threshold = cartStore.tipConfig.mandatoryThreshold
+  if (mode === 'mixed_threshold') return threshold == null ? false : subtotal < threshold
+  // mixed_threshold_all and mixed_always_all always allow voluntary tip
+  return true
 })
 
 const handleApplyCoupon = async () => {
@@ -592,7 +618,7 @@ async function handleSubmit(event: any) {
         <!-- Total -->
         <div class="border-t pt-6 mt-3">
           <div
-            v-if="hasDiscount || hasTax"
+            v-if="hasDiscount || hasTax || hasServiceCharge"
             class="space-y-2 mb-2"
           >
             <div class="flex justify-between text-gray-600">
@@ -606,12 +632,19 @@ async function handleSubmit(event: any) {
               <span>Discount:</span>
               <span>-${{ discountAmount }}</span>
             </div>
+            <!-- Mandatory service charge (before tax) -->
+            <div v-if="serviceChargeFromMeta > 0">
+              <div class="flex justify-between text-gray-600">
+                <span>{{ cartStore.tipConfig.label || 'Service Charge' }} ({{ cartStore.tipConfig.mandatoryRate }}%)</span>
+                <span>${{ serviceChargeFromMeta.toFixed(2) }}</span>
+              </div>
+            </div>
             <div v-if="hasTax">
               <div class="flex justify-between text-gray-600">
                 <span>
                   Tax
                   <button
-                    v-if="taxDetails.length > 1 || tipTaxAmount > 0"
+                    v-if="taxDetails.length > 1 || tipTaxAmount > 0 || serviceChargeTaxAmount > 0"
                     class="text-xs text-primary ml-1 underline"
                     @click="showTaxDetails = !showTaxDetails"
                   >
@@ -621,7 +654,7 @@ async function handleSubmit(event: any) {
                 <span>${{ taxAmount }}</span>
               </div>
               <div
-                v-if="showTaxDetails && (taxDetails.length > 1 || tipTaxAmount > 0)"
+                v-if="showTaxDetails && (taxDetails.length > 1 || tipTaxAmount > 0 || serviceChargeTaxAmount > 0)"
                 class="mt-1 space-y-0.5 pl-2"
               >
                 <div
@@ -636,29 +669,26 @@ async function handleSubmit(event: any) {
                   v-if="tipTaxAmount > 0"
                   class="flex justify-between text-gray-400 text-xs"
                 >
-                  <span>Tax on Gratuity</span>
+                  <span>Tax on Tip</span>
                   <span>${{ tipTaxAmount.toFixed(2) }}</span>
+                </div>
+                <div
+                  v-if="serviceChargeTaxAmount > 0"
+                  class="flex justify-between text-gray-400 text-xs"
+                >
+                  <span>Tax on {{ cartStore.tipConfig.label || 'Service Charge' }}</span>
+                  <span>${{ serviceChargeTaxAmount.toFixed(2) }}</span>
                 </div>
               </div>
             </div>
           </div>
-          <!-- Tip / Gratuity -->
+          <!-- Voluntary tip picker -->
           <div
-            v-if="cartStore.tipConfig.enabled"
+            v-if="showVoluntaryTipPicker"
             class="mt-3"
           >
-            <!-- Mandatory Gratuity -->
-            <template v-if="cartStore.tipConfig.mode === 'mandatory'">
-              <div class="flex justify-between text-gray-600">
-                <span>Gratuity ({{ cartStore.tipConfig.mandatoryRate }}%)</span>
-                <span>${{ cartStore.tipAmount.toFixed(2) }}</span>
-              </div>
-            </template>
-
-            <!-- Voluntary Tip -->
-            <template v-else>
-              <div class="flex justify-between text-gray-600 mb-2">
-                <span>Tip</span>
+            <div class="flex justify-between text-gray-600 mb-2">
+                <span>{{ ['voluntary', 'mandatory'].includes(cartStore.tipConfig.mode) ? (cartStore.tipConfig.label || 'Tip') : 'Tip' }}</span>
                 <span v-if="cartStore.tipAmount > 0">${{ cartStore.tipAmount.toFixed(2) }}</span>
                 <span
                   v-else
@@ -712,7 +742,6 @@ async function handleSubmit(event: any) {
                   >
                 </div>
               </div>
-            </template>
           </div>
 
           <div class="flex justify-between items-center text-xl font-bold mt-3">

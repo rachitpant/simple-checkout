@@ -1,4 +1,4 @@
-import type { coupons, menuItems, menuCategories, menuFilters, menuItemFilters, users, orders, orderItems, refunds, operatingHours, restaurantSettings, optionGroups, optionItems, taxCategories, taxItemOverrides } from '~~/server/database/schema'
+import type { coupons, menuItems, menuCategories, menuFilters, menuItemFilters, users, orders, orderItems, refunds, operatingHours, restaurantSettings, optionGroups, optionItems, taxCategories, taxItemOverrides, tipTaxCategories, tipTaxItemOverrides, serviceChargeTaxCategories, serviceChargeTaxItemOverrides } from '~~/server/database/schema'
 
 export interface Image {
   url: string
@@ -47,6 +47,10 @@ export type OptionGroup = typeof optionGroups.$inferSelect
 export type OptionItem = typeof optionItems.$inferSelect
 export type TaxCategory = typeof taxCategories.$inferSelect
 export type TaxItemOverride = typeof taxItemOverrides.$inferSelect
+export type TipTaxCategory = typeof tipTaxCategories.$inferSelect
+export type TipTaxItemOverride = typeof tipTaxItemOverrides.$inferSelect
+export type ServiceChargeTaxCategory = typeof serviceChargeTaxCategories.$inferSelect
+export type ServiceChargeTaxItemOverride = typeof serviceChargeTaxItemOverrides.$inferSelect
 
 export type TaxAppliesTo = 'all' | 'takeout' | 'dinein'
 
@@ -55,6 +59,20 @@ export interface TaxCategoryWithOverrides extends TaxCategory {
   isCurrentlyActive: boolean
   isFuture: boolean
   scheduledUpdate?: TaxCategoryWithOverrides | null
+}
+
+export interface TipTaxCategoryWithOverrides extends TipTaxCategory {
+  overrides: TipTaxItemOverride[]
+  isCurrentlyActive: boolean
+  isFuture: boolean
+  scheduledUpdate?: TipTaxCategoryWithOverrides | null
+}
+
+export interface ServiceChargeTaxCategoryWithOverrides extends ServiceChargeTaxCategory {
+  overrides: ServiceChargeTaxItemOverride[]
+  isCurrentlyActive: boolean
+  isFuture: boolean
+  scheduledUpdate?: ServiceChargeTaxCategoryWithOverrides | null
 }
 
 // Extended order type with related data
@@ -130,6 +148,8 @@ export interface TaxReportOrder {
   taxAmount: number
   orderTotal: number
   taxDetails: { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }[]
+  tipTaxDetails: { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }[]
+  serviceChargeTaxDetails: { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }[]
 }
 
 /* Errors */

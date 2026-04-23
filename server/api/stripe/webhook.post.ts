@@ -147,6 +147,10 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
     const taxDetailsStr = paymentIntent.metadata?.taxDetails || '[]'
     const tipAmountStr = paymentIntent.metadata?.tipAmount || '0.00'
     const tipTaxAmountStr = paymentIntent.metadata?.tipTaxAmount || '0.00'
+    const tipTaxDetailsStr = paymentIntent.metadata?.tipTaxDetails || '[]'
+    const serviceChargeAmountStr = paymentIntent.metadata?.serviceChargeAmount || '0.00'
+    const serviceChargeTaxAmountStr = paymentIntent.metadata?.serviceChargeTaxAmount || '0.00'
+    const serviceChargeTaxDetailsStr = paymentIntent.metadata?.serviceChargeTaxDetails || '[]'
     const pickupTimeStr = paymentIntent.metadata?.pickupTime || ''
     let errorMessage: string = ''
 
@@ -211,7 +215,9 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
     const taxAmount = parseFloat(taxAmountStr)
     const tipAmount = parseFloat(tipAmountStr)
     const tipTaxAmount = parseFloat(tipTaxAmountStr)
-    const expectedFinalAmount = Math.max(0.5, calculatedOriginalTotal - discountAmount + taxAmount + tipAmount + tipTaxAmount)
+    const serviceChargeAmount = parseFloat(serviceChargeAmountStr)
+    const serviceChargeTaxAmount = parseFloat(serviceChargeTaxAmountStr)
+    const expectedFinalAmount = Math.max(0.5, calculatedOriginalTotal - discountAmount + taxAmount + tipAmount + tipTaxAmount + serviceChargeAmount + serviceChargeTaxAmount)
     const actualPaymentAmount = paymentIntent.amount / 100 // Convert from cents
 
     if (Math.abs(expectedFinalAmount - actualPaymentAmount) > 0.60) {
@@ -270,6 +276,10 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
         taxDetails: taxDetailsStr,
         tipAmount,
         tipTaxAmount,
+        tipTaxDetails: tipTaxDetailsStr !== '[]' ? tipTaxDetailsStr : null,
+        serviceChargeAmount,
+        serviceChargeTaxAmount,
+        serviceChargeTaxDetails: serviceChargeTaxDetailsStr !== '[]' ? serviceChargeTaxDetailsStr : null,
         orderType: 'online',
         errorMessage,
         phoneNumber: customerPhone,

@@ -1,0 +1,1 @@
+ALTER TABLE `restaurant_settings` ADD `tip_label` text DEFAULT 'Gratuity' NOT NULL;

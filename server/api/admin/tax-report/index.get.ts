@@ -25,6 +25,10 @@ export default defineEventHandler(async (event) => {
     originalAmount: orders.originalAmount,
     taxAmount: orders.taxAmount,
     taxDetails: orders.taxDetails,
+    tipTaxAmount: orders.tipTaxAmount,
+    tipTaxDetails: orders.tipTaxDetails,
+    serviceChargeTaxAmount: orders.serviceChargeTaxAmount,
+    serviceChargeTaxDetails: orders.serviceChargeTaxDetails,
     couponDiscountAmount: orders.couponDiscountAmount
   })
     .from(orders)
@@ -36,46 +40,59 @@ export default defineEventHandler(async (event) => {
       )
     )
 
-  const categoryMap = new Map<number, TaxReportCategory>()
+  const categoryMap = new Map<string, TaxReportCategory>()
   let totalOrders = 0
   let totalSubtotal = 0
   let totalTaxCollected = 0
   let totalRevenue = 0
 
+  type DetailRow = { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }
+
+  function accumulateDetails(details: DetailRow[], suffix: string) {
+    for (const detail of details) {
+      const key = `${suffix}:${detail.categoryId}`
+      const existing = categoryMap.get(key)
+      const displayName = suffix ? `${detail.categoryName} (${suffix})` : detail.categoryName
+      if (existing) {
+        existing.totalTaxableAmount += detail.taxableAmount
+        existing.totalTaxCollected += detail.taxAmount
+        existing.orderCount++
+      }
+      else {
+        categoryMap.set(key, {
+          categoryId: detail.categoryId,
+          categoryName: displayName,
+          rate: detail.rate,
+          totalTaxableAmount: detail.taxableAmount,
+          totalTaxCollected: detail.taxAmount,
+          orderCount: 1
+        })
+      }
+    }
+  }
+
   for (const order of orderRows) {
     totalOrders++
     const subtotal = order.originalAmount ?? order.orderTotal
-    const tax = order.taxAmount ?? 0
+    const tax = (order.taxAmount ?? 0) + (order.tipTaxAmount ?? 0) + (order.serviceChargeTaxAmount ?? 0)
     totalSubtotal += subtotal
     totalTaxCollected += tax
     totalRevenue += order.orderTotal
 
-    if (order.taxDetails) {
-      try {
-        const details = JSON.parse(order.taxDetails) as { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }[]
-        for (const detail of details) {
-          const existing = categoryMap.get(detail.categoryId)
-          if (existing) {
-            existing.totalTaxableAmount += detail.taxableAmount
-            existing.totalTaxCollected += detail.taxAmount
-            existing.orderCount++
-          }
-          else {
-            categoryMap.set(detail.categoryId, {
-              categoryId: detail.categoryId,
-              categoryName: detail.categoryName,
-              rate: detail.rate,
-              totalTaxableAmount: detail.taxableAmount,
-              totalTaxCollected: detail.taxAmount,
-              orderCount: 1
-            })
-          }
-        }
-      }
-      catch {
-        // Skip orders with malformed taxDetails
-      }
+    try {
+      if (order.taxDetails) accumulateDetails(JSON.parse(order.taxDetails), '')
     }
+    catch { /* skip malformed */ }
+
+    try {
+      if (order.tipTaxDetails) accumulateDetails(JSON.parse(order.tipTaxDetails), 'on tip')
+    }
+    catch { /* skip malformed */ }
+
+    try {
+      if (order.serviceChargeTaxDetails) accumulateDetails(JSON.parse(order.serviceChargeTaxDetails), 'on service charge')
+    }
+    catch { /* skip malformed */ }
   }
 
   // Round all amounts

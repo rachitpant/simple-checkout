@@ -45,11 +45,13 @@ const totalAmount = computed(() => {
   return '0.00'
 })
 
-const tipLabel = computed(() => {
-  const mode = cartStore.tipConfig?.mode
-  if (mode === 'mandatory') return 'Gratuity'
-  if (mode === 'voluntary') return 'Tip'
-  return 'Tip / Gratuity'
+const tipLabel = computed(() => cartStore.tipConfig?.label || 'Tip / Gratuity')
+
+const totalTaxDisplay = computed(() => {
+  if (!orderData.value) return 0
+  return (orderData.value.taxAmount || 0)
+    + (orderData.value.serviceChargeTaxAmount || 0)
+    + (orderData.value.tipTaxAmount || 0)
 })
 
 // Format pickup time from HH:MM to display format
@@ -248,18 +250,25 @@ definePageMeta({
               <span>-${{ orderData.couponDiscountAmount.toFixed(2) }}</span>
             </div>
             <div
-              v-if="orderData?.taxAmount && orderData.taxAmount > 0"
+              v-if="orderData?.serviceChargeAmount && orderData.serviceChargeAmount > 0"
               class="flex justify-between text-sm text-gray-600"
             >
-              <span>Tax</span>
-              <span>${{ orderData.taxAmount.toFixed(2) }}</span>
+              <span>{{ tipLabel }}</span>
+              <span>${{ orderData.serviceChargeAmount.toFixed(2) }}</span>
             </div>
             <div
               v-if="orderData?.tipAmount && orderData.tipAmount > 0"
               class="flex justify-between text-sm text-gray-600"
             >
-              <span>{{ tipLabel }}</span>
+              <span>{{ orderData.serviceChargeAmount > 0 ? 'Tip' : tipLabel }}</span>
               <span>${{ orderData.tipAmount.toFixed(2) }}</span>
+            </div>
+            <div
+              v-if="totalTaxDisplay > 0"
+              class="flex justify-between text-sm text-gray-600"
+            >
+              <span>Tax</span>
+              <span>${{ totalTaxDisplay.toFixed(2) }}</span>
             </div>
             <div class="flex justify-between items-center pt-1">
               <span class="text-lg font-medium">Total Paid</span>

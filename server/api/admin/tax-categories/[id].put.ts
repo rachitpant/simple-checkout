@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
-import { taxCategories } from '~~/server/database/schema'
+import { taxCategories, taxItemOverrides } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
 
 const updateSchema = z.object({
@@ -91,6 +91,23 @@ export default defineEventHandler(async (event) => {
     sortOrder: validated.sortOrder ?? existing.sortOrder,
     externalId: existing.externalId
   }).returning().get()
+
+  const oldOverrides = await db.select().from(taxItemOverrides).where(eq(taxItemOverrides.taxCategoryId, id))
+  if (oldOverrides.length > 0) {
+    const now = new Date()
+    await db.insert(taxItemOverrides).values(
+      oldOverrides.map(o => ({
+        taxCategoryId: newCategory.id,
+        menuItemId: o.menuItemId,
+        rate: o.rate,
+        rateTakeout: o.rateTakeout,
+        rateDinein: o.rateDinein,
+        isExempt: o.isExempt,
+        createdAt: now,
+        updatedAt: now
+      }))
+    )
+  }
 
   return { data: newCategory }
 })

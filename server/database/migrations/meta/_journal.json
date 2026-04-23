@@ -253,6 +253,34 @@
       "when": 1776719956121,
       "tag": "0035_milky_gorilla_man",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1776726296782,
+      "tag": "0036_slippery_shiva",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1776895074271,
+      "tag": "0037_woozy_maria_hill",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1776897704176,
+      "tag": "0038_futuristic_shinobi_shaw",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "6",
+      "when": 1776919630455,
+      "tag": "0039_numerous_stingray",
+      "breakpoints": true
     }
   ]
 }

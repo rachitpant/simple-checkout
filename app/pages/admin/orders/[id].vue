@@ -30,10 +30,28 @@ const goBack = () => {
 const showTaxDetails = ref(route.query.showTaxDetails === 'true')
 
 interface TaxDetail { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }
-const parsedTaxDetails = computed<TaxDetail[]>(() => {
-  if (!order.value?.taxDetails) return []
-  try { return JSON.parse(order.value.taxDetails as string) }
+
+function parseTaxJson(json: string | null | undefined): TaxDetail[] {
+  if (!json) return []
+  try { return JSON.parse(json as string) }
   catch { return [] }
+}
+
+const parsedTaxDetails = computed<TaxDetail[]>(() => parseTaxJson(order.value?.taxDetails))
+const parsedTipTaxDetails = computed<TaxDetail[]>(() => parseTaxJson(order.value?.tipTaxDetails))
+const parsedServiceChargeTaxDetails = computed<TaxDetail[]>(() => parseTaxJson(order.value?.serviceChargeTaxDetails))
+
+const allTaxDetails = computed(() => [
+  ...parsedTaxDetails.value,
+  ...parsedTipTaxDetails.value.map(t => ({ ...t, categoryName: `${t.categoryName} (on tip)` })),
+  ...parsedServiceChargeTaxDetails.value.map(t => ({ ...t, categoryName: `${t.categoryName} (on service charge)` }))
+])
+
+const totalTaxDisplay = computed(() => {
+  if (!order.value) return 0
+  return (order.value.taxAmount || 0)
+    + (order.value.serviceChargeTaxAmount || 0)
+    + (order.value.tipTaxAmount || 0)
 })
 
 // Get customer
@@ -530,14 +548,14 @@ definePageMeta({
                   </td>
                 </tr>
               </template>
-              <tr v-if="order.taxAmount && order.taxAmount > 0">
+              <tr v-if="totalTaxDisplay > 0">
                 <td
                   :colspan="hasSomeItemRefunds ? 4 : 3"
                   class="px-4 py-3 text-right font-medium text-gray-900"
                 >
                   Tax:
                   <button
-                    v-if="parsedTaxDetails.length > 0"
+                    v-if="allTaxDetails.length > 0"
                     class="text-xs text-primary hover:text-primary-dark ml-1 font-normal"
                     @click="showTaxDetails = !showTaxDetails"
                   >
@@ -545,13 +563,13 @@ definePageMeta({
                   </button>
                 </td>
                 <td class="px-4 py-3 font-medium text-green-700">
-                  ${{ order.taxAmount.toFixed(2) }}
+                  ${{ totalTaxDisplay.toFixed(2) }}
                 </td>
               </tr>
-              <template v-if="showTaxDetails && parsedTaxDetails.length > 0">
+              <template v-if="showTaxDetails && allTaxDetails.length > 0">
                 <tr
-                  v-for="tax in parsedTaxDetails"
-                  :key="tax.categoryId"
+                  v-for="tax in allTaxDetails"
+                  :key="tax.categoryId + tax.categoryName"
                   class="text-sm"
                 >
                   <td
@@ -565,12 +583,23 @@ definePageMeta({
                   </td>
                 </tr>
               </template>
+              <tr v-if="order.serviceChargeAmount && order.serviceChargeAmount > 0">
+                <td
+                  :colspan="hasSomeItemRefunds ? 4 : 3"
+                  class="px-4 py-3 text-right font-medium text-gray-900"
+                >
+                  Service Charge:
+                </td>
+                <td class="px-4 py-3 font-medium text-green-700">
+                  ${{ order.serviceChargeAmount.toFixed(2) }}
+                </td>
+              </tr>
               <tr v-if="order.tipAmount && order.tipAmount > 0">
                 <td
                   :colspan="hasSomeItemRefunds ? 4 : 3"
                   class="px-4 py-3 text-right font-medium text-gray-900"
                 >
-                  Tip:
+                  {{ order.serviceChargeAmount && order.serviceChargeAmount > 0 ? 'Tip' : 'Tip / Gratuity' }}:
                 </td>
                 <td class="px-4 py-3 font-medium text-green-700">
                   ${{ order.tipAmount.toFixed(2) }}

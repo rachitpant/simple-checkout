@@ -51,8 +51,8 @@ export const useCartStore = defineStore('cart', () => {
   const saving = ref(false)
 
   // Tip state
-  interface TipConfig { enabled: boolean, mode: string, rates: number[], mandatoryRate: number, subjectToTax: boolean }
-  const tipConfig = ref<TipConfig>({ enabled: false, mode: 'voluntary', rates: [], mandatoryRate: 18, subjectToTax: false })
+  interface TipConfig { enabled: boolean, mode: string, rates: number[], mandatoryRate: number, mandatoryThreshold: number | null, subjectToTax: boolean, serviceChargeSubjectToTax: boolean, label: string }
+  const tipConfig = ref<TipConfig>({ enabled: false, mode: 'voluntary', rates: [], mandatoryRate: 18, mandatoryThreshold: null, subjectToTax: false, serviceChargeSubjectToTax: false, label: 'Gratuity' })
   const tipType = useCookie<'percent' | 'custom' | 'none'>(CART_TIP_TYPE_COOKIE_NAME, {
     default: () => 'none',
     maxAge: COOKIE_EXPIRES_HOURS * 60 * 60,
@@ -69,17 +69,34 @@ export const useCartStore = defineStore('cart', () => {
     sameSite: 'lax'
   })
 
+  // Client-side estimate of the mandatory service charge amount
+  const serviceChargeEstimate = computed(() => {
+    if (!tipConfig.value.enabled) return 0
+    const mode = tipConfig.value.mode
+    const subtotal = parseFloat(getTotalPrice())
+    const threshold = tipConfig.value.mandatoryThreshold
+    const mandatoryApplies
+      = mode === 'mandatory'
+      || mode === 'mixed_always_all'
+      || ((mode === 'mixed_threshold' || mode === 'mixed_threshold_all') && (threshold == null || subtotal >= threshold))
+    if (!mandatoryApplies) return 0
+    return Math.round(subtotal * tipConfig.value.mandatoryRate) / 100
+  })
+
+  // Client-side voluntary tip amount
   const tipAmount = computed(() => {
     if (!tipConfig.value.enabled) return 0
-    // Mandatory gratuity — always applied
-    if (tipConfig.value.mode === 'mandatory') {
-      const subtotal = parseFloat(getTotalPrice())
-      return Math.round(subtotal * tipConfig.value.mandatoryRate) / 100
-    }
-    // Voluntary tip
+    const mode = tipConfig.value.mode
+    const subtotal = parseFloat(getTotalPrice())
+    const threshold = tipConfig.value.mandatoryThreshold
+    const voluntaryAllowed
+      = mode === 'voluntary'
+      || mode === 'mixed_always_all'
+      || mode === 'mixed_threshold_all'
+      || (mode === 'mixed_threshold' && threshold != null && subtotal < threshold)
+    if (!voluntaryAllowed) return 0
     if (tipType.value === 'none') return 0
     if (tipType.value === 'custom') return Math.round(tipCustomAmount.value * 100) / 100
-    const subtotal = parseFloat(getTotalPrice())
     return Math.round(subtotal * tipPercent.value) / 100
   })
 
@@ -358,7 +375,7 @@ export const useCartStore = defineStore('cart', () => {
     }
   })
 
-  watch(tipAmount, async () => {
+  watch([tipAmount, serviceChargeEstimate], async () => {
     if (paymentIntent.value?.id && cart.value.length > 0) {
       await updatePaymentIntent()
     }
@@ -585,6 +602,7 @@ export const useCartStore = defineStore('cart', () => {
     tipPercent,
     tipCustomAmount,
     tipAmount,
+    serviceChargeEstimate,
     getQuantityInCart,
     paymentIntent,
     paymentIntentId,

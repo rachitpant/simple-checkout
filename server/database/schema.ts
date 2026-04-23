@@ -105,7 +105,10 @@ export const orders = sqliteTable('orders', {
   taxDetails: text('tax_details'), // JSON: per-category tax breakdown
   tipAmount: real('tip_amount').default(0),
   tipTaxAmount: real('tip_tax_amount').default(0),
-  tipTaxDetails: text('tip_tax_details'), // JSON: per-category tax breakdown on gratuity
+  tipTaxDetails: text('tip_tax_details'),
+  serviceChargeAmount: real('service_charge_amount').default(0),
+  serviceChargeTaxAmount: real('service_charge_tax_amount').default(0),
+  serviceChargeTaxDetails: text('service_charge_tax_details'),
   orderType: text('order_type').notNull(), // 'online', 'onsite'
   pickupTime: integer('pickup_time', { mode: 'timestamp' }),
   phoneNumber: text('phone_number'),
@@ -256,7 +259,10 @@ export const restaurantSettings = sqliteTable('restaurant_settings', {
   tipMode: text('tip_mode').notNull().default('voluntary'), // 'voluntary' | 'mandatory'
   tipRates: text('tip_rates').notNull().default('[15, 18, 24]'), // JSON array of percentages (voluntary)
   mandatoryGratuityRate: real('mandatory_gratuity_rate').notNull().default(18), // percentage (mandatory)
+  mandatoryGratuityThreshold: real('mandatory_gratuity_threshold'), // dollar amount; NULL = applies to all orders
   tipSubjectToTax: integer('tip_subject_to_tax', { mode: 'boolean' }).notNull().default(false),
+  serviceChargeSubjectToTax: integer('service_charge_subject_to_tax', { mode: 'boolean' }).notNull().default(false),
+  tipLabel: text('tip_label').notNull().default('Gratuity'),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
@@ -325,6 +331,96 @@ export const taxItemOverrides = sqliteTable('tax_item_overrides', {
     .default(sql`(cast(strftime('%s','now') as int))`)
 }, table => [
   unique('unique_tax_item').on(table.taxCategoryId, table.menuItemId)
+])
+
+// Tax categories for gratuity/service charges (mirrors tax_categories structure)
+export const tipTaxCategories = sqliteTable('tip_tax_categories', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  description: text('description'),
+  rate: real('rate').notNull(),
+  rateTakeout: real('rate_takeout'),
+  rateDinein: real('rate_dinein'),
+  appliesTo: text('applies_to').notNull().default('all'), // 'all' | 'takeout' | 'dinein'
+  effectiveFrom: integer('effective_from', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  effectiveUntil: integer('effective_until', { mode: 'timestamp' }),
+  lastActiveTaxId: integer('last_active_tax_id'),
+  sourceTaxCategoryId: integer('source_tax_category_id'),
+  conditionType: text('condition_type').notNull().default('always'), // 'always' | 'rate_exceeds'
+  conditionThreshold: real('condition_threshold'), // e.g. 20.0 means gratuity must exceed 20% of subtotal
+  sortOrder: integer('sort_order').notNull().default(0),
+  externalId: text('external_id'),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+})
+
+export const tipTaxItemOverrides = sqliteTable('tip_tax_item_overrides', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  tipTaxCategoryId: integer('tip_tax_category_id').notNull().references(() => tipTaxCategories.id, { onDelete: 'cascade' }),
+  menuItemId: integer('menu_item_id').notNull().references(() => menuItems.id, { onDelete: 'cascade' }),
+  rate: real('rate'),
+  rateTakeout: real('rate_takeout'),
+  rateDinein: real('rate_dinein'),
+  isExempt: integer('is_exempt', { mode: 'boolean' }).notNull().default(false),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, table => [
+  unique('unique_tip_tax_item').on(table.tipTaxCategoryId, table.menuItemId)
+])
+
+// Tax categories for mandatory service charges (mirrors tip_tax_categories)
+export const serviceChargeTaxCategories = sqliteTable('service_charge_tax_categories', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  description: text('description'),
+  rate: real('rate').notNull(),
+  rateTakeout: real('rate_takeout'),
+  rateDinein: real('rate_dinein'),
+  appliesTo: text('applies_to').notNull().default('all'),
+  effectiveFrom: integer('effective_from', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  effectiveUntil: integer('effective_until', { mode: 'timestamp' }),
+  lastActiveTaxId: integer('last_active_tax_id'),
+  sourceTaxCategoryId: integer('source_tax_category_id'),
+  conditionType: text('condition_type').notNull().default('always'),
+  conditionThreshold: real('condition_threshold'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  externalId: text('external_id'),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+})
+
+export const serviceChargeTaxItemOverrides = sqliteTable('service_charge_tax_item_overrides', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  serviceChargeTaxCategoryId: integer('service_charge_tax_category_id').notNull().references(() => serviceChargeTaxCategories.id, { onDelete: 'cascade' }),
+  menuItemId: integer('menu_item_id').notNull().references(() => menuItems.id, { onDelete: 'cascade' }),
+  rate: real('rate'),
+  rateTakeout: real('rate_takeout'),
+  rateDinein: real('rate_dinein'),
+  isExempt: integer('is_exempt', { mode: 'boolean' }).notNull().default(false),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, table => [
+  unique('unique_sc_tax_item').on(table.serviceChargeTaxCategoryId, table.menuItemId)
 ])
 
 // Push notification subscriptions for admin order alerts

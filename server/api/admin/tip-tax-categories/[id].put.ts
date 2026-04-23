@@ -1,0 +1,115 @@
+import { eq } from 'drizzle-orm'
+import { z } from 'zod'
+import { useDB } from '~~/server/database'
+import { tipTaxCategories, tipTaxItemOverrides } from '~~/server/database/schema'
+import { requireAdminSession } from '~~/server/utils/auth'
+
+const updateSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().optional().nullable(),
+  rate: z.coerce.number().min(0).max(100),
+  rateTakeout: z.coerce.number().min(0).max(100).optional().nullable(),
+  rateDinein: z.coerce.number().min(0).max(100).optional().nullable(),
+  appliesTo: z.enum(['all', 'takeout', 'dinein']),
+  effectiveImmediately: z.boolean().default(true),
+  effectiveFrom: z.string().optional(),
+  inPlaceUpdate: z.boolean().default(false),
+  sortOrder: z.coerce.number().optional(),
+  conditionType: z.enum(['always', 'rate_exceeds']).default('always'),
+  conditionThreshold: z.coerce.number().min(0).max(100).optional().nullable()
+})
+
+export default defineEventHandler(async (event) => {
+  await requireAdminSession(event)
+
+  const id = parseInt(event.context.params!.id)
+  if (isNaN(id)) {
+    throw createError({ statusCode: 400, message: 'Invalid tip tax category ID' })
+  }
+
+  const body = await readBody(event)
+  const validated = updateSchema.parse(body)
+
+  const db = useDB()
+  const existing = await db.select().from(tipTaxCategories).where(eq(tipTaxCategories.id, id)).get()
+  if (!existing) {
+    throw createError({ statusCode: 404, message: 'Tip tax category not found' })
+  }
+
+  if (validated.inPlaceUpdate) {
+    const newEffectiveFrom = validated.effectiveFrom ? new Date(validated.effectiveFrom) : existing.effectiveFrom
+
+    const updated = await db.update(tipTaxCategories)
+      .set({
+        name: validated.name,
+        description: validated.description,
+        rate: validated.rate / 100,
+        rateTakeout: validated.rateTakeout != null ? validated.rateTakeout / 100 : null,
+        rateDinein: validated.rateDinein != null ? validated.rateDinein / 100 : null,
+        appliesTo: validated.appliesTo,
+        effectiveFrom: newEffectiveFrom,
+        sortOrder: validated.sortOrder ?? existing.sortOrder,
+        conditionType: validated.conditionType,
+        conditionThreshold: validated.conditionType === 'rate_exceeds' ? (validated.conditionThreshold ?? null) : null,
+        updatedAt: new Date()
+      })
+      .where(eq(tipTaxCategories.id, id))
+      .returning()
+      .get()
+
+    if (existing.lastActiveTaxId) {
+      const parentEndDate = new Date(newEffectiveFrom.getTime() - 1000)
+      await db.update(tipTaxCategories)
+        .set({ effectiveUntil: parentEndDate, updatedAt: new Date() })
+        .where(eq(tipTaxCategories.id, existing.lastActiveTaxId))
+    }
+
+    return { data: updated }
+  }
+
+  const newEffectiveFrom = validated.effectiveImmediately
+    ? new Date()
+    : new Date(validated.effectiveFrom || Date.now())
+
+  const endDate = new Date(newEffectiveFrom.getTime() - 1000)
+
+  await db.update(tipTaxCategories)
+    .set({ effectiveUntil: endDate, updatedAt: new Date() })
+    .where(eq(tipTaxCategories.id, id))
+
+  const newCategory = await db.insert(tipTaxCategories).values({
+    name: validated.name,
+    description: validated.description,
+    rate: validated.rate / 100,
+    rateTakeout: validated.rateTakeout != null ? validated.rateTakeout / 100 : null,
+    rateDinein: validated.rateDinein != null ? validated.rateDinein / 100 : null,
+    appliesTo: validated.appliesTo,
+    effectiveFrom: newEffectiveFrom,
+    effectiveUntil: null,
+    lastActiveTaxId: id,
+    sortOrder: validated.sortOrder ?? existing.sortOrder,
+    externalId: existing.externalId,
+    sourceTaxCategoryId: existing.sourceTaxCategoryId,
+    conditionType: validated.conditionType,
+    conditionThreshold: validated.conditionType === 'rate_exceeds' ? (validated.conditionThreshold ?? null) : null
+  }).returning().get()
+
+  const oldOverrides = await db.select().from(tipTaxItemOverrides).where(eq(tipTaxItemOverrides.tipTaxCategoryId, id))
+  if (oldOverrides.length > 0) {
+    const now = new Date()
+    await db.insert(tipTaxItemOverrides).values(
+      oldOverrides.map(o => ({
+        tipTaxCategoryId: newCategory.id,
+        menuItemId: o.menuItemId,
+        rate: o.rate,
+        rateTakeout: o.rateTakeout,
+        rateDinein: o.rateDinein,
+        isExempt: o.isExempt,
+        createdAt: now,
+        updatedAt: now
+      }))
+    )
+  }
+
+  return { data: newCategory }
+})

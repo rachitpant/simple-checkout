@@ -60,8 +60,8 @@ export default defineEventHandler(async (event) => {
   const combinedTaxRate = taxLineItems.reduce((sum, li) => sum + li.rate, 0)
   const tip = await validateTip(clientTipAmount, amount, combinedTaxRate)
 
-  // Total = subtotal - coupon + tax + tip + tipTax (minimum $0.50)
-  const finalAmount = Math.max(0.5, amount - couponDiscount + taxAmount + tip.tipAmount + tip.tipTaxAmount)
+  // Total = subtotal - coupon + tax + tip + tipTax + serviceCharge + serviceChargeTax (minimum $0.50)
+  const finalAmount = Math.max(0.5, amount - couponDiscount + taxAmount + tip.tipAmount + tip.tipTaxAmount + tip.serviceChargeAmount + tip.serviceChargeTaxAmount)
   const amountInCents = Math.round(finalAmount * 100)
 
   const result = await stripe.paymentIntents.update(paymentIntentId, {
@@ -75,6 +75,10 @@ export default defineEventHandler(async (event) => {
       taxDetails: JSON.stringify(taxLineItems),
       tipAmount: tip.tipAmount.toFixed(2),
       tipTaxAmount: tip.tipTaxAmount.toFixed(2),
+      tipTaxDetails: JSON.stringify(tip.tipTaxDetails),
+      serviceChargeAmount: tip.serviceChargeAmount.toFixed(2),
+      serviceChargeTaxAmount: tip.serviceChargeTaxAmount.toFixed(2),
+      serviceChargeTaxDetails: JSON.stringify(tip.serviceChargeTaxDetails),
       pickupTime
     }
   })

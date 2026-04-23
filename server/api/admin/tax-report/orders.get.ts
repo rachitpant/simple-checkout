@@ -27,6 +27,10 @@ export default defineEventHandler(async (event) => {
     originalAmount: orders.originalAmount,
     taxAmount: orders.taxAmount,
     taxDetails: orders.taxDetails,
+    tipTaxAmount: orders.tipTaxAmount,
+    tipTaxDetails: orders.tipTaxDetails,
+    serviceChargeTaxAmount: orders.serviceChargeTaxAmount,
+    serviceChargeTaxDetails: orders.serviceChargeTaxDetails,
     couponDiscountAmount: orders.couponDiscountAmount,
     status: orders.status
   })
@@ -47,9 +51,11 @@ export default defineEventHandler(async (event) => {
     status: order.status,
     subtotal: order.originalAmount ?? order.orderTotal,
     couponDiscount: order.couponDiscountAmount ?? 0,
-    taxAmount: order.taxAmount ?? 0,
+    taxAmount: (order.taxAmount ?? 0) + (order.tipTaxAmount ?? 0) + (order.serviceChargeTaxAmount ?? 0),
     orderTotal: order.orderTotal,
-    taxDetails: order.taxDetails ? JSON.parse(order.taxDetails) : []
+    taxDetails: order.taxDetails ? JSON.parse(order.taxDetails) : [],
+    tipTaxDetails: order.tipTaxDetails ? JSON.parse(order.tipTaxDetails) : [],
+    serviceChargeTaxDetails: order.serviceChargeTaxDetails ? JSON.parse(order.serviceChargeTaxDetails) : []
   }))
 
   return { data }

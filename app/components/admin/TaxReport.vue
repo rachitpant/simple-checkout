@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import type { TaxReportSummary, TaxReportOrder } from '~~/types'
 
-const reportPeriod = ref<'month' | 'quarter' | 'year' | 'custom'>('month')
+const reportPeriod = ref<'month' | 'last_month' | 'quarter' | 'year' | 'custom'>('month')
 const customStart = ref('')
 const customEnd = ref('')
 const loading = ref(false)
@@ -21,6 +21,10 @@ const dateRange = computed(() => {
   if (reportPeriod.value === 'month') {
     start = new Date(now.getFullYear(), now.getMonth(), 1)
     end = new Date(now.getFullYear(), now.getMonth() + 1, 0)
+  }
+  else if (reportPeriod.value === 'last_month') {
+    start = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+    end = new Date(now.getFullYear(), now.getMonth(), 0)
   }
   else if (reportPeriod.value === 'quarter') {
     const quarterMonth = Math.floor(now.getMonth() / 3) * 3
@@ -46,6 +50,10 @@ const periodLabel = computed(() => {
   const now = new Date()
   if (reportPeriod.value === 'month') {
     return now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  }
+  if (reportPeriod.value === 'last_month') {
+    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+    return lastMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
   }
   if (reportPeriod.value === 'quarter') {
     const q = Math.floor(now.getMonth() / 3) + 1
@@ -103,7 +111,8 @@ function formatDate(date: Date | string | number): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
-function formatCurrency(amount: number): string {
+function formatCurrency(amount: number | null | undefined): string {
+  if (amount == null) return '$0.00'
   return `$${amount.toFixed(2)}`
 }
 
@@ -119,20 +128,22 @@ watch([customStart, customEnd], () => {
   }
 })
 
-// Initial fetch
-fetchReport()
+onMounted(() => fetchReport())
 </script>
 
 <template>
   <div>
     <!-- Period Selector -->
-    <div class="flex items-center gap-3 mb-4">
+    <div class="flex flex-wrap items-center gap-3 mb-4">
       <select
         v-model="reportPeriod"
         class="input h-10 w-auto"
       >
         <option value="month">
           This Month
+        </option>
+        <option value="last_month">
+          Last Month
         </option>
         <option value="quarter">
           This Quarter
@@ -184,7 +195,7 @@ fetchReport()
       class="space-y-4"
     >
       <!-- Overview cards -->
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div class="bg-gray-50 rounded-lg p-4">
           <div class="text-sm text-gray-500">
             Orders
@@ -229,7 +240,8 @@ fetchReport()
             Tax Breakdown by Category
           </h3>
         </div>
-        <table class="w-full text-sm">
+        <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[480px]">
           <thead>
             <tr class="text-left text-gray-500 border-b border-gray-200">
               <th class="px-4 py-2">
@@ -292,6 +304,7 @@ fetchReport()
             </tr>
           </tfoot>
         </table>
+        </div>
       </div>
 
       <!-- No tax data -->
@@ -321,7 +334,8 @@ fetchReport()
         v-if="showOrders"
         class="bg-gray-50 rounded-lg overflow-hidden"
       >
-        <table class="w-full text-sm">
+        <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[480px]">
           <thead>
             <tr class="text-left text-gray-500 border-b border-gray-200">
               <th class="px-4 py-2">
@@ -376,6 +390,7 @@ fetchReport()
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
 
       <!-- Empty state -->
