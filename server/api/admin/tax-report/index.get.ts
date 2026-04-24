@@ -25,8 +25,10 @@ export default defineEventHandler(async (event) => {
     originalAmount: orders.originalAmount,
     taxAmount: orders.taxAmount,
     taxDetails: orders.taxDetails,
+    tipAmount: orders.tipAmount,
     tipTaxAmount: orders.tipTaxAmount,
     tipTaxDetails: orders.tipTaxDetails,
+    serviceChargeAmount: orders.serviceChargeAmount,
     serviceChargeTaxAmount: orders.serviceChargeTaxAmount,
     serviceChargeTaxDetails: orders.serviceChargeTaxDetails,
     couponDiscountAmount: orders.couponDiscountAmount
@@ -44,6 +46,8 @@ export default defineEventHandler(async (event) => {
   let totalOrders = 0
   let totalSubtotal = 0
   let totalTaxCollected = 0
+  let totalServiceCharges = 0
+  let totalVoluntaryTips = 0
   let totalRevenue = 0
 
   type DetailRow = { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }
@@ -77,6 +81,8 @@ export default defineEventHandler(async (event) => {
     const tax = (order.taxAmount ?? 0) + (order.tipTaxAmount ?? 0) + (order.serviceChargeTaxAmount ?? 0)
     totalSubtotal += subtotal
     totalTaxCollected += tax
+    totalServiceCharges += order.serviceChargeAmount ?? 0
+    totalVoluntaryTips += order.tipAmount ?? 0
     totalRevenue += order.orderTotal
 
     try {
@@ -108,6 +114,8 @@ export default defineEventHandler(async (event) => {
     totalOrders,
     totalSubtotal: Math.round(totalSubtotal * 100) / 100,
     totalTaxCollected: Math.round(totalTaxCollected * 100) / 100,
+    totalServiceCharges: Math.round(totalServiceCharges * 100) / 100,
+    totalVoluntaryTips: Math.round(totalVoluntaryTips * 100) / 100,
     totalRevenue: Math.round(totalRevenue * 100) / 100,
     categories
   }

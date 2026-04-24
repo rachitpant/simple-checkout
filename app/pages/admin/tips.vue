@@ -31,9 +31,11 @@ const reportLoading = ref(false)
 const report = ref<{
   totalOrders: number
   ordersWithTips: number
+  ordersWithServiceCharge: number
   totalTips: number
+  totalServiceCharges: number
   totalRevenue: number
-  orders: { id: number, displayOrderId: string | null, createdAt: number | string, orderTotal: number, tipAmount: number, name: string }[]
+  orders: { id: number, displayOrderId: string | null, createdAt: number | string, orderTotal: number, tipAmount: number, serviceChargeAmount: number, name: string }[]
 } | null>(null)
 const showOrders = ref(false)
 
@@ -196,6 +198,11 @@ function formatDate(ts: number | string): string {
 const tipPercentage = computed(() => {
   if (!report.value || report.value.totalRevenue === 0) return '0'
   return ((report.value.totalTips / report.value.totalRevenue) * 100).toFixed(1)
+})
+
+const serviceChargePercentage = computed(() => {
+  if (!report.value || report.value.totalRevenue === 0) return '0'
+  return ((report.value.totalServiceCharges / report.value.totalRevenue) * 100).toFixed(1)
 })
 </script>
 
@@ -583,10 +590,18 @@ const tipPercentage = computed(() => {
 
       <template v-if="report && !reportLoading">
         <!-- Stats cards -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
           <div class="bg-gray-50 rounded-lg p-4">
             <div class="text-sm text-gray-500">
-              Total Tips
+              {{ tipLabel || 'Service Charge' }}
+            </div>
+            <div class="text-2xl font-bold text-green-700">
+              {{ formatCurrency(report.totalServiceCharges) }}
+            </div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-4">
+            <div class="text-sm text-gray-500">
+              Voluntary Tips
             </div>
             <div class="text-2xl font-bold text-green-700">
               {{ formatCurrency(report.totalTips) }}
@@ -594,7 +609,15 @@ const tipPercentage = computed(() => {
           </div>
           <div class="bg-gray-50 rounded-lg p-4">
             <div class="text-sm text-gray-500">
-              Orders with Tips
+              Orders w/ {{ tipLabel || 'Service Charge' }}
+            </div>
+            <div class="text-2xl font-bold text-gray-900">
+              {{ report.ordersWithServiceCharge }} / {{ report.totalOrders }}
+            </div>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-4">
+            <div class="text-sm text-gray-500">
+              Orders w/ Tip
             </div>
             <div class="text-2xl font-bold text-gray-900">
               {{ report.ordersWithTips }} / {{ report.totalOrders }}
@@ -602,15 +625,15 @@ const tipPercentage = computed(() => {
           </div>
           <div class="bg-gray-50 rounded-lg p-4">
             <div class="text-sm text-gray-500">
-              Tip Rate
+              Avg {{ tipLabel || 'Service Charge' }}
             </div>
             <div class="text-2xl font-bold text-gray-900">
-              {{ tipPercentage }}%
+              {{ report.ordersWithServiceCharge > 0 ? formatCurrency(report.totalServiceCharges / report.ordersWithServiceCharge) : '$0.00' }}
             </div>
           </div>
           <div class="bg-gray-50 rounded-lg p-4">
             <div class="text-sm text-gray-500">
-              Avg Tip per Order
+              Avg Voluntary Tip
             </div>
             <div class="text-2xl font-bold text-gray-900">
               {{ report.ordersWithTips > 0 ? formatCurrency(report.totalTips / report.ordersWithTips) : '$0.00' }}
@@ -624,7 +647,7 @@ const tipPercentage = computed(() => {
           class="text-sm text-primary hover:text-primary-dark mb-4"
           @click="showOrders = !showOrders"
         >
-          {{ showOrders ? 'Hide orders with tips' : `Show ${report.orders.length} orders with tips` }}
+          {{ showOrders ? 'Hide orders' : `Show ${report.orders.length} orders with gratuity` }}
         </button>
 
         <!-- Orders table -->
@@ -648,7 +671,10 @@ const tipPercentage = computed(() => {
                   Order Total
                 </th>
                 <th class="px-4 py-2 text-right">
-                  Tip
+                  {{ tipLabel || 'Service Charge' }}
+                </th>
+                <th class="px-4 py-2 text-right">
+                  Voluntary Tip
                 </th>
               </tr>
             </thead>
@@ -676,7 +702,10 @@ const tipPercentage = computed(() => {
                   {{ formatCurrency(order.orderTotal) }}
                 </td>
                 <td class="px-4 py-2 text-right font-medium text-green-700">
-                  {{ formatCurrency(order.tipAmount) }}
+                  {{ order.serviceChargeAmount > 0 ? formatCurrency(order.serviceChargeAmount) : '—' }}
+                </td>
+                <td class="px-4 py-2 text-right font-medium text-green-700">
+                  {{ order.tipAmount > 0 ? formatCurrency(order.tipAmount) : '—' }}
                 </td>
               </tr>
             </tbody>

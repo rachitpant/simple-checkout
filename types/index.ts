@@ -136,6 +136,8 @@ export interface TaxReportSummary {
   totalOrders: number
   totalSubtotal: number
   totalTaxCollected: number
+  totalServiceCharges: number
+  totalVoluntaryTips: number
   totalRevenue: number
   categories: TaxReportCategory[]
 }

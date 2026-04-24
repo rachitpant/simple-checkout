@@ -1,4 +1,4 @@
-import { and, gte, lte, ne, sql } from 'drizzle-orm'
+import { and, gte, lte, ne, sql, or } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
 import { orders } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
@@ -20,11 +20,12 @@ export default defineEventHandler(async (event) => {
 
   const db = useDB()
 
-  // Aggregate tip stats
   const stats = await db.select({
     totalOrders: sql<number>`count(*)`,
     ordersWithTips: sql<number>`sum(case when ${orders.tipAmount} > 0 then 1 else 0 end)`,
+    ordersWithServiceCharge: sql<number>`sum(case when ${orders.serviceChargeAmount} > 0 then 1 else 0 end)`,
     totalTips: sql<number>`coalesce(sum(${orders.tipAmount}), 0)`,
+    totalServiceCharges: sql<number>`coalesce(sum(${orders.serviceChargeAmount}), 0)`,
     totalRevenue: sql<number>`coalesce(sum(${orders.orderTotal}), 0)`
   })
     .from(orders)
@@ -37,13 +38,13 @@ export default defineEventHandler(async (event) => {
     )
     .get()
 
-  // Orders with tips for the detail list
-  const ordersWithTips = await db.select({
+  const ordersWithGratuity = await db.select({
     id: orders.id,
     displayOrderId: orders.displayOrderId,
     createdAt: orders.createdAt,
     orderTotal: orders.orderTotal,
     tipAmount: orders.tipAmount,
+    serviceChargeAmount: orders.serviceChargeAmount,
     name: orders.name
   })
     .from(orders)
@@ -52,7 +53,10 @@ export default defineEventHandler(async (event) => {
         gte(orders.createdAt, start),
         lte(orders.createdAt, end),
         ne(orders.status, 'cancelled'),
-        sql`${orders.tipAmount} > 0`
+        or(
+          sql`${orders.tipAmount} > 0`,
+          sql`${orders.serviceChargeAmount} > 0`
+        )
       )
     )
     .orderBy(orders.createdAt)
@@ -62,14 +66,17 @@ export default defineEventHandler(async (event) => {
     data: {
       totalOrders: stats?.totalOrders ?? 0,
       ordersWithTips: stats?.ordersWithTips ?? 0,
+      ordersWithServiceCharge: stats?.ordersWithServiceCharge ?? 0,
       totalTips: Math.round((stats?.totalTips ?? 0) * 100) / 100,
+      totalServiceCharges: Math.round((stats?.totalServiceCharges ?? 0) * 100) / 100,
       totalRevenue: Math.round((stats?.totalRevenue ?? 0) * 100) / 100,
-      orders: ordersWithTips.map(o => ({
+      orders: ordersWithGratuity.map(o => ({
         id: o.id,
         displayOrderId: o.displayOrderId,
         createdAt: o.createdAt,
         orderTotal: o.orderTotal,
-        tipAmount: o.tipAmount,
+        tipAmount: o.tipAmount ?? 0,
+        serviceChargeAmount: o.serviceChargeAmount ?? 0,
         name: o.name
       }))
     }
