@@ -4,8 +4,10 @@ import { restaurantSettings, tipTaxCategories, serviceChargeTaxCategories } from
 import { getRestaurantNow } from '~~/server/utils/timezone'
 
 export interface TaxDetail {
+  categoryId: number
   categoryName: string
   rate: number
+  taxableAmount: number
   taxAmount: number
 }
 
@@ -21,7 +23,7 @@ export interface ValidatedTip {
 function computeGratuityTax(
   amount: number,
   subtotal: number,
-  cats: { name: string, rate: number, conditionType: string, conditionThreshold: number | null }[]
+  cats: { id: number, name: string, rate: number, conditionType: string, conditionThreshold: number | null }[]
 ): { total: number, details: TaxDetail[] } {
   const effectiveRate = subtotal > 0 ? (amount / subtotal) * 100 : 0
   const details: TaxDetail[] = []
@@ -32,7 +34,7 @@ function computeGratuityTax(
     }
     const taxAmt = Math.round(amount * cat.rate * 100) / 100
     total += taxAmt
-    details.push({ categoryName: cat.name, rate: cat.rate, taxAmount: taxAmt })
+    details.push({ categoryId: cat.id, categoryName: cat.name, rate: cat.rate, taxableAmount: amount, taxAmount: taxAmt })
   }
   return { total: Math.round(total * 100) / 100, details }
 }
