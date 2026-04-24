@@ -11,6 +11,7 @@ const showOrders = ref(false)
 const summary = ref<TaxReportSummary | null>(null)
 const reportOrders = ref<TaxReportOrder[]>([])
 const error = ref('')
+const tipLabel = ref('Gratuity')
 
 // Compute date range based on period selection
 const dateRange = computed(() => {
@@ -128,12 +129,26 @@ watch([customStart, customEnd], () => {
   }
 })
 
-onMounted(() => fetchReport())
+onMounted(async () => {
+  const [, tipConfig] = await Promise.all([
+    fetchReport(),
+    $fetch<{ data: { label: string } }>('/api/tip-config')
+  ])
+  tipLabel.value = tipConfig.data.label || 'Gratuity'
+})
 </script>
 
 <template>
   <div>
     <!-- Period Selector -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <NuxtLink
+        to="/admin/annual-tax-report"
+        class="ml-auto text-sm text-primary hover:text-primary-dark font-medium"
+      >
+        Annual Report →
+      </NuxtLink>
+    </div>
     <div class="flex flex-wrap items-center gap-3 mb-4">
       <select
         v-model="reportPeriod"
@@ -195,7 +210,7 @@ onMounted(() => fetchReport())
       class="space-y-4"
     >
       <!-- Overview cards -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <div class="bg-gray-50 rounded-lg p-4">
           <div class="text-sm text-gray-500">
             Orders
@@ -218,6 +233,22 @@ onMounted(() => fetchReport())
           </div>
           <div class="text-2xl font-bold text-green-700">
             {{ formatCurrency(summary.totalTaxCollected) }}
+          </div>
+        </div>
+        <div class="bg-gray-50 rounded-lg p-4">
+          <div class="text-sm text-gray-500">
+            {{ tipLabel }}
+          </div>
+          <div class="text-2xl font-bold text-gray-900">
+            {{ formatCurrency(summary.totalServiceCharges) }}
+          </div>
+        </div>
+        <div class="bg-gray-50 rounded-lg p-4">
+          <div class="text-sm text-gray-500">
+            Voluntary Tips
+          </div>
+          <div class="text-2xl font-bold text-gray-900">
+            {{ formatCurrency(summary.totalVoluntaryTips) }}
           </div>
         </div>
         <div class="bg-gray-50 rounded-lg p-4">
