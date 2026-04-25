@@ -154,7 +154,8 @@ export const orderItems = sqliteTable('order_items', {
   specialInstructions: text('special_instructions'),
   selectedOptions: text('selected_options'), // JSON blob
   taxDetails: text('tax_details'), // JSON: [{ categoryName, rate, taxAmount }]
-  tipTaxDetails: text('tip_tax_details'), // JSON: per-category tax breakdown on gratuity for this item
+  tipTaxDetails: text('tip_tax_details'), // JSON: per-category tax breakdown on voluntary tip for this item
+  serviceChargeTaxDetails: text('service_charge_tax_details'), // JSON: per-category tax breakdown on service charge for this item
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),

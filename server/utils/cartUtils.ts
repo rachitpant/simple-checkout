@@ -13,6 +13,8 @@ export interface SimplifiedCartItem {
   selectedOptions?: SelectedCartOption[]
   specialInstructions?: string
   taxDetails?: { categoryName: string, rate: number, taxAmount: number }[]
+  tipTaxDetails?: { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }[]
+  serviceChargeTaxDetails?: { categoryId: number, categoryName: string, rate: number, taxableAmount: number, taxAmount: number }[]
 }
 
 export interface ValidatedCart {

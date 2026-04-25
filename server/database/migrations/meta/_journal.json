@@ -281,6 +281,13 @@
       "when": 1776919630455,
       "tag": "0039_numerous_stingray",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1777075092886,
+      "tag": "0040_steep_thunderbolts",
+      "breakpoints": true
     }
   ]
 }

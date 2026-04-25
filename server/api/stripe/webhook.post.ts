@@ -321,7 +321,9 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
             price: cartItem.price,
             selectedOptions: cartItem.selectedOptions ? JSON.stringify(cartItem.selectedOptions) : null,
             specialInstructions: cartItem.specialInstructions || null,
-            taxDetails: cartItem.taxDetails ? JSON.stringify(cartItem.taxDetails) : null
+            taxDetails: cartItem.taxDetails ? JSON.stringify(cartItem.taxDetails) : null,
+            tipTaxDetails: cartItem.tipTaxDetails ? JSON.stringify(cartItem.tipTaxDetails) : null,
+            serviceChargeTaxDetails: cartItem.serviceChargeTaxDetails ? JSON.stringify(cartItem.serviceChargeTaxDetails) : null
           }) as BatchItem<'sqlite'>
         )
       }

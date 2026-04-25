@@ -28,7 +28,15 @@ export default defineEventHandler(async (event) => {
 
   // Validate tip server-side (mandatory gratuity is recalculated, voluntary is accepted)
   const combinedTaxRate = taxLineItems.reduce((sum, li) => sum + li.rate, 0)
-  const tip = await validateTip(clientTipAmount, amount, combinedTaxRate)
+  const tip = await validateTip(clientTipAmount, amount, combinedTaxRate, simplifiedCartItems)
+
+  // Attach per-item tip/service charge tax details back to simplified cart items
+  for (const item of simplifiedCartItems) {
+    const tipDetails = tip.itemTipTaxDetails.get(item.menuItemId)
+    if (tipDetails && tipDetails.length > 0) item.tipTaxDetails = tipDetails
+    const scDetails = tip.itemServiceChargeTaxDetails.get(item.menuItemId)
+    if (scDetails && scDetails.length > 0) item.serviceChargeTaxDetails = scDetails
+  }
 
   const total = amount + taxAmount + tip.tipAmount + tip.tipTaxAmount + tip.serviceChargeAmount + tip.serviceChargeTaxAmount
   const amountInCents = Math.round(total * 100)
