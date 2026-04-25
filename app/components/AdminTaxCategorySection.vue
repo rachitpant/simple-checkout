@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import type { TaxAppliesTo, MenuItem } from '~~/types'
+import type { TaxAppliesTo, MenuItem, MenuItemTaxGroup } from '~~/types'
 
 interface TaxItemOverrideData {
   id: number
@@ -11,6 +11,14 @@ interface TaxItemOverrideData {
   rateTakeout: number | null
   rateDinein: number | null
   isExempt: boolean
+}
+
+interface TaxGroupOverrideData {
+  menuItemTaxGroupId: number
+  isExempt: boolean
+  rate: number | null
+  rateTakeout: number | null
+  rateDinein: number | null
 }
 
 interface TaxCategoryData {
@@ -26,6 +34,7 @@ interface TaxCategoryData {
   lastActiveTaxId: number | null
   sortOrder: number
   overrides: TaxItemOverrideData[]
+  groupOverrides: TaxGroupOverrideData[]
   isCurrentlyActive: boolean
   isFuture: boolean
   scheduledUpdate?: TaxCategoryData | null
@@ -35,7 +44,9 @@ const props = defineProps<{
   apiBase: string
   title: string
   menuItems: MenuItem[]
+  taxGroups?: MenuItemTaxGroup[]
   supportsCondition?: boolean
+  copyFromSalesTax?: boolean
 }>()
 
 const categories = ref<TaxCategoryData[]>([])
@@ -76,6 +87,14 @@ const overridesForm = ref<Record<number, {
   hasOverride: boolean
 }>>({})
 
+const groupOverridesForm = ref<Record<number, {
+  rate: number | null
+  rateTakeout: number | null
+  rateDinein: number | null
+  isExempt: boolean
+  hasOverride: boolean
+}>>({})
+
 async function fetchCategories() {
   loading.value = true
   try {
@@ -88,6 +107,22 @@ async function fetchCategories() {
 }
 
 onMounted(fetchCategories)
+
+async function doCopyFromSalesTax() {
+  loading.value = true
+  formError.value = ''
+  try {
+    await $fetch(`${props.apiBase}/copy-from-sales-tax`, { method: 'POST' })
+    await fetchCategories()
+  }
+  catch (error: unknown) {
+    const err = error as { data?: { message?: string }, message?: string }
+    formError.value = err.data?.message || err.message || 'Failed to copy from sales tax'
+  }
+  finally {
+    loading.value = false
+  }
+}
 
 function formatRate(rate: number | null | undefined): string {
   if (rate == null) return '-'
@@ -119,6 +154,27 @@ function formatDateForInput(date: Date | string | number | null): string {
 
 function todayDateString() {
   return new Date().toISOString().slice(0, 10)
+}
+
+function overrideSummary(cat: TaxCategoryData): { customRates: string[], exempt: string[] } {
+  const customRates: string[] = []
+  const exempt: string[] = []
+
+  for (const g of cat.groupOverrides) {
+    const group = props.taxGroups?.find(tg => tg.id === g.menuItemTaxGroupId)
+    const label = group?.name ?? `Group #${g.menuItemTaxGroupId}`
+    if (g.isExempt) exempt.push(label)
+    else customRates.push(label)
+  }
+
+  for (const o of cat.overrides) {
+    const item = props.menuItems.find(m => m.id === o.menuItemId)
+    const label = item?.name ?? `Item #${o.menuItemId}`
+    if (o.isExempt) exempt.push(label)
+    else customRates.push(label)
+  }
+
+  return { customRates, exempt }
 }
 
 const isEditingFuture = computed(() => editingCategory.value?.isFuture ?? false)
@@ -288,7 +344,7 @@ async function confirmRemove() {
   }
 }
 
-function openOverrides(cat: TaxCategoryData) {
+async function openOverrides(cat: TaxCategoryData) {
   overridesCategory.value = cat
   overridesSearch.value = ''
   const formData: typeof overridesForm.value = {}
@@ -308,6 +364,33 @@ function openOverrides(cat: TaxCategoryData) {
     }
   }
   overridesForm.value = formData
+
+  // Fetch existing group overrides
+  const groupFormData: typeof groupOverridesForm.value = {}
+  if (props.taxGroups?.length) {
+    try {
+      const { data } = await $fetch<{ data: { menuItemTaxGroupId: number, isExempt: boolean, rate: number | null, rateTakeout: number | null, rateDinein: number | null }[] }>(
+        `${props.apiBase}/${cat.id}/group-overrides`
+      )
+      for (const grp of props.taxGroups) {
+        const existing = data.find(d => d.menuItemTaxGroupId === grp.id)
+        if (existing) {
+          groupFormData[grp.id] = {
+            rate: existing.rate != null ? Math.round(existing.rate * 10000) / 100 : null,
+            rateTakeout: existing.rateTakeout != null ? Math.round(existing.rateTakeout * 10000) / 100 : null,
+            rateDinein: existing.rateDinein != null ? Math.round(existing.rateDinein * 10000) / 100 : null,
+            isExempt: existing.isExempt,
+            hasOverride: true
+          }
+        }
+        else {
+          groupFormData[grp.id] = { rate: null, rateTakeout: null, rateDinein: null, isExempt: false, hasOverride: false }
+        }
+      }
+    }
+    catch { /* non-fatal */ }
+  }
+  groupOverridesForm.value = groupFormData
   showOverridesModal.value = true
 }
 
@@ -325,10 +408,27 @@ async function saveOverrides() {
         rateDinein: v.isExempt ? null : v.rateDinein,
         isExempt: v.isExempt
       }))
-    await $fetch(`${props.apiBase}/${overridesCategory.value.id}/overrides`, {
-      method: 'PUT',
-      body: { overrides }
-    })
+
+    const groupOverrides = Object.entries(groupOverridesForm.value)
+      .filter(([, v]) => v.hasOverride)
+      .map(([groupId, v]) => ({
+        menuItemTaxGroupId: parseInt(groupId),
+        rate: v.isExempt ? null : v.rate,
+        rateTakeout: v.isExempt ? null : v.rateTakeout,
+        rateDinein: v.isExempt ? null : v.rateDinein,
+        isExempt: v.isExempt
+      }))
+
+    await Promise.all([
+      $fetch(`${props.apiBase}/${overridesCategory.value.id}/overrides`, {
+        method: 'PUT',
+        body: { overrides }
+      }),
+      $fetch(`${props.apiBase}/${overridesCategory.value.id}/group-overrides`, {
+        method: 'PUT',
+        body: { groupOverrides }
+      })
+    ])
     await fetchCategories()
     showOverridesModal.value = false
   }
@@ -350,6 +450,18 @@ function toggleCustomRates(menuItemId: number) {
   }
   else {
     overridesForm.value[menuItemId] = { ...entry, rateTakeout: entry.rate ?? 0, rateDinein: entry.rate ?? 0 }
+  }
+}
+
+function toggleGroupCustomRates(groupId: number) {
+  const entry = groupOverridesForm.value[groupId]
+  if (!entry) return
+  const hasCustom = entry.rateTakeout != null || entry.rateDinein != null
+  if (hasCustom) {
+    groupOverridesForm.value[groupId] = { ...entry, rateTakeout: null, rateDinein: null }
+  }
+  else {
+    groupOverridesForm.value[groupId] = { ...entry, rateTakeout: entry.rate ?? 0, rateDinein: entry.rate ?? 0 }
   }
 }
 
@@ -390,6 +502,13 @@ const statusClass = (cat: TaxCategoryData) => {
       </h2>
       <div class="flex items-center gap-3">
         <button
+          v-if="copyFromSalesTax && categories.length === 0 && !loading"
+          class="px-3 py-1.5 text-sm font-medium text-white bg-amber-600 rounded-md hover:bg-amber-700"
+          @click.stop="doCopyFromSalesTax()"
+        >
+          Copy from Sales Tax
+        </button>
+        <button
           class="px-3 py-1.5 text-sm font-medium text-white bg-primary rounded-md hover:bg-primary-dark"
           @click.stop="openCreate"
         >
@@ -407,7 +526,13 @@ const statusClass = (cat: TaxCategoryData) => {
         v-if="categories.length === 0 && !loading"
         class="px-6 pb-6 text-center text-gray-500"
       >
-        No tax categories configured. Click "Add Tax" to get started.
+        <template v-if="copyFromSalesTax">
+          <p class="mb-1">No tax rates configured yet.</p>
+          <p class="text-sm">Click <strong>Copy from Sales Tax</strong> to use your existing sales tax rates as a starting point, or use <strong>Add Tax</strong> to define rates from scratch.</p>
+        </template>
+        <template v-else>
+          No tax categories configured. Click "Add Tax" to get started.
+        </template>
       </div>
       <div
         v-if="loading && categories.length === 0"
@@ -437,10 +562,20 @@ const statusClass = (cat: TaxCategoryData) => {
               <span v-if="cat.rateTakeout != null">Takeout: {{ formatRate(cat.rateTakeout) }}</span>
               <span v-if="cat.rateDinein != null">Dine-in: {{ formatRate(cat.rateDinein) }}</span>
               <span>{{ appliesToLabel(cat.appliesTo) }}</span>
-              <span
-                v-if="cat.overrides.length > 0"
-                class="text-primary"
-              >{{ cat.overrides.length }} item override{{ cat.overrides.length !== 1 ? 's' : '' }}</span>
+              <template
+                v-if="cat.overrides.length > 0 || cat.groupOverrides.length > 0"
+              >
+                <template v-for="summary in [overrideSummary(cat)]" :key="cat.id">
+                  <span
+                    v-if="summary.customRates.length > 0"
+                    class="text-primary"
+                  >Custom rates for: {{ summary.customRates.join(', ') }}</span>
+                  <span
+                    v-if="summary.exempt.length > 0"
+                    class="text-amber-600"
+                  >Exempt: {{ summary.exempt.join(', ') }}</span>
+                </template>
+              </template>
             </div>
             <div class="mt-1 text-xs text-gray-400">
               <span>Effective: {{ formatDate(cat.effectiveFrom) }}</span>
@@ -798,13 +933,115 @@ const statusClass = (cat: TaxCategoryData) => {
       >
         The updates made here will go live along with the new rate on {{ formatDate(overridesCategory.effectiveFrom) }}.
       </div>
+      <div class="flex-1 overflow-y-auto">
+      <!-- Group Overrides -->
+      <div
+        v-if="taxGroups && taxGroups.length"
+        class="mb-4"
+      >
+        <h4 class="text-sm font-semibold text-gray-700 mb-2">
+          By Tax Group
+        </h4>
+        <p class="text-xs text-gray-400 mb-2">
+          Set a rate or exemption for all items in a group. Applied to each member item — individual item overrides below take precedence.
+        </p>
+        <div class="space-y-2">
+          <div
+            v-for="grp in taxGroups"
+            :key="grp.id"
+            class="flex items-center gap-4 p-3 rounded-lg"
+            :class="groupOverridesForm[grp.id]?.hasOverride ? 'bg-amber-50 border border-amber-200' : 'bg-gray-50'"
+          >
+            <input
+              type="checkbox"
+              :checked="groupOverridesForm[grp.id]?.hasOverride"
+              class="focus:ring-primary h-4 w-4 text-primary border-gray-300 rounded shrink-0"
+              @change="groupOverridesForm[grp.id]!.hasOverride = !groupOverridesForm[grp.id]!.hasOverride"
+            >
+            <div class="flex-1 min-w-0">
+              <span class="text-sm font-medium text-gray-900 truncate block">{{ grp.name }}</span>
+            </div>
+            <template v-if="groupOverridesForm[grp.id]?.hasOverride">
+              <div class="flex items-center gap-3">
+                <label class="flex items-center gap-1.5 text-sm">
+                  <input
+                    type="checkbox"
+                    :checked="groupOverridesForm[grp.id]?.isExempt"
+                    class="focus:ring-primary h-3.5 w-3.5 text-red-500 border-gray-300 rounded"
+                    @change="groupOverridesForm[grp.id]!.isExempt = !groupOverridesForm[grp.id]!.isExempt"
+                  >
+                  <span class="text-red-600">Exempt</span>
+                </label>
+                <template v-if="!groupOverridesForm[grp.id]?.isExempt">
+                  <div class="flex items-center gap-1">
+                    <label class="text-xs text-gray-500">Rate%</label>
+                    <input
+                      v-model.number="groupOverridesForm[grp.id]!.rate"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      placeholder="Default"
+                      class="w-20 text-sm border border-gray-300 rounded px-2 py-1"
+                    >
+                  </div>
+                  <template v-if="overridesCategory?.appliesTo === 'all'">
+                    <label class="flex items-center gap-1.5 text-sm">
+                      <input
+                        type="checkbox"
+                        :checked="groupOverridesForm[grp.id]!.rateTakeout != null || groupOverridesForm[grp.id]!.rateDinein != null"
+                        class="focus:ring-primary h-3.5 w-3.5 text-primary border-gray-300 rounded"
+                        @change="toggleGroupCustomRates(grp.id)"
+                      >
+                      <span class="text-gray-600">Custom</span>
+                    </label>
+                    <template v-if="groupOverridesForm[grp.id]!.rateTakeout != null || groupOverridesForm[grp.id]!.rateDinein != null">
+                      <div class="flex items-center gap-1">
+                        <label class="text-xs text-gray-500">Takeout%</label>
+                        <input
+                          v-model.number="groupOverridesForm[grp.id]!.rateTakeout"
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.01"
+                          class="w-20 text-sm border border-gray-300 rounded px-2 py-1"
+                        >
+                      </div>
+                      <div class="flex items-center gap-1">
+                        <label class="text-xs text-gray-500">Dine-in%</label>
+                        <input
+                          v-model.number="groupOverridesForm[grp.id]!.rateDinein"
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.01"
+                          class="w-20 text-sm border border-gray-300 rounded px-2 py-1"
+                        >
+                      </div>
+                    </template>
+                  </template>
+                </template>
+              </div>
+            </template>
+            <span
+              v-else
+              class="text-xs text-gray-400"
+            >Default</span>
+          </div>
+        </div>
+        <div class="border-t border-gray-200 my-4" />
+        <h4 class="text-sm font-semibold text-gray-700 mb-2">
+          By Individual Item
+        </h4>
+      </div>
+
       <input
         v-model="overridesSearch"
         type="text"
         placeholder="Search menu items..."
         class="input mb-4"
       >
-      <div class="flex-1 overflow-y-auto space-y-2">
+      <div class="space-y-2">
         <div
           v-for="item in filteredMenuItems"
           :key="item.id"
@@ -888,6 +1125,7 @@ const statusClass = (cat: TaxCategoryData) => {
             class="text-xs text-gray-400"
           >Default</span>
         </div>
+      </div>
       </div>
       <div
         v-if="formError"

@@ -1,5 +1,6 @@
+import { eq } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
-import { serviceChargeTaxCategories, serviceChargeTaxItemOverrides } from '~~/server/database/schema'
+import { serviceChargeTaxCategories, serviceChargeTaxItemOverrides, taxGroupRateOverrides } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
 import { getRestaurantTimezone, getRestaurantNow } from '~~/server/utils/timezone'
 
@@ -7,9 +8,10 @@ export default defineEventHandler(async (event) => {
   await requireAdminSession(event)
 
   const db = useDB()
-  const [categories, overrides, timezone] = await Promise.all([
+  const [categories, overrides, groupOverrides, timezone] = await Promise.all([
     db.select().from(serviceChargeTaxCategories).orderBy(serviceChargeTaxCategories.sortOrder),
     db.select().from(serviceChargeTaxItemOverrides),
+    db.select().from(taxGroupRateOverrides).where(eq(taxGroupRateOverrides.targetType, 'service_charge_tax')),
     getRestaurantTimezone()
   ])
 
@@ -23,6 +25,7 @@ export default defineEventHandler(async (event) => {
     return {
       ...cat,
       overrides: overrides.filter(o => o.serviceChargeTaxCategoryId === cat.id),
+      groupOverrides: groupOverrides.filter(g => g.taxCategoryId === cat.id),
       isCurrentlyActive: effectiveFrom <= now && (effectiveUntil == null || effectiveUntil > now),
       isFuture: effectiveFrom > now
     }
