@@ -1,5 +1,6 @@
+import { eq, inArray } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
-import { taxCategories, taxItemOverrides } from '~~/server/database/schema'
+import { taxCategories, taxItemOverrides, taxGroupRateOverrides, menuItems } from '~~/server/database/schema'
 import { getRestaurantTimezone, getRestaurantNow } from '~~/server/utils/timezone'
 
 export interface TaxLineItem {
@@ -31,18 +32,25 @@ interface CartItemForTax {
 /**
  * Calculate exact taxes for a validated cart.
  * Uses takeout rates for all online orders.
- * Handles per-item overrides and exemptions.
+ * Override precedence: individual item override → tax group override → default rate.
  * Returns both order-level and per-item tax breakdowns.
  */
 export async function calculateTaxes(cartItems: CartItemForTax[]): Promise<TaxCalculationResult> {
   const db = useDB()
-  const [categories, overrides, timezone] = await Promise.all([
+  const menuItemIds = cartItems.map(i => i.menuItemId)
+
+  const [categories, overrides, groupOverrides, itemGroupRows, timezone] = await Promise.all([
     db.select().from(taxCategories).orderBy(taxCategories.sortOrder),
     db.select().from(taxItemOverrides),
+    db.select().from(taxGroupRateOverrides).where(eq(taxGroupRateOverrides.targetType, 'food_tax')),
+    menuItemIds.length > 0
+      ? db.select({ id: menuItems.id, taxGroupId: menuItems.taxGroupId }).from(menuItems).where(inArray(menuItems.id, menuItemIds))
+      : Promise.resolve([] as { id: number, taxGroupId: number | null }[]),
     getRestaurantTimezone()
   ])
 
   const now = getRestaurantNow(timezone)
+  const itemGroupMap = new Map(itemGroupRows.map(r => [r.id, r.taxGroupId]))
 
   // Filter to active categories applicable to takeout
   const activeCategories = categories.filter(cat => {
@@ -56,18 +64,26 @@ export async function calculateTaxes(cartItems: CartItemForTax[]): Promise<TaxCa
   })
 
   const taxLineItems: TaxLineItem[] = []
-  // Track per-item taxes: menuItemId → array of { categoryName, rate, taxAmount }
   const itemTaxes = new Map<number, ItemTaxDetail[]>()
 
   for (const category of activeCategories) {
     const defaultRate = category.rateTakeout ?? category.rate
-    const categoryOverrides = overrides.filter(o => o.taxCategoryId === category.id)
+    const categoryItemOverrides = overrides.filter(o => o.taxCategoryId === category.id)
+    const categoryGroupOverrides = groupOverrides.filter(o => o.taxCategoryId === category.id)
 
     let categoryTax = 0
     let categoryTaxableAmount = 0
 
     for (const item of cartItems) {
-      const override = categoryOverrides.find(o => o.menuItemId === item.menuItemId)
+      // Individual override takes precedence; fall back to group override
+      const itemOverride = categoryItemOverrides.find(o => o.menuItemId === item.menuItemId)
+      const groupOverride = !itemOverride
+        ? (() => {
+            const groupId = itemGroupMap.get(item.menuItemId)
+            return groupId ? categoryGroupOverrides.find(g => g.menuItemTaxGroupId === groupId) : undefined
+          })()
+        : undefined
+      const override = itemOverride ?? groupOverride
 
       if (override?.isExempt) continue
 
@@ -81,7 +97,6 @@ export async function calculateTaxes(cartItems: CartItemForTax[]): Promise<TaxCa
       categoryTax += itemTax
       categoryTaxableAmount += itemTotal
 
-      // Store per-item tax
       if (itemTax > 0) {
         const existing = itemTaxes.get(item.menuItemId) || []
         existing.push({

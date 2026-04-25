@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
-import { tipTaxCategories, tipTaxItemOverrides } from '~~/server/database/schema'
+import { tipTaxCategories, tipTaxItemOverrides, taxGroupRateOverrides } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
 
 const updateSchema = z.object({
@@ -94,9 +94,14 @@ export default defineEventHandler(async (event) => {
     conditionThreshold: validated.conditionType === 'rate_exceeds' ? (validated.conditionThreshold ?? null) : null
   }).returning().get()
 
-  const oldOverrides = await db.select().from(tipTaxItemOverrides).where(eq(tipTaxItemOverrides.tipTaxCategoryId, id))
+  const [oldOverrides, oldGroupOverrides] = await Promise.all([
+    db.select().from(tipTaxItemOverrides).where(eq(tipTaxItemOverrides.tipTaxCategoryId, id)),
+    db.select().from(taxGroupRateOverrides).where(eq(taxGroupRateOverrides.taxCategoryId, id))
+  ])
+
+  const now = new Date()
+
   if (oldOverrides.length > 0) {
-    const now = new Date()
     await db.insert(tipTaxItemOverrides).values(
       oldOverrides.map(o => ({
         tipTaxCategoryId: newCategory.id,
@@ -107,6 +112,20 @@ export default defineEventHandler(async (event) => {
         isExempt: o.isExempt,
         createdAt: now,
         updatedAt: now
+      }))
+    )
+  }
+
+  if (oldGroupOverrides.length > 0) {
+    await db.insert(taxGroupRateOverrides).values(
+      oldGroupOverrides.map(g => ({
+        targetType: g.targetType,
+        taxCategoryId: newCategory.id,
+        menuItemTaxGroupId: g.menuItemTaxGroupId,
+        rate: g.rate,
+        rateTakeout: g.rateTakeout,
+        rateDinein: g.rateDinein,
+        isExempt: g.isExempt
       }))
     )
   }

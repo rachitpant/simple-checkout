@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
-import { taxCategories, taxItemOverrides } from '~~/server/database/schema'
+import { taxCategories, taxItemOverrides, taxGroupRateOverrides } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
 
 const updateSchema = z.object({
@@ -92,9 +92,14 @@ export default defineEventHandler(async (event) => {
     externalId: existing.externalId
   }).returning().get()
 
-  const oldOverrides = await db.select().from(taxItemOverrides).where(eq(taxItemOverrides.taxCategoryId, id))
+  const [oldOverrides, oldGroupOverrides] = await Promise.all([
+    db.select().from(taxItemOverrides).where(eq(taxItemOverrides.taxCategoryId, id)),
+    db.select().from(taxGroupRateOverrides).where(eq(taxGroupRateOverrides.taxCategoryId, id))
+  ])
+
+  const now = new Date()
+
   if (oldOverrides.length > 0) {
-    const now = new Date()
     await db.insert(taxItemOverrides).values(
       oldOverrides.map(o => ({
         taxCategoryId: newCategory.id,
@@ -105,6 +110,20 @@ export default defineEventHandler(async (event) => {
         isExempt: o.isExempt,
         createdAt: now,
         updatedAt: now
+      }))
+    )
+  }
+
+  if (oldGroupOverrides.length > 0) {
+    await db.insert(taxGroupRateOverrides).values(
+      oldGroupOverrides.map(g => ({
+        targetType: g.targetType,
+        taxCategoryId: newCategory.id,
+        menuItemTaxGroupId: g.menuItemTaxGroupId,
+        rate: g.rate,
+        rateTakeout: g.rateTakeout,
+        rateDinein: g.rateDinein,
+        isExempt: g.isExempt
       }))
     )
   }

@@ -1,6 +1,6 @@
-import { and, eq, gte, isNull, lte, or } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
-import { restaurantSettings, tipTaxCategories, tipTaxItemOverrides, serviceChargeTaxCategories, serviceChargeTaxItemOverrides } from '~~/server/database/schema'
+import { restaurantSettings, tipTaxCategories, tipTaxItemOverrides, serviceChargeTaxCategories, serviceChargeTaxItemOverrides, taxGroupRateOverrides, menuItems } from '~~/server/database/schema'
 import { getRestaurantNow } from '~~/server/utils/timezone'
 
 export interface TaxDetail {
@@ -43,12 +43,21 @@ type GratuityTaxOverride = {
   isExempt: boolean
 }
 
+type GratuityGroupOverride = {
+  menuItemTaxGroupId: number
+  categoryId: number
+  rate: number | null
+  isExempt: boolean
+}
+
 function computeProportionalGratuityTax(
   totalAmount: number,
   subtotal: number,
   cartItems: CartItemForGratuity[],
   cats: GratuityTaxCategory[],
-  overrides: GratuityTaxOverride[]
+  overrides: GratuityTaxOverride[],
+  groupOverrides: GratuityGroupOverride[],
+  itemGroupMap: Map<number, number | null>
 ): { total: number, details: TaxDetail[], itemDetails: Map<number, TaxDetail[]> } {
   const effectiveRate = subtotal > 0 ? (totalAmount / subtotal) * 100 : 0
   const orderLevelMap = new Map<number, TaxDetail>()
@@ -59,10 +68,20 @@ function computeProportionalGratuityTax(
       if (cat.conditionThreshold == null || effectiveRate <= cat.conditionThreshold) continue
     }
 
-    const categoryOverrides = overrides.filter(o => o.categoryId === cat.id)
+    const categoryItemOverrides = overrides.filter(o => o.categoryId === cat.id)
+    const categoryGroupOverrides = groupOverrides.filter(g => g.categoryId === cat.id)
 
     for (const item of cartItems) {
-      const override = categoryOverrides.find(o => o.menuItemId === item.menuItemId)
+      // Individual override takes precedence; fall back to group override
+      const itemOverride = categoryItemOverrides.find(o => o.menuItemId === item.menuItemId)
+      const groupOverride = !itemOverride
+        ? (() => {
+            const groupId = itemGroupMap.get(item.menuItemId)
+            return groupId ? categoryGroupOverrides.find(g => g.menuItemTaxGroupId === groupId) : undefined
+          })()
+        : undefined
+      const override = itemOverride ?? groupOverride
+
       if (override?.isExempt) continue
 
       const itemRate = override?.rate != null ? override.rate : cat.rate
@@ -158,6 +177,19 @@ export async function validateTip(
   const serviceChargeAmount = mandatoryApplies ? Math.round(subtotal * mandatoryRate) / 100 : 0
   const tipAmount = voluntaryAllowed ? voluntaryAmount : 0
 
+  const needsTipTax = settings.tipSubjectToTax && tipAmount > 0 && cartItems.length > 0
+  const needsScTax = settings.serviceChargeSubjectToTax && serviceChargeAmount > 0 && cartItems.length > 0
+
+  // Fetch item→group mapping once if needed by either tax path
+  let itemGroupMap = new Map<number, number | null>()
+  if ((needsTipTax || needsScTax) && cartItems.length > 0) {
+    const menuItemIds = cartItems.map(i => i.menuItemId)
+    const rows = await db.select({ id: menuItems.id, taxGroupId: menuItems.taxGroupId })
+      .from(menuItems)
+      .where(inArray(menuItems.id, menuItemIds))
+    itemGroupMap = new Map(rows.map(r => [r.id, r.taxGroupId]))
+  }
+
   const activeWhere = and(
     lte(tipTaxCategories.effectiveFrom, restaurantNow),
     or(isNull(tipTaxCategories.effectiveUntil), gte(tipTaxCategories.effectiveUntil!, restaurantNow))
@@ -167,10 +199,11 @@ export async function validateTip(
   let tipTaxDetails: TaxDetail[] = []
   let itemTipTaxDetails = new Map<number, TaxDetail[]>()
 
-  if (settings.tipSubjectToTax && tipAmount > 0 && cartItems.length > 0) {
-    const [cats, rawOverrides] = await Promise.all([
+  if (needsTipTax) {
+    const [cats, rawOverrides, rawGroupOverrides] = await Promise.all([
       db.select().from(tipTaxCategories).where(activeWhere),
-      db.select().from(tipTaxItemOverrides)
+      db.select().from(tipTaxItemOverrides),
+      db.select().from(taxGroupRateOverrides).where(eq(taxGroupRateOverrides.targetType, 'tip_tax'))
     ])
     const overrides: GratuityTaxOverride[] = rawOverrides.map(o => ({
       menuItemId: o.menuItemId,
@@ -178,7 +211,13 @@ export async function validateTip(
       rate: o.rateTakeout ?? o.rate,
       isExempt: o.isExempt
     }))
-    const result = computeProportionalGratuityTax(tipAmount, subtotal, cartItems, cats, overrides)
+    const groupOverrides: GratuityGroupOverride[] = rawGroupOverrides.map(g => ({
+      menuItemTaxGroupId: g.menuItemTaxGroupId,
+      categoryId: g.taxCategoryId,
+      rate: g.rateTakeout ?? g.rate,
+      isExempt: g.isExempt
+    }))
+    const result = computeProportionalGratuityTax(tipAmount, subtotal, cartItems, cats, overrides, groupOverrides, itemGroupMap)
     tipTaxAmount = result.total
     tipTaxDetails = result.details
     itemTipTaxDetails = result.itemDetails
@@ -193,10 +232,11 @@ export async function validateTip(
   let serviceChargeTaxDetails: TaxDetail[] = []
   let itemServiceChargeTaxDetails = new Map<number, TaxDetail[]>()
 
-  if (settings.serviceChargeSubjectToTax && serviceChargeAmount > 0 && cartItems.length > 0) {
-    const [cats, rawOverrides] = await Promise.all([
+  if (needsScTax) {
+    const [cats, rawOverrides, rawGroupOverrides] = await Promise.all([
       db.select().from(serviceChargeTaxCategories).where(scActiveWhere),
-      db.select().from(serviceChargeTaxItemOverrides)
+      db.select().from(serviceChargeTaxItemOverrides),
+      db.select().from(taxGroupRateOverrides).where(eq(taxGroupRateOverrides.targetType, 'service_charge_tax'))
     ])
     const overrides: GratuityTaxOverride[] = rawOverrides.map(o => ({
       menuItemId: o.menuItemId,
@@ -204,7 +244,13 @@ export async function validateTip(
       rate: o.rateTakeout ?? o.rate,
       isExempt: o.isExempt
     }))
-    const result = computeProportionalGratuityTax(serviceChargeAmount, subtotal, cartItems, cats, overrides)
+    const groupOverrides: GratuityGroupOverride[] = rawGroupOverrides.map(g => ({
+      menuItemTaxGroupId: g.menuItemTaxGroupId,
+      categoryId: g.taxCategoryId,
+      rate: g.rateTakeout ?? g.rate,
+      isExempt: g.isExempt
+    }))
+    const result = computeProportionalGratuityTax(serviceChargeAmount, subtotal, cartItems, cats, overrides, groupOverrides, itemGroupMap)
     serviceChargeTaxAmount = result.total
     serviceChargeTaxDetails = result.details
     itemServiceChargeTaxDetails = result.itemDetails
