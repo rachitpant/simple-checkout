@@ -1,9 +1,8 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
-import { restaurantSettings, taxCategories, taxItemOverrides, tipTaxCategories, tipTaxItemOverrides, serviceChargeTaxCategories, serviceChargeTaxItemOverrides } from '~~/server/database/schema'
+import { restaurantSettings } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
-import { getRestaurantTimezone, getRestaurantNow } from '~~/server/utils/timezone'
 
 const tipConfigSchema = z.object({
   tipEnabled: z.boolean(),
@@ -92,117 +91,6 @@ export default defineEventHandler(async (event) => {
       updatedAt: new Date()
     })
     .where(eq(restaurantSettings.id, 1))
-
-  // Auto-copy sales tax config into tip_tax_categories on first enable (only if table is empty)
-  if (validated.tipSubjectToTax) {
-    const existing = await db.select({ id: tipTaxCategories.id }).from(tipTaxCategories).get()
-    if (!existing) {
-      const timezone = await getRestaurantTimezone()
-      const now = getRestaurantNow(timezone)
-
-      // Fetch currently active sales tax categories
-      const [sourceCats, sourceOverrides] = await Promise.all([
-        db.select().from(taxCategories).orderBy(taxCategories.sortOrder),
-        db.select().from(taxItemOverrides)
-      ])
-
-      const activeCats = sourceCats.filter((cat) => {
-        const from = cat.effectiveFrom instanceof Date ? cat.effectiveFrom : new Date(cat.effectiveFrom)
-        const until = cat.effectiveUntil
-          ? (cat.effectiveUntil instanceof Date ? cat.effectiveUntil : new Date(cat.effectiveUntil))
-          : null
-        return from <= now && (until == null || until > now)
-      })
-
-      for (const cat of activeCats) {
-        const inserted = await db.insert(tipTaxCategories).values({
-          name: cat.name,
-          description: cat.description,
-          rate: cat.rate,
-          rateTakeout: cat.rateTakeout,
-          rateDinein: cat.rateDinein,
-          appliesTo: cat.appliesTo,
-          effectiveFrom: new Date(),
-          effectiveUntil: null,
-          sortOrder: cat.sortOrder,
-          externalId: cat.externalId,
-          sourceTaxCategoryId: cat.id
-        }).returning().get()
-
-        const catOverrides = sourceOverrides.filter(o => o.taxCategoryId === cat.id)
-        if (catOverrides.length > 0) {
-          const now = new Date()
-          await db.insert(tipTaxItemOverrides).values(
-            catOverrides.map(o => ({
-              tipTaxCategoryId: inserted.id,
-              menuItemId: o.menuItemId,
-              rate: o.rate,
-              rateTakeout: o.rateTakeout,
-              rateDinein: o.rateDinein,
-              isExempt: o.isExempt,
-              createdAt: now,
-              updatedAt: now
-            }))
-          )
-        }
-      }
-    }
-  }
-
-  // Auto-copy sales tax config into service_charge_tax_categories on first enable (only if table is empty)
-  if (validated.serviceChargeSubjectToTax) {
-    const existing = await db.select({ id: serviceChargeTaxCategories.id }).from(serviceChargeTaxCategories).get()
-    if (!existing) {
-      const timezone = await getRestaurantTimezone()
-      const now = getRestaurantNow(timezone)
-
-      const [sourceCats, sourceOverrides] = await Promise.all([
-        db.select().from(taxCategories).orderBy(taxCategories.sortOrder),
-        db.select().from(taxItemOverrides)
-      ])
-
-      const activeCats = sourceCats.filter((cat) => {
-        const from = cat.effectiveFrom instanceof Date ? cat.effectiveFrom : new Date(cat.effectiveFrom)
-        const until = cat.effectiveUntil
-          ? (cat.effectiveUntil instanceof Date ? cat.effectiveUntil : new Date(cat.effectiveUntil))
-          : null
-        return from <= now && (until == null || until > now)
-      })
-
-      for (const cat of activeCats) {
-        const inserted = await db.insert(serviceChargeTaxCategories).values({
-          name: cat.name,
-          description: cat.description,
-          rate: cat.rate,
-          rateTakeout: cat.rateTakeout,
-          rateDinein: cat.rateDinein,
-          appliesTo: cat.appliesTo,
-          effectiveFrom: new Date(),
-          effectiveUntil: null,
-          sortOrder: cat.sortOrder,
-          externalId: cat.externalId,
-          sourceTaxCategoryId: cat.id
-        }).returning().get()
-
-        const catOverrides = sourceOverrides.filter(o => o.taxCategoryId === cat.id)
-        if (catOverrides.length > 0) {
-          const nowDate = new Date()
-          await db.insert(serviceChargeTaxItemOverrides).values(
-            catOverrides.map(o => ({
-              serviceChargeTaxCategoryId: inserted.id,
-              menuItemId: o.menuItemId,
-              rate: o.rate,
-              rateTakeout: o.rateTakeout,
-              rateDinein: o.rateDinein,
-              isExempt: o.isExempt,
-              createdAt: nowDate,
-              updatedAt: nowDate
-            }))
-          )
-        }
-      }
-    }
-  }
 
   return { success: true }
 })

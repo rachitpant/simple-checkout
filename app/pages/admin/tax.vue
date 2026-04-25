@@ -1,21 +1,24 @@
 <script setup lang="ts">
 import { onMounted, computed, ref } from 'vue'
 import { useMenuStore } from '~/stores/menuStore'
-import type { MenuItem } from '~~/types'
+import type { MenuItem, MenuItemTaxGroup } from '~~/types'
 
 definePageMeta({ layout: 'dashboard' })
 
 const menuStore = useMenuStore()
 const tipSubjectToTax = ref(false)
 const serviceChargeSubjectToTax = ref(false)
+const taxGroups = ref<MenuItemTaxGroup[]>([])
 
 onMounted(async () => {
-  const [, tipConfig] = await Promise.all([
+  const [, tipConfig, taxGroupsRes] = await Promise.all([
     menuStore.getVisibleAndAvailableItems.length === 0 ? menuStore.fetchInventory() : Promise.resolve(),
-    $fetch<{ data: { subjectToTax: boolean, serviceChargeSubjectToTax: boolean } }>('/api/tip-config')
+    $fetch<{ data: { subjectToTax: boolean, serviceChargeSubjectToTax: boolean } }>('/api/tip-config'),
+    $fetch<{ data: MenuItemTaxGroup[] }>('/api/admin/menu-item-tax-groups')
   ])
   tipSubjectToTax.value = tipConfig.data.subjectToTax
   serviceChargeSubjectToTax.value = tipConfig.data.serviceChargeSubjectToTax
+  taxGroups.value = taxGroupsRes.data
 })
 
 const allMenuItems = computed(() => menuStore.getVisibleAndAvailableItems as MenuItem[])
@@ -33,6 +36,7 @@ const allMenuItems = computed(() => menuStore.getVisibleAndAvailableItems as Men
       api-base="/api/admin/tax-categories"
       title="Configured Tax Rates"
       :menu-items="allMenuItems"
+      :tax-groups="taxGroups"
     />
 
     <AdminTaxCategorySection
@@ -40,7 +44,9 @@ const allMenuItems = computed(() => menuStore.getVisibleAndAvailableItems as Men
       api-base="/api/admin/tip-tax-categories"
       title="Tax on Voluntary Tips"
       :menu-items="allMenuItems"
+      :tax-groups="taxGroups"
       :supports-condition="true"
+      :copy-from-sales-tax="true"
     />
 
     <AdminTaxCategorySection
@@ -48,7 +54,9 @@ const allMenuItems = computed(() => menuStore.getVisibleAndAvailableItems as Men
       api-base="/api/admin/service-charge-tax-categories"
       title="Tax on Mandatory Service Charges"
       :menu-items="allMenuItems"
+      :tax-groups="taxGroups"
       :supports-condition="true"
+      :copy-from-sales-tax="true"
     />
 
     <div class="bg-white shadow rounded-lg p-6">
