@@ -590,8 +590,11 @@ const serviceChargePercentage = computed(() => {
 
       <template v-if="report && !reportLoading">
         <!-- Stats cards -->
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
-          <div class="bg-gray-50 rounded-lg p-4">
+        <div class="flex flex-wrap gap-4 mb-6">
+          <div
+            v-if="report.totalServiceCharges > 0"
+            class="bg-gray-50 rounded-lg p-4 min-w-36"
+          >
             <div class="text-sm text-gray-500">
               {{ tipLabel || 'Service Charge' }}
             </div>
@@ -599,7 +602,10 @@ const serviceChargePercentage = computed(() => {
               {{ formatCurrency(report.totalServiceCharges) }}
             </div>
           </div>
-          <div class="bg-gray-50 rounded-lg p-4">
+          <div
+            v-if="report.totalTips > 0"
+            class="bg-gray-50 rounded-lg p-4 min-w-36"
+          >
             <div class="text-sm text-gray-500">
               Voluntary Tips
             </div>
@@ -607,7 +613,10 @@ const serviceChargePercentage = computed(() => {
               {{ formatCurrency(report.totalTips) }}
             </div>
           </div>
-          <div class="bg-gray-50 rounded-lg p-4">
+          <div
+            v-if="report.totalServiceCharges > 0"
+            class="bg-gray-50 rounded-lg p-4 min-w-36"
+          >
             <div class="text-sm text-gray-500">
               Orders w/ {{ tipLabel || 'Service Charge' }}
             </div>
@@ -615,7 +624,10 @@ const serviceChargePercentage = computed(() => {
               {{ report.ordersWithServiceCharge }} / {{ report.totalOrders }}
             </div>
           </div>
-          <div class="bg-gray-50 rounded-lg p-4">
+          <div
+            v-if="report.totalTips > 0"
+            class="bg-gray-50 rounded-lg p-4 min-w-36"
+          >
             <div class="text-sm text-gray-500">
               Orders w/ Tip
             </div>
@@ -623,20 +635,26 @@ const serviceChargePercentage = computed(() => {
               {{ report.ordersWithTips }} / {{ report.totalOrders }}
             </div>
           </div>
-          <div class="bg-gray-50 rounded-lg p-4">
+          <div
+            v-if="report.totalServiceCharges > 0"
+            class="bg-gray-50 rounded-lg p-4 min-w-36"
+          >
             <div class="text-sm text-gray-500">
               Avg {{ tipLabel || 'Service Charge' }}
             </div>
             <div class="text-2xl font-bold text-gray-900">
-              {{ report.ordersWithServiceCharge > 0 ? formatCurrency(report.totalServiceCharges / report.ordersWithServiceCharge) : '$0.00' }}
+              {{ formatCurrency(report.totalServiceCharges / report.ordersWithServiceCharge) }}
             </div>
           </div>
-          <div class="bg-gray-50 rounded-lg p-4">
+          <div
+            v-if="report.totalTips > 0"
+            class="bg-gray-50 rounded-lg p-4 min-w-36"
+          >
             <div class="text-sm text-gray-500">
               Avg Voluntary Tip
             </div>
             <div class="text-2xl font-bold text-gray-900">
-              {{ report.ordersWithTips > 0 ? formatCurrency(report.totalTips / report.ordersWithTips) : '$0.00' }}
+              {{ formatCurrency(report.totalTips / report.ordersWithTips) }}
             </div>
           </div>
         </div>
@@ -670,10 +688,16 @@ const serviceChargePercentage = computed(() => {
                 <th class="px-4 py-2 text-right">
                   Order Total
                 </th>
-                <th class="px-4 py-2 text-right">
+                <th
+                  v-if="report.totalServiceCharges > 0"
+                  class="px-4 py-2 text-right"
+                >
                   {{ tipLabel || 'Service Charge' }}
                 </th>
-                <th class="px-4 py-2 text-right">
+                <th
+                  v-if="report.totalTips > 0"
+                  class="px-4 py-2 text-right"
+                >
                   Voluntary Tip
                 </th>
               </tr>
@@ -701,10 +725,16 @@ const serviceChargePercentage = computed(() => {
                 <td class="px-4 py-2 text-right text-gray-900">
                   {{ formatCurrency(order.orderTotal) }}
                 </td>
-                <td class="px-4 py-2 text-right font-medium text-green-700">
+                <td
+                  v-if="report.totalServiceCharges > 0"
+                  class="px-4 py-2 text-right font-medium text-green-700"
+                >
                   {{ order.serviceChargeAmount > 0 ? formatCurrency(order.serviceChargeAmount) : '—' }}
                 </td>
-                <td class="px-4 py-2 text-right font-medium text-green-700">
+                <td
+                  v-if="report.totalTips > 0"
+                  class="px-4 py-2 text-right font-medium text-green-700"
+                >
                   {{ order.tipAmount > 0 ? formatCurrency(order.tipAmount) : '—' }}
                 </td>
               </tr>

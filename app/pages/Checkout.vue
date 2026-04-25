@@ -625,13 +625,6 @@ async function handleSubmit(event: any) {
               <span>Subtotal:</span>
               <span>${{ originalAmount }}</span>
             </div>
-            <div
-              v-if="hasDiscount"
-              class="flex justify-between text-green-600"
-            >
-              <span>Discount:</span>
-              <span>-${{ discountAmount }}</span>
-            </div>
             <!-- Mandatory service charge (before tax) -->
             <div v-if="serviceChargeFromMeta > 0">
               <div class="flex justify-between text-gray-600">
@@ -744,7 +737,17 @@ async function handleSubmit(event: any) {
               </div>
           </div>
 
-          <div class="flex justify-between items-center text-xl font-bold mt-3">
+          <div
+            v-if="hasDiscount"
+            class="border-t pt-3 mt-3 flex justify-between text-green-600 font-medium"
+          >
+            <span>Discount:</span>
+            <span>-${{ discountAmount }}</span>
+          </div>
+          <div
+            class="flex justify-between items-center text-xl font-bold mt-3"
+            :class="hasDiscount ? '' : 'border-t pt-3'"
+          >
             <span>Total:</span>
             <span>${{ totalAmount }}</span>
           </div>
