@@ -4,6 +4,7 @@ import { calculateCouponDiscount } from '~~/server/utils/couponUtils'
 import { useDB } from '~~/server/database'
 import { pendingCarts } from '~~/server/database/schema'
 import { getValidatedCartFromDb } from '~~/server/utils/cartUtils'
+import { validateTip } from '~~/server/utils/tipValidation'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -45,8 +46,22 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // Total = subtotal - coupon + tax (minimum $0.50)
-  const finalAmount = Math.max(0.5, cartTotal - couponResult.discountAmount + taxAmount)
+  // Preserve existing tip from current PI metadata
+  const existingPI = await stripe.paymentIntents.retrieve(paymentIntentId)
+  const existingTipAmount = parseFloat(existingPI.metadata?.tipAmount || '0')
+  const combinedTaxRate = taxLineItems.reduce((sum, li) => sum + li.rate, 0)
+  const tip = await validateTip(existingTipAmount, cartTotal, combinedTaxRate, simplifiedCartItems)
+
+  // Attach per-item tip/service charge tax details
+  for (const item of simplifiedCartItems) {
+    const tipDetails = tip.itemTipTaxDetails.get(item.menuItemId)
+    if (tipDetails && tipDetails.length > 0) item.tipTaxDetails = tipDetails
+    const scDetails = tip.itemServiceChargeTaxDetails.get(item.menuItemId)
+    if (scDetails && scDetails.length > 0) item.serviceChargeTaxDetails = scDetails
+  }
+
+  // Total = subtotal - coupon + tax + tip + tipTax + serviceCharge + serviceChargeTax (minimum $0.50)
+  const finalAmount = Math.max(0.5, cartTotal - couponResult.discountAmount + taxAmount + tip.tipAmount + tip.tipTaxAmount + tip.serviceChargeAmount + tip.serviceChargeTaxAmount)
   const finalAmountCents = Math.round(finalAmount * 100)
 
   // Update payment intent with new amount and coupon metadata
@@ -58,7 +73,13 @@ export default defineEventHandler(async (event) => {
       couponDiscountAmount: couponResult.discountAmount.toFixed(2),
       originalAmount: cartTotal.toFixed(2),
       taxAmount: taxAmount.toFixed(2),
-      taxDetails: JSON.stringify(taxLineItems)
+      taxDetails: JSON.stringify(taxLineItems),
+      tipAmount: tip.tipAmount.toFixed(2),
+      tipTaxAmount: tip.tipTaxAmount.toFixed(2),
+      tipTaxDetails: JSON.stringify(tip.tipTaxDetails),
+      serviceChargeAmount: tip.serviceChargeAmount.toFixed(2),
+      serviceChargeTaxAmount: tip.serviceChargeTaxAmount.toFixed(2),
+      serviceChargeTaxDetails: JSON.stringify(tip.serviceChargeTaxDetails)
     }
   })
 
