@@ -64,18 +64,21 @@ const formatPickupTime = (time: string) => {
 }
 
 onMounted(async () => {
-  // Wait 2 second before querying to allow webhook processing
-  await new Promise(resolve => setTimeout(resolve, 2000))
-
   try {
     if (!paymentIntentId.value) {
       throw new Error('No payment intent ID found in URL')
     }
 
-    // Fetch payment intent from server API
-    const data: PaymentIntent & {
-      metadata?: { [key: string]: string }
-    } = await $fetch<PaymentIntent>(`/api/stripe/payment-intent/${paymentIntentId.value}`)
+    // Poll until webhook has written orderId into payment intent metadata
+    const MAX_ATTEMPTS = 8
+    const POLL_INTERVAL = 2000
+    let data: PaymentIntent & { metadata?: { [key: string]: string } } | null = null
+
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL))
+      data = await $fetch<PaymentIntent>(`/api/stripe/payment-intent/${paymentIntentId.value}`)
+      if (data?.metadata?.orderId) break
+    }
 
     if (!data) {
       throw new Error('Payment intent not found')
