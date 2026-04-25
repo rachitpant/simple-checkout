@@ -40,6 +40,25 @@ export const menuItemTaxGroups = sqliteTable('menu_item_tax_groups', {
     .default(sql`(cast(strftime('%s','now') as int))`)
 })
 
+export const taxGroupRateOverrides = sqliteTable('tax_group_rate_overrides', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  targetType: text('target_type').notNull(), // 'food_tax' | 'tip_tax' | 'service_charge_tax'
+  taxCategoryId: integer('tax_category_id').notNull(),
+  menuItemTaxGroupId: integer('menu_item_tax_group_id').notNull().references(() => menuItemTaxGroups.id, { onDelete: 'cascade' }),
+  isExempt: integer('is_exempt', { mode: 'boolean' }).notNull().default(false),
+  rate: real('rate'),
+  rateTakeout: real('rate_takeout'),
+  rateDinein: real('rate_dinein'),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, table => [
+  unique('unique_tax_group_override').on(table.targetType, table.taxCategoryId, table.menuItemTaxGroupId)
+])
+
 export const menuItems = sqliteTable('menu_items', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
