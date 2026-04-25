@@ -1,4 +1,4 @@
-import type { coupons, menuItems, menuCategories, menuFilters, menuItemFilters, users, orders, orderItems, refunds, operatingHours, restaurantSettings, optionGroups, optionItems, taxCategories, taxItemOverrides, tipTaxCategories, tipTaxItemOverrides, serviceChargeTaxCategories, serviceChargeTaxItemOverrides } from '~~/server/database/schema'
+import type { coupons, menuItems, menuCategories, menuFilters, menuItemFilters, menuItemTaxGroups, users, orders, orderItems, refunds, operatingHours, restaurantSettings, optionGroups, optionItems, taxCategories, taxItemOverrides, tipTaxCategories, tipTaxItemOverrides, serviceChargeTaxCategories, serviceChargeTaxItemOverrides } from '~~/server/database/schema'
 
 export interface Image {
   url: string
@@ -45,6 +45,7 @@ export type OperatingHours = typeof operatingHours.$inferSelect
 export type RestaurantSettings = typeof restaurantSettings.$inferSelect
 export type OptionGroup = typeof optionGroups.$inferSelect
 export type OptionItem = typeof optionItems.$inferSelect
+export type MenuItemTaxGroup = typeof menuItemTaxGroups.$inferSelect
 export type TaxCategory = typeof taxCategories.$inferSelect
 export type TaxItemOverride = typeof taxItemOverrides.$inferSelect
 export type TipTaxCategory = typeof tipTaxCategories.$inferSelect

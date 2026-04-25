@@ -27,6 +27,19 @@ export const menuFilters = sqliteTable('menu_filters', {
     .default(sql`(cast(strftime('%s','now') as int))`)
 })
 
+export const menuItemTaxGroups = sqliteTable('menu_item_tax_groups', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull().unique(),
+  description: text('description'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+})
+
 export const menuItems = sqliteTable('menu_items', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
@@ -35,6 +48,7 @@ export const menuItems = sqliteTable('menu_items', {
   price: real('price').notNull(),
   image: text('image').notNull(),
   categoryId: integer('category_id').references(() => menuCategories.id),
+  taxGroupId: integer('tax_group_id').references(() => menuItemTaxGroups.id),
   sortOrder: integer('sort_order').notNull().default(0),
   available: integer('available', { mode: 'boolean' }).notNull().default(true),
   hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),

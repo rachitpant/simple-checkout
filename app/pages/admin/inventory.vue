@@ -4,7 +4,7 @@ import VueMultiselect from 'vue-multiselect'
 import { AlertCircle } from 'lucide-vue-next'
 import { useFloating, offset, arrow, flip, shift, autoUpdate } from '@floating-ui/vue'
 import { useMenuStore } from '~/stores/menuStore'
-import type { MenuItem, MenuCategory, MenuFilter, MenuItemOptionGroup, MenuItemOptionChoice } from '~~/types'
+import type { MenuItem, MenuCategory, MenuFilter, MenuItemTaxGroup, MenuItemOptionGroup, MenuItemOptionChoice } from '~~/types'
 import { parseOptions } from '~/utils/optionUtils'
 
 const menuStore = useMenuStore()
@@ -41,6 +41,19 @@ const fetchFilters = async () => {
   }
 }
 await fetchFilters()
+
+// Fetch tax groups
+const taxGroups = ref<MenuItemTaxGroup[]>([])
+const fetchTaxGroups = async () => {
+  try {
+    const { data } = await $fetch<{ data: MenuItemTaxGroup[] }>('/api/admin/menu-item-tax-groups')
+    taxGroups.value = data
+  }
+  catch (error) {
+    console.error('Error fetching tax groups:', error)
+  }
+}
+await fetchTaxGroups()
 
 // Get all items
 const items = computed(() => menuStore.getAllItems)
@@ -337,6 +350,83 @@ const getCategoryName = (categoryId: number | null | undefined) => {
 
 // ----- Manage Categories & Filters modal -----
 const showManageModal = ref(false)
+
+const closeManageModal = () => {
+  showManageModal.value = false
+  taxGroupError.value = ''
+  editingTaxGroup.value = null
+  editTaxGroupError.value = ''
+}
+
+// Tax group management
+const taxGroupError = ref('')
+
+const selectedTaxGroups = computed({
+  get: () => taxGroups.value,
+  set: () => {}
+})
+
+const onTaxGroupAdded = async (newTag: string) => {
+  taxGroupError.value = ''
+  try {
+    const { data } = await $fetch<{ data: MenuItemTaxGroup }>('/api/admin/menu-item-tax-groups', {
+      method: 'POST',
+      body: { name: newTag.trim() }
+    })
+    taxGroups.value.push(data)
+  }
+  catch (error: any) {
+    taxGroupError.value = error?.data?.message || 'Failed to create tax group'
+  }
+}
+
+const taxGroupMultiselect = ref<InstanceType<typeof VueMultiselect> | null>(null)
+const editingTaxGroup = ref<MenuItemTaxGroup | null>(null)
+const editTaxGroupName = ref('')
+const editTaxGroupDesc = ref('')
+const editTaxGroupSaving = ref(false)
+const editTaxGroupError = ref('')
+
+const openEditTaxGroup = (grp: MenuItemTaxGroup) => {
+  taxGroupMultiselect.value?.deactivate()
+  editingTaxGroup.value = grp
+  editTaxGroupName.value = grp.name
+  editTaxGroupDesc.value = grp.description ?? ''
+  editTaxGroupError.value = ''
+}
+
+const saveEditTaxGroup = async () => {
+  if (!editingTaxGroup.value || !editTaxGroupName.value.trim()) return
+  editTaxGroupSaving.value = true
+  editTaxGroupError.value = ''
+  try {
+    const { data } = await $fetch<{ data: MenuItemTaxGroup }>(`/api/admin/menu-item-tax-groups/${editingTaxGroup.value.id}`, {
+      method: 'PUT',
+      body: { name: editTaxGroupName.value.trim(), description: editTaxGroupDesc.value.trim() || null }
+    })
+    const idx = taxGroups.value.findIndex(g => g.id === data.id)
+    if (idx !== -1) taxGroups.value[idx] = data
+    editingTaxGroup.value = null
+  }
+  catch (error: any) {
+    editTaxGroupError.value = error?.data?.message || 'Failed to save'
+  }
+  finally {
+    editTaxGroupSaving.value = false
+  }
+}
+
+const onTaxGroupRemoved = async (removed: MenuItemTaxGroup) => {
+  taxGroupError.value = ''
+  try {
+    await $fetch(`/api/admin/menu-item-tax-groups/${removed.id}`, { method: 'DELETE' })
+    taxGroups.value = taxGroups.value.filter(g => g.id !== removed.id)
+  }
+  catch (error: any) {
+    taxGroupError.value = error?.data?.message || 'Cannot delete tax group'
+    await fetchTaxGroups()
+  }
+}
 
 // Categories multiselect
 const selectedCategories = computed({
@@ -859,6 +949,25 @@ definePageMeta({
                   :value="cat.id"
                 >
                   {{ cat.name }}
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label class="label">Tax Group</label>
+              <select
+                v-model="editedItem.taxGroupId"
+                class="input h-11"
+              >
+                <option :value="null">
+                  — None —
+                </option>
+                <option
+                  v-for="grp in taxGroups"
+                  :key="grp.id"
+                  :value="grp.id"
+                >
+                  {{ grp.name }}
                 </option>
               </select>
             </div>
@@ -1410,7 +1519,7 @@ definePageMeta({
         <div
           class="fixed inset-0 transition-opacity"
           aria-hidden="true"
-          @click="showManageModal = false"
+          @click="closeManageModal"
         >
           <div class="absolute inset-0 bg-gray-500/75" />
         </div>
@@ -1470,12 +1579,111 @@ definePageMeta({
                 @remove="onFilterRemoved"
               />
             </div>
+
+            <!-- Tax Groups -->
+            <div>
+              <label class="label">Item Tax Groups</label>
+              <p class="text-xs text-gray-400 mb-2">
+                Group menu items by tax type (e.g. Alcoholic Beverages, Prepared Hot Food). Assign to items in the item editor.
+              </p>
+              <VueMultiselect
+                ref="taxGroupMultiselect"
+                :model-value="selectedTaxGroups"
+                :options="taxGroups"
+                :multiple="true"
+                :taggable="true"
+                tag-placeholder="Press enter to create"
+                placeholder="Type to add a tax group..."
+                track-by="id"
+                label="name"
+                :close-on-select="false"
+                @tag="onTaxGroupAdded"
+                @remove="onTaxGroupRemoved"
+              >
+                <template #tag="{ option, remove }">
+                  <span class="multiselect__tag">
+                    <span
+                      class="cursor-pointer hover:underline"
+                      @mousedown.stop
+                      @click.stop="openEditTaxGroup(option)"
+                    >{{ option.name }}</span>
+                    <i
+                      aria-hidden="true"
+                      tabindex="1"
+                      class="multiselect__tag-icon"
+                      @click.stop="remove(option)"
+                    />
+                  </span>
+                </template>
+              </VueMultiselect>
+              <p
+                v-if="taxGroupError"
+                class="text-xs text-red-600 mt-1"
+              >
+                {{ taxGroupError }}
+              </p>
+
+              <!-- Edit Tax Group popup -->
+              <div
+                v-if="editingTaxGroup"
+                class="fixed inset-0 z-[60] flex items-center justify-center"
+                @click.self="editingTaxGroup = null"
+              >
+                <div class="absolute inset-0 bg-gray-500/75" />
+                <div class="relative z-10 bg-white rounded-lg shadow-xl p-6 w-full max-w-sm mx-4">
+                  <h4 class="text-base font-semibold text-gray-900 mb-4">
+                    Edit Tax Group
+                  </h4>
+                  <div class="space-y-3">
+                    <div>
+                      <label class="label">Name</label>
+                      <input
+                        v-model="editTaxGroupName"
+                        type="text"
+                        class="input"
+                        @keydown.enter.prevent="saveEditTaxGroup"
+                      >
+                    </div>
+                    <div>
+                      <label class="label">Description <span class="text-gray-400 font-normal">(optional)</span></label>
+                      <input
+                        v-model="editTaxGroupDesc"
+                        type="text"
+                        class="input"
+                        @keydown.enter.prevent="saveEditTaxGroup"
+                      >
+                    </div>
+                    <p
+                      v-if="editTaxGroupError"
+                      class="text-xs text-red-600"
+                    >
+                      {{ editTaxGroupError }}
+                    </p>
+                  </div>
+                  <div class="flex gap-2 mt-5">
+                    <button
+                      class="btn-primary flex-1"
+                      :disabled="editTaxGroupSaving || !editTaxGroupName.trim()"
+                      @click="saveEditTaxGroup"
+                    >
+                      {{ editTaxGroupSaving ? 'Saving…' : 'Save' }}
+                    </button>
+                    <button
+                      class="flex-1 px-4 py-2 border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50"
+                      @click="editingTaxGroup = null"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="mt-6">
             <button
               class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary sm:text-sm"
-              @click="showManageModal = false"
+              @click="closeManageModal"
             >
               Done
             </button>
