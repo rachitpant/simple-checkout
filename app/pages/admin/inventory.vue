@@ -230,6 +230,13 @@ const handleImageChange = async (event: Event) => {
 // Availability schedule pill logic
 type SchedulePill = 'always' | 'specificTime' | 'weekendsOnly' | 'specificDays'
 
+const schedulePills: { key: SchedulePill, label: string }[] = [
+  { key: 'always', label: 'Always' },
+  { key: 'specificTime', label: 'Specific Time' },
+  { key: 'weekendsOnly', label: 'Weekends Only' },
+  { key: 'specificDays', label: 'Specific Days' }
+]
+
 const activePills = ref<Set<SchedulePill>>(new Set(['always']))
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -1036,12 +1043,7 @@ definePageMeta({
               <label class="text-xs font-medium text-gray-500 uppercase tracking-wide">Availability Schedule</label>
               <span class="isolate inline-flex rounded-md shadow-xs">
                 <button
-                  v-for="(pill, idx) in ([
-                    { key: 'always', label: 'Always' },
-                    { key: 'specificTime', label: 'Specific Time' },
-                    { key: 'weekendsOnly', label: 'Weekends Only' },
-                    { key: 'specificDays', label: 'Specific Days' }
-                  ] as { key: SchedulePill; label: string }[])"
+                  v-for="(pill, idx) in schedulePills"
                   :key="pill.key"
                   type="button"
                   :class="[
