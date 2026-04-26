@@ -5,10 +5,13 @@ import type { MenuItem, MenuItemTaxGroup } from '~~/types'
 
 definePageMeta({ layout: 'dashboard' })
 
+const route = useRoute()
 const menuStore = useMenuStore()
 const tipSubjectToTax = ref(false)
 const serviceChargeSubjectToTax = ref(false)
 const taxGroups = ref<MenuItemTaxGroup[]>([])
+const highlightTipTax = ref(false)
+const highlightServiceChargeTax = ref(false)
 
 onMounted(async () => {
   const [, tipConfig, taxGroupsRes] = await Promise.all([
@@ -19,6 +22,16 @@ onMounted(async () => {
   tipSubjectToTax.value = tipConfig.data.subjectToTax
   serviceChargeSubjectToTax.value = tipConfig.data.serviceChargeSubjectToTax
   taxGroups.value = taxGroupsRes.data
+
+  const highlight = route.query.highlight
+  if (highlight === 'tip-tax' && tipConfig.data.subjectToTax) {
+    highlightTipTax.value = true
+    setTimeout(() => { highlightTipTax.value = false }, 2500)
+  }
+  else if (highlight === 'service-charge-tax' && tipConfig.data.serviceChargeSubjectToTax) {
+    highlightServiceChargeTax.value = true
+    setTimeout(() => { highlightServiceChargeTax.value = false }, 2500)
+  }
 })
 
 const allMenuItems = computed(() => menuStore.getVisibleAndAvailableItems as MenuItem[])
@@ -47,6 +60,7 @@ const allMenuItems = computed(() => menuStore.getVisibleAndAvailableItems as Men
       :tax-groups="taxGroups"
       :supports-condition="true"
       :copy-from-sales-tax="true"
+      :highlight="highlightTipTax"
     />
 
     <AdminTaxCategorySection
@@ -57,6 +71,7 @@ const allMenuItems = computed(() => menuStore.getVisibleAndAvailableItems as Men
       :tax-groups="taxGroups"
       :supports-condition="true"
       :copy-from-sales-tax="true"
+      :highlight="highlightServiceChargeTax"
     />
 
     <div class="bg-white shadow rounded-lg p-6">

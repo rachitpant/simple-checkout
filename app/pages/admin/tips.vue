@@ -494,6 +494,18 @@ const serviceChargePercentage = computed(() => {
                 <p class="text-xs text-gray-400 ml-7">
                   In most states, voluntary tips are not subject to sales tax if fully distributed to employees. This is not legal tax advice. Consult your tax accountant.
                 </p>
+                <p
+                  v-if="tipSubjectToTax"
+                  class="text-xs text-primary ml-7"
+                >
+                  Tax rates for voluntary tips are configured on the
+                  <NuxtLink
+                    to="/admin/tax?highlight=tip-tax"
+                    class="underline font-medium hover:text-primary-dark"
+                  >
+                    Tax Rates page
+                  </NuxtLink>.
+                </p>
               </div>
               <div
                 v-if="hasMandatory"
@@ -515,6 +527,18 @@ const serviceChargePercentage = computed(() => {
                 </div>
                 <p class="text-xs text-gray-400 ml-7">
                   Mandatory service charges are generally subject to sales tax in most states. This is not legal tax advice. Consult your tax accountant.
+                </p>
+                <p
+                  v-if="serviceChargeSubjectToTax"
+                  class="text-xs text-primary ml-7"
+                >
+                  Tax rates for service charges are configured on the
+                  <NuxtLink
+                    to="/admin/tax?highlight=service-charge-tax"
+                    class="underline font-medium hover:text-primary-dark"
+                  >
+                    Tax Rates page
+                  </NuxtLink>.
                 </p>
               </div>
             </div>
