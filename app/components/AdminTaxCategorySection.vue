@@ -47,6 +47,7 @@ const props = defineProps<{
   taxGroups?: MenuItemTaxGroup[]
   supportsCondition?: boolean
   copyFromSalesTax?: boolean
+  highlight?: boolean
 }>()
 
 const categories = ref<TaxCategoryData[]>([])
@@ -58,6 +59,7 @@ const overridesSearch = ref('')
 const showConfigModal = ref(false)
 const showRemoveModal = ref(false)
 const showOverridesModal = ref(false)
+const savedCategoryId = ref<number | null>(null)
 const editingCategory = ref<TaxCategoryData | null>(null)
 const removingCategory = ref<TaxCategoryData | null>(null)
 const overridesCategory = ref<TaxCategoryData | null>(null)
@@ -94,6 +96,11 @@ const groupOverridesForm = ref<Record<number, {
   isExempt: boolean
   hasOverride: boolean
 }>>({})
+
+function flashSaved(id: number) {
+  savedCategoryId.value = id
+  setTimeout(() => { savedCategoryId.value = null }, 1500)
+}
 
 async function fetchCategories() {
   loading.value = true
@@ -291,8 +298,10 @@ async function saveCategory() {
         }
       })
     }
+    const savedId = editingCategory.value?.id ?? null
     await fetchCategories()
     showConfigModal.value = false
+    if (savedId) flashSaved(savedId)
   }
   catch (error: unknown) {
     const err = error as { data?: { message?: string }, message?: string }
@@ -429,8 +438,10 @@ async function saveOverrides() {
         body: { groupOverrides }
       })
     ])
+    const savedId = overridesCategory.value?.id ?? null
     await fetchCategories()
     showOverridesModal.value = false
+    if (savedId) flashSaved(savedId)
   }
   catch (error: unknown) {
     const err = error as { data?: { message?: string }, message?: string }
@@ -491,7 +502,10 @@ const statusClass = (cat: TaxCategoryData) => {
 </script>
 
 <template>
-  <div class="bg-white shadow rounded-lg mb-6">
+  <div
+    class="bg-white shadow rounded-lg mb-6 transition-all duration-1000"
+    :class="highlight ? 'ring-2 ring-primary shadow-lg' : 'ring-0'"
+  >
     <button
       class="w-full flex items-center justify-between px-6 py-4 text-left"
       @click="configExpanded = !configExpanded"
@@ -544,7 +558,8 @@ const statusClass = (cat: TaxCategoryData) => {
       <div
         v-for="cat in categories"
         :key="cat.id"
-        class="border-t border-gray-100 px-6 py-4"
+        class="border-t border-gray-100 px-6 py-4 transition-colors duration-700"
+        :class="savedCategoryId === cat.id ? 'bg-green-50' : ''"
       >
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div class="flex-1 min-w-0">
@@ -924,9 +939,22 @@ const statusClass = (cat: TaxCategoryData) => {
       <h3 class="text-lg font-medium text-gray-900 mb-1">
         Item Overrides: {{ overridesCategory.name }}
       </h3>
-      <p class="text-sm text-gray-500 mb-4">
+      <p class="text-sm text-gray-500 mb-2">
         Default rate: {{ formatRate(overridesCategory.rate) }}. Toggle items to override their rate or mark as exempt.
       </p>
+      <p
+        v-if="!supportsCondition"
+        class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2 mb-4"
+      >
+        <strong>Tip:</strong> If a different rate needs to appear as a separate line on the receipt (e.g. "Liquor Tax" listed apart from "State Sales Tax"), create a dedicated tax category instead of using an override here.
+      </p>
+      <div
+        v-if="supportsCondition"
+        class="text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded px-3 py-2 mb-4 space-y-1"
+      >
+        <p><strong>Proportional tax:</strong> Tips and service charges apply to the whole order, not individual items. Tax is calculated by attributing each item's proportional share of the tip/charge based on its share of the subtotal, then applying that item's rate to its portion.</p>
+        <p class="text-blue-600">Example: $20 order — $15 Pizza, $5 Beer. $4 tip. Beer has a 30% alcohol tax override. Beer's share of the tip = $4 × (5/20) = $1.00 → tax = $1.00 × 30% = $0.30. Pizza's share = $4 × (15/20) = $3.00 → tax = $3.00 × default rate.</p>
+      </div>
       <div
         v-if="overridesCategory.isFuture"
         class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-md text-sm text-blue-700"
