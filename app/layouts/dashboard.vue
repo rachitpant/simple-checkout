@@ -3,6 +3,8 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { LogOut } from 'lucide-vue-next'
 import NavItem from '~/components/NavItem.vue'
+import { useOrderUpdates } from '~/lib/pushNotifications'
+import { showInfoToast } from '~/utils/toast'
 
 const { clear, fetch: refreshSession } = useUserSession()
 
@@ -18,6 +20,17 @@ const logout = async () => {
   await refreshSession()
   navigateTo('/')
 }
+
+// Show a toast and navigate to orders when a new order push arrives
+useOrderUpdates((data) => {
+  const body = data?.body || 'A new order has been placed.'
+  showInfoToast(`🛎 ${body}`, {
+    duration: 6000,
+    gravity: 'bottom',
+    position: 'right',
+    onClick: () => router.push('/admin/orders')
+  })
+})
 </script>
 
 <template>
@@ -245,5 +258,6 @@ const logout = async () => {
         </div>
       </main>
     </div>
+
   </div>
 </template>

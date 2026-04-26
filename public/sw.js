@@ -1,5 +1,9 @@
 // Service Worker for push notifications
 
+// Take over immediately when a new SW version is installed
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
+
 self.addEventListener('push', (event) => {
   if (!event.data) return
 
@@ -16,7 +20,12 @@ self.addEventListener('push', (event) => {
     }
 
     event.waitUntil(
-      self.registration.showNotification(data.title || 'New Notification', options)
+      Promise.all([
+        self.registration.showNotification(data.title || 'New Notification', options),
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+          clients.forEach(client => client.postMessage({ type: 'new-order', data }))
+        })
+      ])
     )
   }
   catch (e) {

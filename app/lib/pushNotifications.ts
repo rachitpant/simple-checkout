@@ -1,3 +1,5 @@
+import { onMounted, onUnmounted } from 'vue'
+
 export function usePushNotifications() {
   const config = useRuntimeConfig()
   const isSupported = ref(false)
@@ -101,6 +103,29 @@ export function usePushNotifications() {
     subscribe,
     unsubscribe
   }
+}
+
+/**
+ * Listen for new-order messages relayed from the service worker.
+ * When the SW receives a push notification it broadcasts to all open tabs;
+ * this composable fires the provided callback so pages can refresh live.
+ */
+export function useOrderUpdates(onNewOrder: (data?: Record<string, string>) => void) {
+  if (!import.meta.client) return
+
+  function handleMessage(event: MessageEvent) {
+    if (event.data?.type === 'new-order') {
+      onNewOrder(event.data.data)
+    }
+  }
+
+  onMounted(() => {
+    navigator.serviceWorker?.addEventListener('message', handleMessage)
+  })
+
+  onUnmounted(() => {
+    navigator.serviceWorker?.removeEventListener('message', handleMessage)
+  })
 }
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {

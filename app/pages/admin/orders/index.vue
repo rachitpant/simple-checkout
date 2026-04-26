@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 // ExcelJS imported dynamically in downloadOrders to avoid SSR/Workers issues
 import { useOrderStore } from '~/stores/orderStore'
+import { useOrderUpdates } from '~/lib/pushNotifications'
 
 const route = useRoute()
 const router = useRouter()
@@ -203,6 +204,13 @@ watch(searchQuery, () => {
 onMounted(async () => {
   await fetchWithFilters(currentPage.value)
   await menuStore.fetchInventory()
+})
+
+// Live update: re-fetch when SW broadcasts a new-order push notification
+useOrderUpdates(() => {
+  if (dateRangeFilter.value === 'today' || dateRangeFilter.value === 'all-time') {
+    fetchWithFilters(1)
+  }
 })
 
 definePageMeta({

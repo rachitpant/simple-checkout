@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Bar } from 'vue-chartjs'
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from 'chart.js'
-import { usePushNotifications } from '~/lib/pushNotifications'
+import { usePushNotifications, useOrderUpdates } from '~/lib/pushNotifications'
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
 
@@ -9,7 +9,10 @@ ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
 const { isSupported: pushSupported, isSubscribed: pushSubscribed, loading: pushLoading, subscribe: pushSubscribe, unsubscribe: pushUnsubscribe } = usePushNotifications()
 
 // SSR-compatible fetch — runs on server during initial load
-const { data: dashboard, status } = await useFetch('/api/admin/dashboard')
+const { data: dashboard, status, refresh: refreshDashboard } = await useFetch('/api/admin/dashboard')
+
+// Live update: refresh dashboard when SW broadcasts a new-order push notification
+useOrderUpdates(() => refreshDashboard())
 const loading = computed(() => status.value === 'pending')
 
 const dayLabels = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
