@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import VueMultiselect from 'vue-multiselect'
-import { AlertCircle } from 'lucide-vue-next'
+import { AlertCircle, Copy } from 'lucide-vue-next'
 import { useFloating, offset, arrow, flip, shift, autoUpdate } from '@floating-ui/vue'
 import { useMenuStore } from '~/stores/menuStore'
 import type { MenuItem, MenuCategory, MenuFilter, MenuItemTaxGroup, MenuItemOptionGroup, MenuItemOptionChoice } from '~~/types'
@@ -204,6 +204,35 @@ const closeEditModal = async () => {
 
   showEditModal.value = false
   newImageUploaded.value = false
+}
+
+const duplicateItem = async (item: MenuItem) => {
+  const isUrlImage = !!item.image?.startsWith('http')
+  const imageNote = isUrlImage ? '' : '\n\nNote: the original uses an uploaded image — you\'ll need to add a new image before saving.'
+  if (!confirm(`Duplicate "${item.name}"?${imageNote}\n\nThe copy will open in the edit form ready to save.`)) return
+
+  selectedItem.value = null
+  isNewProduct.value = true
+  editedItem.value = {
+    name: `Copy of ${item.name}`,
+    shortName: item.shortName ?? undefined,
+    description: item.description ?? undefined,
+    price: item.price,
+    image: isUrlImage ? item.image : undefined,
+    categoryId: item.categoryId ?? undefined,
+    taxGroupId: item.taxGroupId ?? undefined,
+    sortOrder: item.sortOrder,
+    available: item.available,
+    hidden: item.hidden,
+    availableStartTime: item.availableStartTime ?? undefined,
+    availableEndTime: item.availableEndTime ?? undefined,
+    availableDays: item.availableDays ?? undefined,
+    options: item.options ?? undefined
+  }
+
+  await fetchItemFilters(item.id)
+  initSchedulePills()
+  showEditModal.value = true
 }
 
 // Handle file selection
@@ -847,6 +876,15 @@ definePageMeta({
                   v-else
                   class="bg-success-light text-success-dark text-xs font-medium px-2.5 py-0.5 rounded"
                 >Available</span>
+              </div>
+              <div class="absolute top-0 left-0 p-2 z-10 group">
+                <button
+                  class="p-1.5 rounded-md bg-white/80 hover:bg-white text-gray-400 hover:text-primary shadow-sm transition-colors"
+                  title="Duplicate item"
+                  @click.stop="duplicateItem(item)"
+                >
+                  <Copy class="w-3.5 h-3.5" />
+                </button>
               </div>
               <div
                 v-if="item.hidden"
