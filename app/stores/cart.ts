@@ -528,6 +528,9 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   async function updatePaymentIntent(): Promise<void> {
+    const status = paymentIntent.value?.status
+    if (status === 'succeeded' || status === 'canceled' || status === 'processing') return
+
     if (paymentIntent.value?.id || paymentIntentId.value) {
       // Ensure cart is saved to server before updating payment intent
       if (saveTimer) {
@@ -547,7 +550,9 @@ export const useCartStore = defineStore('cart', () => {
         if (err.data?.statusMessage == 'CART_EMPTY') {
           await cancelPaymentIntent(false)
         }
-        throw error
+        else if (err.data?.statusMessage !== 'INVALID_STATE') {
+          throw error
+        }
       }
     }
   }

@@ -72,6 +72,12 @@ export default defineEventHandler(async (event) => {
   const finalAmount = Math.max(0.5, amount - couponDiscount + taxAmount + tip.tipAmount + tip.tipTaxAmount + tip.serviceChargeAmount + tip.serviceChargeTaxAmount)
   const amountInCents = Math.round(finalAmount * 100)
 
+  // Fetch current PI status before attempting update — if already succeeded/canceled, return it as-is
+  const currentPI = await stripe.paymentIntents.retrieve(paymentIntentId)
+  if (currentPI.status === 'succeeded' || currentPI.status === 'canceled' || currentPI.status === 'processing') {
+    return currentPI
+  }
+
   const result = await stripe.paymentIntents.update(paymentIntentId, {
     amount: amountInCents,
     customer: stripeCustomerId,
