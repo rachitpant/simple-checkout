@@ -5,7 +5,8 @@ import { eq, and } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { useDB } from '~~/server/database'
 import { orders, orderItems, menuItems, users, refunds, pendingCarts } from '~~/server/database/schema'
-import { sendOrderConfirmationEmail, prepareCartItems } from '~~/server/services/orderEmail'
+import { sendOrderConfirmationEmail, formatSelectedOptions, formatPickupTime } from '~~/server/services/orderEmail'
+import { restaurantSettings } from '~~/server/database/schema'
 import { incrementCouponUsage } from '~~/server/utils/couponUtils'
 
 const config = useRuntimeConfig()
@@ -231,16 +232,40 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
     const emailCartItems = cartItems.map((cartItem) => {
       const itemId = cartItem.menuItemId
       const item = menuItemMap.get(itemId)
+      const lineTotal = (cartItem.price * cartItem.quantity).toFixed(2)
       return {
-        menuItem: {
-          id: itemId,
-          name: item?.name || 'Unknown Item',
-          price: cartItem.price,
-          image: item?.image || ''
-        },
-        quantity: cartItem.quantity
+        name: item?.name || 'Unknown Item',
+        options: formatSelectedOptions(cartItem.selectedOptions as any),
+        specialInstructions: cartItem.specialInstructions || '',
+        quantity: cartItem.quantity,
+        lineTotal
       }
     })
+
+    // Parse tax details into per-category lines for the email
+    let taxLines: { categoryName: string, taxAmount: string }[] = []
+    let totalTaxAmount = 0
+    try {
+      const parsed: { categoryName: string, taxAmount: number }[] = JSON.parse(taxDetailsStr)
+      taxLines = parsed
+        .filter(t => t.taxAmount > 0)
+        .map(t => ({ categoryName: t.categoryName, taxAmount: t.taxAmount.toFixed(2) }))
+      totalTaxAmount = parsed.reduce((sum, t) => sum + (t.taxAmount > 0 ? t.taxAmount : 0), 0)
+    }
+    catch { /* leave empty */ }
+
+    // Build service charge label from restaurant settings
+    let serviceChargeLabel = 'Gratuity'
+    try {
+      const settings = await useDB().select({
+        tipLabel: restaurantSettings.tipLabel,
+        mandatoryGratuityRate: restaurantSettings.mandatoryGratuityRate
+      }).from(restaurantSettings).get()
+      if (settings) {
+        serviceChargeLabel = `${settings.tipLabel} (${settings.mandatoryGratuityRate}%)`
+      }
+    }
+    catch { /* use default */ }
 
     let newOrder = null
     let orderCreationError = null
@@ -362,16 +387,25 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
     // Send order confirmation email
     try {
       if (customerEmail) {
-        const emailData = {
+        await sendOrderConfirmationEmail(event, {
           customerName: customerName || 'Valued Customer',
-          customerEmail: customerEmail,
+          customerEmail,
           accountEmail: user?.email,
           orderId: displayOrderId || newOrder?.id?.toString(),
-          cartItems: prepareCartItems(emailCartItems),
-          totalAmount: (paymentIntent.amount / 100).toFixed(2)
-        }
-
-        await sendOrderConfirmationEmail(event, emailData)
+          items: emailCartItems,
+          subtotal: calculatedOriginalTotal.toFixed(2),
+          couponCode: couponCode || '',
+          discountAmount: discountAmount > 0 ? discountAmount.toFixed(2) : '',
+          taxLines,
+          tipAmount: tipAmount > 0 ? tipAmount.toFixed(2) : '',
+          tipTaxAmount: tipTaxAmount > 0 ? tipTaxAmount.toFixed(2) : '',
+          serviceChargeAmount: serviceChargeAmount > 0 ? serviceChargeAmount.toFixed(2) : '',
+          serviceChargeTaxAmount: serviceChargeTaxAmount > 0 ? serviceChargeTaxAmount.toFixed(2) : '',
+          totalTaxAmount: totalTaxAmount > 0 ? totalTaxAmount.toFixed(2) : '',
+          serviceChargeLabel,
+          totalAmount: (paymentIntent.amount / 100).toFixed(2),
+          pickupTime: formatPickupTime(pickupTimeStr)
+        })
       }
       else {
         console.warn('No customer email available for order confirmation')
@@ -385,7 +419,7 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
     // Send push notification to admins
     try {
       const itemsSummary = emailCartItems.slice(0, 2)
-        .map(i => `${i.menuItem.name} x${i.quantity}`)
+        .map(i => `${i.name} x${i.quantity}`)
         .join(', ')
       const moreItems = emailCartItems.length > 2 ? ` and ${emailCartItems.length - 2} more` : ''
 

@@ -32,26 +32,13 @@ interface PasswordResetEmailData {
   fromName?: string
 }
 
-interface OrderItem {
-  name: string
-  size?: string
-  quantity: number
-  price: number
-  lineTotal: string
-}
-
-interface OrderConfirmationEmailData {
-  to: string
-  customerName: string
-  orderId?: string
-  items: OrderItem[]
-  totalAmount: string
+export interface SendTemplateData {
+  to: string | string[]
+  templateName: string
+  templateData: Record<string, unknown>
   fromName?: string
 }
 
-/**
- * Get the EMAIL_WORKER binding from Cloudflare context if available
- */
 function getEmailWorkerBinding(event: H3Event): ServiceBinding | null {
   try {
     const cloudflare = (event.context as any).cloudflare
@@ -62,27 +49,17 @@ function getEmailWorkerBinding(event: H3Event): ServiceBinding | null {
   }
 }
 
-/**
- * Send email via Service Binding (when deployed to Cloudflare)
- */
 async function sendViaServiceBinding(
   binding: ServiceBinding,
   endpoint: string,
   data: object,
   event: H3Event
 ): Promise<EmailWorkerResponse> {
-  // Get email secret from Cloudflare environment
   // @ts-ignore
   const emailSecret = event.context.cloudflare?.env?.NUXT_EMAIL_WORKER_SECRET
 
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json'
-  }
-
-  // Add Authorization header if available (backup in case CF-Worker header isn't set)
-  if (emailSecret) {
-    headers['Authorization'] = `Bearer ${emailSecret}`
-  }
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (emailSecret) headers['Authorization'] = `Bearer ${emailSecret}`
 
   const response = await binding.fetch(
     new Request(`https://email${endpoint}`, {
@@ -91,17 +68,10 @@ async function sendViaServiceBinding(
       body: JSON.stringify(data)
     })
   )
-
   return response.json() as Promise<EmailWorkerResponse>
 }
 
-/**
- * Send email via HTTP (for local development or external access)
- */
-async function sendViaHttp(
-  endpoint: string,
-  data: object
-): Promise<EmailWorkerResponse> {
+async function sendViaHttp(endpoint: string, data: object): Promise<EmailWorkerResponse> {
   const config = useRuntimeConfig()
   const workerUrl = config.emailWorkerUrl as string
   const emailSecret = config.emailWorkerSecret as string
@@ -132,11 +102,7 @@ async function sendViaHttp(
     console.log(`[EmailWorker] Response status: ${response.status}, body: ${responseText}`)
 
     if (!response.ok) {
-      return {
-        success: false,
-        error: `HTTP ${response.status}`,
-        details: responseText
-      }
+      return { success: false, error: `HTTP ${response.status}`, details: responseText }
     }
 
     return JSON.parse(responseText) as EmailWorkerResponse
@@ -147,30 +113,20 @@ async function sendViaHttp(
   }
 }
 
-/**
- * Send email using hybrid approach:
- * - Service Binding when deployed to Cloudflare
- * - HTTP with Bearer token for local development
- */
-async function sendEmail(
-  event: H3Event,
-  endpoint: string,
-  data: object
-): Promise<EmailWorkerResponse> {
+async function sendEmail(event: H3Event, endpoint: string, data: object): Promise<EmailWorkerResponse> {
   const binding = getEmailWorkerBinding(event)
-
   if (binding) {
     console.log(`Sending email via Service Binding: ${endpoint}`)
     return sendViaServiceBinding(binding, endpoint, data, event)
   }
-
   console.log(`Sending email via HTTP: ${endpoint}`)
   return sendViaHttp(endpoint, data)
 }
 
-/**
- * Send verification email
- */
+export async function sendViaTemplate(event: H3Event, data: SendTemplateData): Promise<EmailWorkerResponse> {
+  return sendEmail(event, '/template/send', data)
+}
+
 export async function sendVerificationEmail(
   event: H3Event,
   data: VerificationEmailData
@@ -184,9 +140,6 @@ export async function sendVerificationEmail(
   })
 }
 
-/**
- * Send welcome email
- */
 export async function sendWelcomeEmail(
   event: H3Event,
   data: WelcomeEmailData
@@ -199,9 +152,6 @@ export async function sendWelcomeEmail(
   })
 }
 
-/**
- * Send password reset email
- */
 export async function sendPasswordResetEmail(
   event: H3Event,
   data: PasswordResetEmailData
@@ -211,24 +161,6 @@ export async function sendPasswordResetEmail(
     to: data.to,
     customerName: data.customerName,
     resetUrl: data.resetUrl,
-    fromName: data.fromName || config.fromName
-  })
-}
-
-/**
- * Send order confirmation email
- */
-export async function sendOrderConfirmationEmail(
-  event: H3Event,
-  data: OrderConfirmationEmailData
-): Promise<EmailWorkerResponse> {
-  const config = useRuntimeConfig()
-  return sendEmail(event, '/send/order-confirmation', {
-    to: data.to,
-    customerName: data.customerName,
-    orderId: data.orderId,
-    items: data.items,
-    totalAmount: data.totalAmount,
     fromName: data.fromName || config.fromName
   })
 }
