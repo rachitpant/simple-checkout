@@ -161,3 +161,102 @@ export async function sendOrderReadyEmail(event: H3Event, data: OrderStatusEmail
     console.log(`Order ready email sent to ${data.customerEmail}`)
   }
 }
+
+interface EmailRefundLine {
+  amount: string
+  reason: string
+}
+
+export interface OrderUpdatedEmailInput {
+  customerName: string
+  customerEmail: string
+  orderId: string
+  restaurantName: string
+  editReason: string
+  editNote: string
+  items: EmailItem[]
+  subtotal: string
+  couponCode: string
+  discountAmount: string
+  adminDiscountAmount: string
+  taxLines: EmailTaxLine[]
+  totalTaxAmount: string
+  tipAmount: string
+  tipTaxAmount: string
+  serviceChargeAmount: string
+  serviceChargeLabel: string
+  totalAmount: string
+  refundAmount: string
+  priorRefunds: EmailRefundLine[]
+  pickupTime: string
+}
+
+export interface ManualRefundEmailInput {
+  customerName: string
+  customerEmail: string
+  orderId: string
+  restaurantName: string
+  refundAmount: string
+  reason: string
+  pickupTime: string
+}
+
+export async function sendOrderUpdatedEmail(event: H3Event, data: OrderUpdatedEmailInput): Promise<void> {
+  const result = await sendViaTemplate(event, {
+    to: data.customerEmail,
+    templateName: 'restaurant-order-updated',
+    templateData: {
+      customerName: data.customerName,
+      orderId: data.orderId,
+      restaurantName: data.restaurantName,
+      editReason: data.editReason,
+      editNote: data.editNote,
+      items: data.items,
+      subtotal: data.subtotal,
+      couponCode: data.couponCode,
+      discountAmount: data.discountAmount,
+      adminDiscountAmount: data.adminDiscountAmount,
+      taxLines: data.taxLines,
+      totalTaxAmount: data.totalTaxAmount,
+      tipAmount: data.tipAmount,
+      tipTaxAmount: data.tipTaxAmount,
+      serviceChargeAmount: data.serviceChargeAmount,
+      serviceChargeLabel: data.serviceChargeLabel,
+      totalAmount: data.totalAmount,
+      refundAmount: data.refundAmount,
+      priorRefunds: data.priorRefunds,
+      hasPriorRefunds: data.priorRefunds.length > 0
+    },
+    fromName: data.restaurantName
+  })
+
+  if (!result.success) {
+    console.error(`Failed to send order updated email to ${data.customerEmail}:`, result.error)
+  }
+  else {
+    console.log(`Order updated email sent to ${data.customerEmail}`)
+  }
+}
+
+export async function sendManualRefundEmail(event: H3Event, data: ManualRefundEmailInput): Promise<void> {
+  const result = await sendViaTemplate(event, {
+    to: data.customerEmail,
+    templateName: 'restaurant-order-refund',
+    templateData: {
+      customerName: data.customerName,
+      orderId: data.orderId,
+      restaurantName: data.restaurantName,
+      refundAmount: data.refundAmount,
+      reason: data.reason,
+      pickupTime: data.pickupTime
+    },
+    fromName: data.restaurantName
+  })
+
+  if (!result.success) {
+    console.error(`Failed to send manual refund email to ${data.customerEmail}:`, result.error)
+  }
+  else {
+    console.log(`Manual refund email sent to ${data.customerEmail}`)
+  }
+}

@@ -1,9 +1,10 @@
 import { eq } from 'drizzle-orm'
 import Stripe from 'stripe'
 import { z } from 'zod'
-import { orders, refunds } from '~~/server/database/schema'
+import { orders, refunds, restaurantSettings } from '~~/server/database/schema'
 import { useDB } from '~~/server/database'
 import { requireAdminSession } from '~~/server/utils/auth'
+import { sendManualRefundEmail } from '~~/server/services/orderEmail'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -89,9 +90,9 @@ export default defineEventHandler(async (event) => {
         // Insert refund record
         await db.insert(refunds).values({
           orderId: orderId,
-          orderItemId: null, // Full order refund
-          amount: refund.amount / 100, // Convert from cents
+          amount: refund.amount / 100,
           refundReference: stripeRefundId,
+          source: 'manual',
           reason: finalReason,
           refundInitiatedOn: new Date()
         })
@@ -129,6 +130,33 @@ export default defineEventHandler(async (event) => {
           updatedAt: new Date()
         })
         .where(eq(orders.id, orderId))
+    }
+
+    // Send refund notification email
+    if (order.email) {
+      try {
+        const settings = await db.select({
+          restaurantName: restaurantSettings.restaurantName
+        }).from(restaurantSettings).get()
+        const restaurantName = settings?.restaurantName || 'My Restaurant'
+
+        const pickupTime = order.pickupTime
+          ? new Date(order.pickupTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+          : ''
+
+        await sendManualRefundEmail(event, {
+          customerName: order.name,
+          customerEmail: order.email,
+          orderId: order.displayOrderId || orderId.toString(),
+          restaurantName,
+          refundAmount: amount.toFixed(2),
+          reason: finalReason,
+          pickupTime
+        })
+      }
+      catch (emailErr) {
+        console.error('Failed to send manual refund email:', emailErr)
+      }
     }
 
     return {

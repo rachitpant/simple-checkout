@@ -62,9 +62,9 @@ export default defineEventHandler(async (event) => {
         // Insert refund record with the actual refunded amount from Stripe
         await db.insert(refunds).values({
           orderId: orderId,
-          orderItemId: null, // Full order refund
-          amount: refund.amount / 100, // Convert from cents to dollars
+          amount: refund.amount / 100,
           refundReference: refund.id,
+          source: 'cancel',
           reason: 'Order cancelled by admin',
           refundInitiatedOn: new Date()
         })

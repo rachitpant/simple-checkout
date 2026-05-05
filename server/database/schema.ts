@@ -150,6 +150,11 @@ export const orders = sqliteTable('orders', {
   paymentIntentId: text('payment_intent_id').unique(),
   displayOrderId: text('display_order_id'),
   errorMessage: text('error_message'),
+  adminDiscount: real('admin_discount').notNull().default(0),
+  isEdited: integer('is_edited', { mode: 'boolean' }).notNull().default(false),
+  editedAt: integer('edited_at', { mode: 'timestamp' }),
+  editReason: text('edit_reason'), // 'kitchen' | 'customer'
+  editNote: text('edit_note'),
   viewed: integer('viewed', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
@@ -203,10 +208,10 @@ export const orderItems = sqliteTable('order_items', {
 export const refunds = sqliteTable('refunds', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   orderId: integer('order_id').notNull().references(() => orders.id),
-  orderItemId: integer('order_item_id').references(() => orderItems.id),
   amount: real('amount').notNull(),
   refundReference: text('refund_reference'),
   reason: text('reason'),
+  source: text('source').notNull().default('manual'), // 'edit' | 'manual' | 'cancel'
   refundInitiatedOn: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)

@@ -1,0 +1,1 @@
+-- No-op: columns added by manual migration 0045_order_edit.sql

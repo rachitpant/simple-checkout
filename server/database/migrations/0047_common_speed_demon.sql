@@ -1,0 +1,1 @@
+ALTER TABLE `refunds` ADD `source` text DEFAULT 'manual' NOT NULL;
