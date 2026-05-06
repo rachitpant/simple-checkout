@@ -12,7 +12,7 @@ const schema = z.object({
   supportEmail: z.string().email().optional().or(z.literal('')),
   supportPhone: z.string().max(20).optional().or(z.literal('')),
   supportUrl: z.string().url().optional().or(z.literal('')),
-  statementDescriptor: z.string().min(5).max(22).optional().or(z.literal(''))
+  statementDescriptor: z.string().min(5).max(22).optional().or(z.literal('')).optional()
 })
 
 export default defineEventHandler(async (event) => {
@@ -33,12 +33,6 @@ export default defineEventHandler(async (event) => {
       ...(validated.supportEmail !== undefined && { support_email: validated.supportEmail || undefined }),
       ...(validated.supportPhone !== undefined && { support_phone: validated.supportPhone || undefined }),
       ...(validated.supportUrl !== undefined && { support_url: validated.supportUrl || undefined })
-    }
-  }
-
-  if (validated.statementDescriptor !== undefined && validated.statementDescriptor) {
-    updateParams.settings = {
-      payments: { statement_descriptor: validated.statementDescriptor.toUpperCase() }
     }
   }
 

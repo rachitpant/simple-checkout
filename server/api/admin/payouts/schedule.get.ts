@@ -31,13 +31,13 @@ export default defineEventHandler(async (event) => {
       accountId,
       chargesEnabled: account.charges_enabled,
       payoutsEnabled: account.payouts_enabled,
+      statementDescriptor: account.settings?.payments?.statement_descriptor || '',
       businessProfile: {
         name: account.business_profile?.name || '',
         supportEmail: account.business_profile?.support_email || '',
         supportPhone: account.business_profile?.support_phone || '',
         supportUrl: (account.business_profile?.support_url as string) || ''
       },
-      statementDescriptor: account.settings?.payments?.statement_descriptor || '',
       schedule: {
         interval: schedule?.interval || 'daily',
         weeklyAnchor: schedule?.weekly_anchor || null,

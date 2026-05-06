@@ -11,9 +11,9 @@ const stripe = new Stripe(config.stripeSecretKey, {
 
 const scheduleSchema = z.object({
   interval: z.enum(['daily', 'weekly', 'monthly', 'manual']),
-  weeklyAnchor: z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']).optional(),
-  monthlyAnchor: z.number().min(1).max(31).optional(),
-  delayDays: z.union([z.number().min(1).max(31), z.literal('minimum')]).default('minimum')
+  weeklyAnchor: z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']).nullish(),
+  monthlyAnchor: z.number().min(1).max(31).nullish(),
+
 })
 
 export default defineEventHandler(async (event) => {
@@ -29,8 +29,7 @@ export default defineEventHandler(async (event) => {
   const validated = scheduleSchema.parse(body)
 
   const schedule: Stripe.AccountUpdateParams.Settings.Payouts.Schedule = {
-    interval: validated.interval,
-    delay_days: validated.delayDays
+    interval: validated.interval
   }
 
   if (validated.interval === 'weekly' && validated.weeklyAnchor) {

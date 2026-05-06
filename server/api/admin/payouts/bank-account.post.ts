@@ -8,10 +8,7 @@ const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, { apiVersion: '2025-06-30.basil' })
 
 const schema = z.object({
-  accountHolderName: z.string().min(1),
-  routingNumber: z.string().min(9).max(9),
-  accountNumber: z.string().min(4),
-  accountType: z.enum(['individual', 'company']).default('individual'),
+  token: z.string().min(1),
   setAsDefault: z.boolean().default(false)
 })
 
@@ -28,15 +25,7 @@ export default defineEventHandler(async (event) => {
   const validated = schema.parse(body)
 
   const externalAccount = await stripe.accounts.createExternalAccount(settings.stripeAccountId, {
-    external_account: {
-      object: 'bank_account',
-      country: 'US',
-      currency: 'usd',
-      account_holder_name: validated.accountHolderName,
-      account_holder_type: validated.accountType,
-      routing_number: validated.routingNumber,
-      account_number: validated.accountNumber
-    } as Stripe.ExternalAccountCreateParams,
+    external_account: validated.token,
     default_for_currency: validated.setAsDefault
   })
 

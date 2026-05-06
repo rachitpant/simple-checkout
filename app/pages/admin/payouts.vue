@@ -18,8 +18,6 @@ const balance = ref({ available: 0, pending: 0, currency: 'usd' })
 // Business profile
 const businessProfile = ref({ name: '', supportEmail: '', supportPhone: '', supportUrl: '' })
 const statementDescriptor = ref('')
-const showProfileModal = ref(false)
-const profileForm = ref({ ...businessProfile.value, statementDescriptor: '' })
 
 // Schedule
 const schedule = ref({
@@ -34,11 +32,9 @@ const scheduleForm = ref({ ...schedule.value })
 // Bank accounts
 type BankAccount = { id: string, bankName: string, last4: string, routingNumber: string, currency: string, defaultForCurrency: boolean }
 const bankAccounts = ref<BankAccount[]>([])
-const showAddBankModal = ref(false)
 const deletingBankId = ref('')
 const settingDefaultBankId = ref('')
 const addingBank = ref(false)
-const bankForm = ref({ accountHolderName: '', routingNumber: '', accountNumber: '', accountType: 'individual' as 'individual' | 'company', setAsDefault: false })
 
 // Payouts history
 const payouts = ref<{
@@ -57,16 +53,13 @@ const payoutDescription = ref('')
 const payoutDestination = ref('')
 const creatingPayout = ref(false)
 
-// Stripe dashboard link
-const openingDashboard = ref(false)
-
 const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
 
 onMounted(async () => {
   try {
     const [balanceRes, scheduleRes, payoutsRes] = await Promise.all([
       $fetch<{ data: typeof balance.value }>('/api/admin/payouts/balance'),
-      $fetch<{ data: { chargesEnabled: boolean, payoutsEnabled: boolean, businessProfile: typeof businessProfile.value, statementDescriptor: string, schedule: typeof schedule.value, bankAccounts: BankAccount[] } }>('/api/admin/payouts/schedule'),
+      $fetch<{ data: { chargesEnabled: boolean, payoutsEnabled: boolean, statementDescriptor: string, businessProfile: typeof businessProfile.value, schedule: typeof schedule.value, bankAccounts: BankAccount[] } }>('/api/admin/payouts/schedule'),
       $fetch<{ data: typeof payouts.value, hasMore: boolean }>('/api/admin/payouts')
     ])
     balance.value = balanceRes.data
@@ -88,34 +81,15 @@ onMounted(async () => {
   }
 })
 
-// Stripe Express dashboard
-async function openStripeDashboard() {
-  openingDashboard.value = true
-  try {
-    const res = await $fetch<{ url: string }>('/api/admin/payouts/login-link', { method: 'POST' })
-    window.open(res.url, '_blank')
-  }
-  catch (err: unknown) {
-    const e = err as { data?: { message?: string }, message?: string }
-    error.value = e.data?.message || e.message || 'Failed to open Stripe dashboard'
-  }
-  finally {
-    openingDashboard.value = false
-  }
-}
+
 
 // Business profile
-function openProfileModal() {
-  profileForm.value = { ...businessProfile.value, statementDescriptor: statementDescriptor.value }
-  showProfileModal.value = true
-}
 async function saveProfile() {
   saving.value = true
   error.value = ''
   try {
     await $fetch('/api/admin/payouts/business-profile', { method: 'PUT', body: profileForm.value })
     businessProfile.value = { ...profileForm.value }
-    statementDescriptor.value = profileForm.value.statementDescriptor
     showProfileModal.value = false
   }
   catch (err: unknown) {
@@ -136,7 +110,8 @@ async function saveSchedule() {
   saving.value = true
   error.value = ''
   try {
-    await $fetch('/api/admin/payouts/schedule', { method: 'PUT', body: scheduleForm.value })
+    const { delayDays: _d, ...scheduleBody } = scheduleForm.value
+    await $fetch('/api/admin/payouts/schedule', { method: 'PUT', body: scheduleBody })
     schedule.value = { ...scheduleForm.value }
     showScheduleModal.value = false
   }
@@ -149,27 +124,19 @@ async function saveSchedule() {
   }
 }
 
-// Bank accounts
-function openAddBankModal() {
-  bankForm.value = { accountHolderName: '', routingNumber: '', accountNumber: '', accountType: 'individual', setAsDefault: bankAccounts.value.length === 0 }
-  showAddBankModal.value = true
-}
+
+// Bank account management
+
 async function addBankAccount() {
   addingBank.value = true
   error.value = ''
   try {
-    const res = await $fetch<{ data: BankAccount }>('/api/admin/payouts/bank-account', { method: 'POST', body: bankForm.value })
-    if (bankForm.value.setAsDefault) {
-      bankAccounts.value = bankAccounts.value.map(b => ({ ...b, defaultForCurrency: false }))
-    }
-    bankAccounts.value.push(res.data)
-    showAddBankModal.value = false
+    const res = await $fetch<{ url: string }>('/api/admin/payouts/account-link', { method: 'POST' })
+    window.location.href = res.url
   }
   catch (err: unknown) {
     const e = err as { data?: { message?: string }, message?: string }
-    error.value = e.data?.message || e.message || 'Failed to add bank account'
-  }
-  finally {
+    error.value = e.data?.message || e.message || 'Failed to open bank account setup'
     addingBank.value = false
   }
 }
@@ -184,7 +151,8 @@ async function setDefaultBank(id: string) {
     error.value = e.data?.message || e.message || 'Failed to set default'
   }
   finally {
-    settingDefaultBankId.value = '' }
+    settingDefaultBankId.value = ''
+  }
 }
 async function removeBank(id: string) {
   if (!confirm('Remove this bank account?')) return
@@ -335,29 +303,6 @@ const statusClass = (status: string) => ({
         </div>
       </div>
 
-      <!-- Tax Documents -->
-      <div class="bg-white shadow rounded-lg p-6 mb-6">
-        <div class="flex items-start justify-between">
-          <div>
-            <h2 class="text-lg font-medium text-gray-900">Tax Documents</h2>
-            <p class="text-sm text-gray-500 mt-1">
-              Stripe files your 1099-K directly with the IRS and makes it available in your Stripe Express dashboard.
-              You'll receive a copy once you exceed the reporting threshold for the tax year.
-            </p>
-          </div>
-          <button
-            class="ml-4 shrink-0 px-4 py-2 text-sm font-medium text-white bg-primary hover:bg-primary-dark rounded-md flex items-center gap-2 disabled:opacity-50"
-            :disabled="openingDashboard"
-            @click="openStripeDashboard"
-          >
-            <svg v-if="!openingDashboard" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-            </svg>
-            {{ openingDashboard ? 'Opening...' : 'Open Stripe Dashboard' }}
-          </button>
-        </div>
-      </div>
-
       <!-- More / Advanced Settings toggle -->
       <button
         class="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900 mb-4 group"
@@ -379,7 +324,7 @@ const statusClass = (status: string) => ({
         <div class="bg-white shadow rounded-lg p-6 mb-6">
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-lg font-medium text-gray-900">Business Profile</h2>
-            <button class="text-sm text-primary hover:text-primary-dark" @click="openProfileModal">Edit</button>
+            <button class="text-sm text-primary hover:text-primary-dark" :disabled="addingBank" @click="addBankAccount">Update via Stripe</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
@@ -410,7 +355,9 @@ const statusClass = (status: string) => ({
         <div class="bg-white shadow rounded-lg p-6 mb-6">
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-lg font-medium text-gray-900">Bank Accounts</h2>
-            <button class="text-sm text-primary hover:text-primary-dark" @click="openAddBankModal">+ Add account</button>
+            <button class="text-sm text-primary hover:text-primary-dark" :disabled="addingBank" @click="addBankAccount">
+              {{ addingBank ? 'Redirecting...' : '+ Add account' }}
+            </button>
           </div>
           <div v-if="bankAccounts.length === 0" class="text-sm text-gray-500 py-2">No bank accounts added yet.</div>
           <div class="space-y-2">
@@ -420,7 +367,6 @@ const statusClass = (status: string) => ({
               class="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
             >
               <div class="flex items-center gap-3">
-                <!-- Bank logo -->
                 <div class="w-10 h-10 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0" :class="bankColor(ba.bankName || 'Bank')">
                   <svg class="w-5 h-5 opacity-30 absolute" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M2 10h20M12 3L2 10h20L12 3zM4 10v9m4-9v9m4-9v9m4-9v9M2 19h20" />
@@ -501,80 +447,7 @@ const statusClass = (status: string) => ({
       </div>
     </template>
 
-    <!-- Business Profile Modal -->
-    <div v-if="showProfileModal" class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50">
-      <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-1/2 lg:w-5/12 shadow-lg rounded-md bg-white">
-        <h3 class="text-lg font-medium text-gray-900 mb-4">Business Profile</h3>
-        <form class="space-y-4" @submit.prevent="saveProfile">
-          <div>
-            <label class="label">Business Name <span class="text-gray-400 font-normal">(shown on receipts)</span></label>
-            <input v-model="profileForm.name" type="text" class="input" placeholder="Mario's Pizza" />
-          </div>
-          <div>
-            <label class="label">Statement Descriptor <span class="text-gray-400 font-normal">(5–22 chars)</span></label>
-            <input v-model="profileForm.statementDescriptor" type="text" maxlength="22" class="input font-mono uppercase" placeholder="MARIOS PIZZA" />
-            <p class="mt-1 text-xs text-gray-400">Appears on customer bank statements. Letters, numbers, spaces and hyphens only.</p>
-          </div>
-          <div>
-            <label class="label">Support Email</label>
-            <input v-model="profileForm.supportEmail" type="email" class="input" placeholder="support@mariospizza.com" />
-          </div>
-          <div>
-            <label class="label">Support Phone</label>
-            <input v-model="profileForm.supportPhone" type="tel" class="input" placeholder="+1 555 000 0000" />
-          </div>
-          <div>
-            <label class="label">Support URL</label>
-            <input v-model="profileForm.supportUrl" type="url" class="input" placeholder="https://mariospizza.com" />
-          </div>
-          <div v-if="error" class="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">{{ error }}</div>
-          <div class="flex justify-end space-x-3 pt-4">
-            <button type="button" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50" @click="showProfileModal = false">Cancel</button>
-            <button type="submit" :disabled="saving" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-dark disabled:opacity-50">
-              {{ saving ? 'Saving...' : 'Save Profile' }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Add Bank Account Modal -->
-    <div v-if="showAddBankModal" class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50">
-      <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-1/2 lg:w-5/12 shadow-lg rounded-md bg-white">
-        <h3 class="text-lg font-medium text-gray-900 mb-4">Add Bank Account</h3>
-        <form class="space-y-4" @submit.prevent="addBankAccount">
-          <div>
-            <label class="label">Account Holder Name</label>
-            <input v-model="bankForm.accountHolderName" type="text" required class="input" placeholder="Mario Rossi" />
-          </div>
-          <div>
-            <label class="label">Account Holder Type</label>
-            <select v-model="bankForm.accountType" class="input h-11">
-              <option value="individual">Individual</option>
-              <option value="company">Company</option>
-            </select>
-          </div>
-          <div>
-            <label class="label">Routing Number</label>
-            <input v-model="bankForm.routingNumber" type="text" required maxlength="9" minlength="9" class="input font-mono" placeholder="110000000" />
-          </div>
-          <div>
-            <label class="label">Account Number</label>
-            <input v-model="bankForm.accountNumber" type="text" required class="input font-mono" placeholder="000123456789" />
-          </div>
-          <div class="flex items-center gap-2">
-            <input id="setDefault" v-model="bankForm.setAsDefault" type="checkbox" class="rounded" />
-            <label for="setDefault" class="text-sm text-gray-700">Set as default payout account</label>
-          </div>
-          <div v-if="error" class="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">{{ error }}</div>
-          <div class="flex justify-end space-x-3 pt-4">
-            <button type="button" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50" @click="showAddBankModal = false">Cancel</button>
-            <button type="submit" :disabled="addingBank" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-dark disabled:opacity-50">
-              {{ addingBank ? 'Adding...' : 'Add Account' }}
-            </button>
-          </div>
-        </form>
-      </div>
+    <div v-if="false"
     </div>
 
     <!-- Schedule Modal -->
