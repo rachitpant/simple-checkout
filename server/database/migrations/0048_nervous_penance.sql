@@ -1,0 +1,1 @@
+ALTER TABLE `restaurant_settings` ADD `stripe_account_id` text;

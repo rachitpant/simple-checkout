@@ -1,5 +1,7 @@
 import Stripe from 'stripe'
 import { requireAdminSession } from '~~/server/utils/auth'
+import { useDB } from '~~/server/database'
+import { restaurantSettings } from '~~/server/database/schema'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -9,6 +11,12 @@ const stripe = new Stripe(config.stripeSecretKey, {
 export default defineEventHandler(async (event) => {
   await requireAdminSession(event)
 
+  const db = useDB()
+  const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
+  if (!settings?.stripeAccountId) {
+    throw createError({ statusCode: 400, message: 'Stripe account not configured' })
+  }
+
   const query = getQuery(event)
   const limit = parseInt(query.limit as string) || 20
   const startingAfter = query.startingAfter as string || undefined
@@ -16,7 +24,7 @@ export default defineEventHandler(async (event) => {
   const params: Stripe.PayoutListParams = { limit }
   if (startingAfter) params.starting_after = startingAfter
 
-  const payouts = await stripe.payouts.list(params)
+  const payouts = await stripe.payouts.list(params, { stripeAccount: settings.stripeAccountId })
 
   return {
     data: payouts.data.map(p => ({

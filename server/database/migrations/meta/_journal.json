@@ -337,6 +337,13 @@
       "when": 1777353958129,
       "tag": "0047_common_speed_demon",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1778031960284,
+      "tag": "0048_nervous_penance",
+      "breakpoints": true
     }
   ]
 }

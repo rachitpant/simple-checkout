@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm'
 import { decryptOAuthProxyToken } from '~~/server/utils/oauthProxy'
 import { getStripeCustomer } from '~~/server/utils/stripeUtils'
 import { useDB } from '~~/server/database'
-import { users } from '~~/server/database/schema'
+import { users, restaurantSettings } from '~~/server/database/schema'
 import { sendWelcomeEmail } from '~~/server/services/welcomeEmail'
 import { sendVerifyUserEmail } from '~~/server/services/verifyUserEmail'
 import { generateVerificationToken, generateVerificationUrl } from '~~/server/utils/emailVerification'
@@ -108,7 +108,8 @@ export default defineEventHandler(async (event) => {
   // Handle email verification
   if (normalizedUser.emailVerified || finalUser?.emailVerified) {
     // Email is verified - set up session and redirect
-    normalizedUser.stripeCustomerId = await getStripeCustomer(normalizedUser.email)
+    const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
+    normalizedUser.stripeCustomerId = await getStripeCustomer(normalizedUser.email, settings?.stripeAccountId ?? undefined)
     normalizedUser.isAdmin = finalUser?.isAdmin || false
     await setUserSession(event, { user: normalizedUser })
 

@@ -207,11 +207,13 @@ const initializeStripeElements = async () => {
       billingAddressRequired: true,
       emailRequired: true,
       phoneNumberRequired: true,
-      nameRequired: true,
       paymentMethods: {
         applePay: 'always',
         googlePay: 'always',
         link: 'never'
+      },
+      fields: {
+        name: 'always'
       }
     } as StripeExpressCheckoutElementOptions)
 
@@ -236,14 +238,18 @@ const initializeStripeElements = async () => {
   }
 }
 
-// If payment intent client secret or amount has changed -- if user signed out in a different browser tab or cart was updated , then re-initialize payment element
+// Re-initialize Stripe elements only when client_secret or amount actually changes
+// (not on pickup time / metadata-only PI updates which replace the object reference without changing values)
 watch(
   () => ({
     clientSecret: cartStore.paymentIntent?.client_secret,
     amount: cartStore.paymentIntent?.amount
   }),
-  async (newValues) => {
-    if (newValues.clientSecret) {
+  async (newValues, oldValues) => {
+    if (
+      newValues.clientSecret
+      && (newValues.clientSecret !== oldValues?.clientSecret || newValues.amount !== oldValues?.amount)
+    ) {
       await initializeStripeElements()
     }
   }
@@ -681,60 +687,60 @@ async function handleSubmit(event: any) {
             class="mt-3"
           >
             <div class="flex justify-between text-gray-600 mb-2">
-                <span>{{ ['voluntary', 'mandatory'].includes(cartStore.tipConfig.mode) ? (cartStore.tipConfig.label || 'Tip') : 'Tip' }}</span>
-                <span v-if="cartStore.tipAmount > 0">${{ cartStore.tipAmount.toFixed(2) }}</span>
-                <span
-                  v-else
-                  class="text-gray-400"
-                >-</span>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <button
-                  v-for="rate in cartStore.tipConfig.rates"
-                  :key="rate"
-                  class="px-3 py-1.5 text-sm rounded-full border transition-colors"
-                  :class="cartStore.tipType === 'percent' && cartStore.tipPercent === rate
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-white text-gray-700 border-gray-300 hover:border-primary'"
-                  @click="cartStore.tipType = 'percent'; cartStore.tipPercent = rate"
-                >
-                  {{ rate }}%
-                </button>
-                <button
-                  class="px-3 py-1.5 text-sm rounded-full border transition-colors"
-                  :class="cartStore.tipType === 'custom'
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-white text-gray-700 border-gray-300 hover:border-primary'"
-                  @click="cartStore.tipType = 'custom'"
-                >
-                  Custom
-                </button>
-                <button
-                  class="px-3 py-1.5 text-sm rounded-full border transition-colors"
-                  :class="cartStore.tipType === 'none'
-                    ? 'bg-gray-200 text-gray-700 border-gray-300'
-                    : 'bg-white text-gray-500 border-gray-300 hover:border-gray-400'"
-                  @click="cartStore.tipType = 'none'; cartStore.tipPercent = 0; cartStore.tipCustomAmount = 0"
-                >
-                  No Tip
-                </button>
-              </div>
-              <div
-                v-if="cartStore.tipType === 'custom'"
-                class="mt-2"
+              <span>{{ ['voluntary', 'mandatory'].includes(cartStore.tipConfig.mode) ? (cartStore.tipConfig.label || 'Tip') : 'Tip' }}</span>
+              <span v-if="cartStore.tipAmount > 0">${{ cartStore.tipAmount.toFixed(2) }}</span>
+              <span
+                v-else
+                class="text-gray-400"
+              >-</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-for="rate in cartStore.tipConfig.rates"
+                :key="rate"
+                class="px-3 py-1.5 text-sm rounded-full border transition-colors"
+                :class="cartStore.tipType === 'percent' && cartStore.tipPercent === rate
+                  ? 'bg-primary text-white border-primary'
+                  : 'bg-white text-gray-700 border-gray-300 hover:border-primary'"
+                @click="cartStore.tipType = 'percent'; cartStore.tipPercent = rate"
               >
-                <div class="flex items-center gap-2">
-                  <span class="text-gray-500">$</span>
-                  <input
-                    v-model.number="cartStore.tipCustomAmount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="0.00"
-                    class="w-24 text-sm border border-gray-300 rounded-md px-2 py-1 focus:ring-primary focus:border-primary"
-                  >
-                </div>
+                {{ rate }}%
+              </button>
+              <button
+                class="px-3 py-1.5 text-sm rounded-full border transition-colors"
+                :class="cartStore.tipType === 'custom'
+                  ? 'bg-primary text-white border-primary'
+                  : 'bg-white text-gray-700 border-gray-300 hover:border-primary'"
+                @click="cartStore.tipType = 'custom'"
+              >
+                Custom
+              </button>
+              <button
+                class="px-3 py-1.5 text-sm rounded-full border transition-colors"
+                :class="cartStore.tipType === 'none'
+                  ? 'bg-gray-200 text-gray-700 border-gray-300'
+                  : 'bg-white text-gray-500 border-gray-300 hover:border-gray-400'"
+                @click="cartStore.tipType = 'none'; cartStore.tipPercent = 0; cartStore.tipCustomAmount = 0"
+              >
+                No Tip
+              </button>
+            </div>
+            <div
+              v-if="cartStore.tipType === 'custom'"
+              class="mt-2"
+            >
+              <div class="flex items-center gap-2">
+                <span class="text-gray-500">$</span>
+                <input
+                  v-model.number="cartStore.tipCustomAmount"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                  class="w-24 text-sm border border-gray-300 rounded-md px-2 py-1 focus:ring-primary focus:border-primary"
+                >
               </div>
+            </div>
           </div>
 
           <div

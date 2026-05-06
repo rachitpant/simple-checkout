@@ -1,7 +1,7 @@
 import Stripe from 'stripe'
 import { eq } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
-import { pendingCarts } from '~~/server/database/schema'
+import { pendingCarts, restaurantSettings } from '~~/server/database/schema'
 import { getValidatedCartFromDb } from '~~/server/utils/cartUtils'
 import { validateTip } from '~~/server/utils/tipValidation'
 
@@ -24,6 +24,9 @@ export default defineEventHandler(async (event) => {
     path: '/'
   })
 
+  const db = useDB()
+  const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
+
   const { cartRefId, simplifiedCartItems, amount, taxAmount, taxLineItems } = await getValidatedCartFromDb(event)
 
   // Validate tip server-side (mandatory gratuity is recalculated, voluntary is accepted)
@@ -41,11 +44,19 @@ export default defineEventHandler(async (event) => {
   const total = amount + taxAmount + tip.tipAmount + tip.tipTaxAmount + tip.serviceChargeAmount + tip.serviceChargeTaxAmount
   const amountInCents = Math.round(total * 100)
 
+  const connectParams = settings?.stripeAccountId
+    ? {
+        on_behalf_of: settings.stripeAccountId,
+        transfer_data: { destination: settings.stripeAccountId }
+      }
+    : {}
+
   const paymentIntent = await stripe.paymentIntents.create({
     amount: amountInCents,
     currency: 'USD',
     customer: stripeCustomerId,
     payment_method_types: ['card'],
+    ...connectParams,
     metadata: {
       couponCode: '',
       couponDiscountAmount: '0.00',
@@ -63,7 +74,6 @@ export default defineEventHandler(async (event) => {
   })
 
   // Update the existing pending_carts row: link paymentIntentId + store validatedCartItems
-  const db = useDB()
   await db.update(pendingCarts)
     .set({
       paymentIntentId: paymentIntent.id,

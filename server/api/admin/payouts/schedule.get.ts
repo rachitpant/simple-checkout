@@ -1,5 +1,7 @@
 import Stripe from 'stripe'
 import { requireAdminSession } from '~~/server/utils/auth'
+import { useDB } from '~~/server/database'
+import { restaurantSettings } from '~~/server/database/schema'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -9,19 +11,33 @@ const stripe = new Stripe(config.stripeSecretKey, {
 export default defineEventHandler(async (event) => {
   await requireAdminSession(event)
 
-  // Retrieve the account associated with this secret key
-  const account = await stripe.accounts.retrieve()
+  const db = useDB()
+  const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
+  if (!settings?.stripeAccountId) {
+    throw createError({ statusCode: 400, message: 'Stripe account not configured' })
+  }
+
+  const accountId = settings.stripeAccountId
+  const account = await stripe.accounts.retrieve(accountId)
   const schedule = account.settings?.payouts?.schedule
 
-  // List external bank accounts
   const bankAccounts = await stripe.accounts.listExternalAccounts(
-    account.id,
+    accountId,
     { object: 'bank_account', limit: 10 }
   )
 
   return {
     data: {
-      accountId: account.id,
+      accountId,
+      chargesEnabled: account.charges_enabled,
+      payoutsEnabled: account.payouts_enabled,
+      businessProfile: {
+        name: account.business_profile?.name || '',
+        supportEmail: account.business_profile?.support_email || '',
+        supportPhone: account.business_profile?.support_phone || '',
+        supportUrl: (account.business_profile?.support_url as string) || ''
+      },
+      statementDescriptor: account.settings?.payments?.statement_descriptor || '',
       schedule: {
         interval: schedule?.interval || 'daily',
         weeklyAnchor: schedule?.weekly_anchor || null,

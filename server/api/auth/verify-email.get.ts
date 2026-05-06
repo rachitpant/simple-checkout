@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
 import type { User } from '#auth-utils'
-import { users } from '~~/server/database/schema'
+import { users, restaurantSettings } from '~~/server/database/schema'
 import { verifyEmailToken } from '~~/server/utils/emailVerification'
 import { sendWelcomeEmail } from '~~/server/services/welcomeEmail'
 import { getStripeCustomer } from '~~/server/utils/stripeUtils'
@@ -93,8 +93,9 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // Get Stripe customer ID
-    normalizedUser.stripeCustomerId = await getStripeCustomer(verifiedUser.email)
+    // Get Stripe customer ID scoped to this restaurant
+    const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
+    normalizedUser.stripeCustomerId = await getStripeCustomer(verifiedUser.email, settings?.stripeAccountId ?? undefined)
 
     // Set user session using nuxt-auth-utils
     await setUserSession(event, { user: normalizedUser })

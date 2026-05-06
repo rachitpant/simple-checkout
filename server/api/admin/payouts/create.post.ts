@@ -1,6 +1,8 @@
 import Stripe from 'stripe'
 import { z } from 'zod'
 import { requireAdminSession } from '~~/server/utils/auth'
+import { useDB } from '~~/server/database'
+import { restaurantSettings } from '~~/server/database/schema'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -16,6 +18,12 @@ const createPayoutSchema = z.object({
 export default defineEventHandler(async (event) => {
   await requireAdminSession(event)
 
+  const db = useDB()
+  const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
+  if (!settings?.stripeAccountId) {
+    throw createError({ statusCode: 400, message: 'Stripe account not configured' })
+  }
+
   const body = await readBody(event)
   const validated = createPayoutSchema.parse(body)
 
@@ -24,7 +32,7 @@ export default defineEventHandler(async (event) => {
     currency: 'usd',
     description: validated.description || 'Manual payout',
     ...(validated.destination ? { destination: validated.destination } : {})
-  })
+  }, { stripeAccount: settings.stripeAccountId })
 
   return {
     data: {

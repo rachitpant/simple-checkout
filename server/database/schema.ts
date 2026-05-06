@@ -302,6 +302,7 @@ export const restaurantSettings = sqliteTable('restaurant_settings', {
   tipSubjectToTax: integer('tip_subject_to_tax', { mode: 'boolean' }).notNull().default(false),
   serviceChargeSubjectToTax: integer('service_charge_subject_to_tax', { mode: 'boolean' }).notNull().default(false),
   tipLabel: text('tip_label').notNull().default('Gratuity'),
+  stripeAccountId: text('stripe_account_id'),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
