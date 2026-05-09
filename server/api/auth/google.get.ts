@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { normalizeGoogleUser } from '~~/server/utils/auth'
 import { getStripeCustomer } from '~~/server/utils/stripeUtils'
 import { useDB } from '~~/server/database'
-import { users } from '~~/server/database/schema'
+import { users, restaurantSettings } from '~~/server/database/schema'
 import { sendWelcomeEmail } from '~~/server/services/welcomeEmail'
 import { sendVerifyUserEmail } from '~~/server/services/verifyUserEmail'
 import { generateVerificationToken, generateVerificationUrl } from '~~/server/utils/emailVerification'
@@ -45,7 +45,8 @@ export default defineOAuthGoogleEventHandler({
     })
 
     if (normalizedUser.emailVerified || finalUser?.emailVerified) {
-      normalizedUser.stripeCustomerId = await getStripeCustomer(user.email)
+      const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
+      normalizedUser.stripeCustomerId = await getStripeCustomer(user.email, settings?.stripeAccountId ?? undefined)
       normalizedUser.isAdmin = finalUser?.isAdmin || false
       await setUserSession(event, { user: normalizedUser })
 
@@ -54,7 +55,8 @@ export default defineOAuthGoogleEventHandler({
         try {
           await sendWelcomeEmail(event, {
             customerName: normalizedUser.name,
-            customerEmail: normalizedUser.email
+            customerEmail: normalizedUser.email,
+            fromName: settings?.restaurantName ?? undefined
           })
         }
         catch (error) {

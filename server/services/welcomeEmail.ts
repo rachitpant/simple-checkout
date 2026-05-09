@@ -4,6 +4,7 @@ import { sendWelcomeEmail as sendWelcomeEmailViaWorker } from '~~/server/service
 interface WelcomeEmailData {
   customerName: string
   customerEmail: string
+  fromName?: string
 }
 
 /**
@@ -13,7 +14,8 @@ export const sendWelcomeEmail = async (event: H3Event, data: WelcomeEmailData) =
   try {
     const result = await sendWelcomeEmailViaWorker(event, {
       to: data.customerEmail,
-      customerName: data.customerName
+      customerName: data.customerName,
+      fromName: data.fromName
     })
 
     if (!result.success) {

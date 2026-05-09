@@ -344,6 +344,20 @@
       "when": 1778031960284,
       "tag": "0048_nervous_penance",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1746720000000,
+      "tag": "0049_drop_stripe_connected_customer_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "6",
+      "when": 1778305219773,
+      "tag": "0050_special_ben_grimm",
+      "breakpoints": true
     }
   ]
 }

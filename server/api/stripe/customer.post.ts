@@ -1,5 +1,7 @@
 import Stripe from 'stripe'
 import { z } from 'zod'
+import { useDB } from '~~/server/database'
+import { restaurantSettings } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
 
 const config = useRuntimeConfig()
@@ -21,11 +23,12 @@ export default defineEventHandler(async (event) => {
     // Validate request body
     const { email } = customerSchema.parse(body)
 
-    // Search for existing customer by email
-    const customers = await stripe.customers.list({
-      email: email,
-      limit: 1
-    })
+    const db = useDB()
+    const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
+    const stripeOptions = settings?.stripeAccountId ? { stripeAccount: settings.stripeAccountId } : {}
+
+    // Search for existing customer by email on connected account
+    const customers = await stripe.customers.list({ email, limit: 1 }, stripeOptions)
 
     let customer
 
@@ -35,12 +38,7 @@ export default defineEventHandler(async (event) => {
     }
     else {
       // Create new customer (do not set phone)
-      customer = await stripe.customers.create({
-        email: email,
-        metadata: {
-          source: 'website_checkout'
-        }
-      })
+      customer = await stripe.customers.create({ email, metadata: { source: 'website_checkout' } }, stripeOptions)
     }
 
     return {

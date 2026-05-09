@@ -5,6 +5,7 @@ import { useDB } from '~~/server/database'
 import { orders, orderItems, refunds, coupons, restaurantSettings } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
 import { sendOrderUpdatedEmail } from '~~/server/services/orderEmail'
+import { getStripeOptionsForOrder } from '~~/server/utils/stripeUtils'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, { apiVersion: '2025-06-30.basil' })
@@ -173,6 +174,7 @@ export default defineEventHandler(async (event) => {
   // Issue Stripe refund if meaningful
   let stripeRefundId: string | null = null
   if (refundAmount >= 0.50 && order.paymentIntentId) {
+    const stripeOptions = await getStripeOptionsForOrder(order)
     const stripeRefund = await stripe.refunds.create({
       payment_intent: order.paymentIntentId,
       amount: Math.round(refundAmount * 100),
@@ -181,7 +183,7 @@ export default defineEventHandler(async (event) => {
         orderId: orderId.toString(),
         reason: `Restaurant updated the order - ${reason === 'kitchen' ? 'Kitchen unavailability' : 'Customer requested'}`
       }
-    })
+    }, stripeOptions)
     stripeRefundId = stripeRefund.id
   }
 
@@ -241,6 +243,7 @@ export default defineEventHandler(async (event) => {
   // Update Stripe PI metadata
   if (order.paymentIntentId) {
     try {
+      const piStripeOptions = await getStripeOptionsForOrder(order)
       await stripe.paymentIntents.update(order.paymentIntentId, {
         metadata: {
           originalAmount: (Math.round(newSubtotal * 100) / 100).toFixed(2),
@@ -256,7 +259,7 @@ export default defineEventHandler(async (event) => {
           editedAt: new Date().toISOString(),
           editReason: reason
         }
-      })
+      }, piStripeOptions)
     }
     catch (e) {
       console.error('Failed to update Stripe PI metadata after edit:', e)

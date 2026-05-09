@@ -44,19 +44,14 @@ export default defineEventHandler(async (event) => {
   const total = amount + taxAmount + tip.tipAmount + tip.tipTaxAmount + tip.serviceChargeAmount + tip.serviceChargeTaxAmount
   const amountInCents = Math.round(total * 100)
 
-  const connectParams = settings?.stripeAccountId
-    ? {
-        on_behalf_of: settings.stripeAccountId,
-        transfer_data: { destination: settings.stripeAccountId }
-      }
-    : {}
+  const stripeOptions = settings?.stripeAccountId ? { stripeAccount: settings.stripeAccountId } : {}
 
   const paymentIntent = await stripe.paymentIntents.create({
     amount: amountInCents,
     currency: 'USD',
     customer: stripeCustomerId,
     payment_method_types: ['card'],
-    ...connectParams,
+    application_fee_amount: 0,
     metadata: {
       couponCode: '',
       couponDiscountAmount: '0.00',
@@ -71,7 +66,7 @@ export default defineEventHandler(async (event) => {
       serviceChargeTaxDetails: JSON.stringify(tip.serviceChargeTaxDetails),
       pickupTime
     }
-  })
+  }, stripeOptions)
 
   // Update the existing pending_carts row: link paymentIntentId + store validatedCartItems
   await db.update(pendingCarts)
@@ -87,6 +82,7 @@ export default defineEventHandler(async (event) => {
     try {
       const customerSession = await stripe.customerSessions.create({
         customer: stripeCustomerId,
+
         components: {
           payment_element: {
             enabled: true,
@@ -98,7 +94,7 @@ export default defineEventHandler(async (event) => {
             }
           }
         }
-      })
+      }, stripeOptions)
       customerSessionClientSecret = customerSession.client_secret
     }
     catch (error) {
@@ -106,5 +102,5 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  return { paymentIntent, customerSessionClientSecret }
+  return { paymentIntent, customerSessionClientSecret, stripeAccountId: settings?.stripeAccountId ?? null }
 })

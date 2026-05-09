@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
-import { users } from '~~/server/database/schema'
+import { users, restaurantSettings } from '~~/server/database/schema'
 
 const profileSchema = z.object({
   firstName: z.string().min(1),
@@ -33,16 +33,15 @@ export default defineEventHandler(async (event) => {
     })
     .where(eq(users.email, session.user.email))
 
-  // Update Stripe customer profile
+  // Update Stripe customer profile on connected account
   if (session.user.stripeCustomerId) {
     try {
       const Stripe = (await import('stripe')).default
       const config = useRuntimeConfig()
       const stripe = new Stripe(config.stripeSecretKey, { apiVersion: '2025-06-30.basil' })
-      await stripe.customers.update(session.user.stripeCustomerId, {
-        name,
-        phone: validated.phone || undefined
-      })
+      const profileSettings = await db.select({ stripeAccountId: restaurantSettings.stripeAccountId }).from(restaurantSettings).limit(1).then(r => r[0])
+      const stripeOptions = profileSettings?.stripeAccountId ? { stripeAccount: profileSettings.stripeAccountId } : {}
+      await stripe.customers.update(session.user.stripeCustomerId, { name, phone: validated.phone || undefined }, stripeOptions)
     }
     catch (error) {
       console.error('Failed to update Stripe customer profile:', error)

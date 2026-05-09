@@ -5,6 +5,7 @@ interface VerifyUserEmailData {
   customerName: string
   customerEmail: string
   verificationUrl: string
+  fromName?: string
 }
 
 /**
@@ -15,7 +16,8 @@ export const sendVerifyUserEmail = async (event: H3Event, data: VerifyUserEmailD
     const result = await sendVerificationEmail(event, {
       to: data.customerEmail,
       customerName: data.customerName,
-      verificationUrl: data.verificationUrl
+      verificationUrl: data.verificationUrl,
+      fromName: data.fromName
     })
 
     if (!result.success) {

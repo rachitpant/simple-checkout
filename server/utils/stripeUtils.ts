@@ -2,7 +2,7 @@ import Stripe from 'stripe'
 import { eq } from 'drizzle-orm'
 import type { UserRow } from '~~/types'
 import { useDB } from '~~/server/database'
-import { users as userTable } from '~~/server/database/schema'
+import { users as userTable, restaurantSettings } from '~~/server/database/schema'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -21,31 +21,35 @@ export async function getStripeCustomer(email: string, stripeAccountId?: string,
     return user.stripeCustomerId
   }
 
-  // Search scoped by restaurant account ID when available
-  const searchQuery = stripeAccountId
-    ? `email:'${lowercaseEmail}' AND metadata['stripeAccountId']:'${stripeAccountId}'`
-    : `email:'${lowercaseEmail}'`
+  const stripeOptions = stripeAccountId ? { stripeAccount: stripeAccountId } : {}
 
-  const customer = await stripe.customers.search({ query: searchQuery, limit: 1 })
+  const existing = await stripe.customers.search(
+    { query: `email:'${lowercaseEmail}'`, limit: 1 },
+    stripeOptions
+  )
 
-  if (customer.data.length > 0) {
-    const stripeCustomerId = customer.data[0].id
-    await useDB().update(userTable)
-      .set({ stripeCustomerId })
-      .where(eq(userTable.email, lowercaseEmail))
+  if (existing.data.length > 0) {
+    const stripeCustomerId = existing.data[0].id
+    await useDB().update(userTable).set({ stripeCustomerId }).where(eq(userTable.email, lowercaseEmail))
     return stripeCustomerId
   }
 
-  const customerData: Stripe.CustomerCreateParams = {
-    email: lowercaseEmail,
-    ...(stripeAccountId ? { metadata: { stripeAccountId } } : {})
-  }
+  const customerData: Stripe.CustomerCreateParams = { email: lowercaseEmail }
   if (name) customerData.name = name
   if (phone) customerData.phone = phone
 
-  const newCustomer = await stripe.customers.create(customerData)
-  await useDB().update(userTable)
-    .set({ stripeCustomerId: newCustomer.id })
-    .where(eq(userTable.email, lowercaseEmail))
+  const newCustomer = await stripe.customers.create(customerData, stripeOptions)
+  await useDB().update(userTable).set({ stripeCustomerId: newCustomer.id }).where(eq(userTable.email, lowercaseEmail))
   return newCustomer.id
+}
+
+// Resolves stripeOptions for an order: uses order's saved stripeAccountId if present,
+// falls back to current restaurantSettings (handles account switches).
+export async function getStripeOptionsForOrder(order: { stripeAccountId?: string | null }): Promise<{ stripeAccount: string } | {}> {
+  if (order.stripeAccountId) {
+    return { stripeAccount: order.stripeAccountId }
+  }
+  const settings = await useDB().select({ stripeAccountId: restaurantSettings.stripeAccountId })
+    .from(restaurantSettings).limit(1).then(r => r[0])
+  return settings?.stripeAccountId ? { stripeAccount: settings.stripeAccountId } : {}
 }

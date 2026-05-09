@@ -177,11 +177,14 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
     let customerEmail = paymentIntent.metadata?.contactEmail || ''
     let customerPhone = paymentIntent.metadata?.contactPhone || ''
 
+    const webhookSettings = await db.select({ stripeAccountId: restaurantSettings.stripeAccountId }).from(restaurantSettings).limit(1).then(r => r[0])
+    const stripeOptions = webhookSettings?.stripeAccountId ? { stripeAccount: webhookSettings.stripeAccountId } : {}
+
     if ((!customerName || !customerEmail) && paymentIntent.payment_method) {
       let paymentMethod: Stripe.PaymentMethod
 
       if (typeof paymentIntent.payment_method === 'string') {
-        paymentMethod = await stripe.paymentMethods.retrieve(paymentIntent.payment_method)
+        paymentMethod = await stripe.paymentMethods.retrieve(paymentIntent.payment_method, stripeOptions)
       }
       else {
         paymentMethod = paymentIntent.payment_method
@@ -311,6 +314,7 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
         email: customerEmail,
         name: customerName,
         paymentIntentId: paymentIntent.id,
+        stripeAccountId: webhookSettings?.stripeAccountId || null,
         ...(pickupTimeDate ? { pickupTime: pickupTimeDate } : {})
       }).returning()
 
@@ -369,7 +373,7 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
             ...paymentIntent.metadata,
             orderId: displayOrderId
           }
-        })
+        }, stripeOptions)
       }
       catch (stripeError) {
         console.error('Failed to update payment intent metadata:', stripeError)

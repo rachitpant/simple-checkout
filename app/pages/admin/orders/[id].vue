@@ -291,29 +291,6 @@ definePageMeta({ layout: 'dashboard' })
           <h1 class="text-2xl font-bold text-gray-900 mr-3">
             Order #{{ order.displayOrderId || order.id }}
           </h1>
-          <a
-            v-if="order.paymentIntentId"
-            :href="`https://dashboard.stripe.com/payments/${order.paymentIntentId}`"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center text-primary hover:text-primary-dark transition-colors mr-3"
-            title="View in Stripe Dashboard"
-          >
-            <svg
-              class="w-4 h-4 mr-1"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-              />
-            </svg>
-            Stripe
-          </a>
           <span :class="['px-2 inline-flex text-xs leading-5 font-semibold rounded-full', getStatusBadgeClass]">
             {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
           </span>

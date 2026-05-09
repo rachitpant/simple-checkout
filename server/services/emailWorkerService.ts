@@ -132,10 +132,10 @@ export async function sendVerificationEmail(
   data: VerificationEmailData
 ): Promise<EmailWorkerResponse> {
   const config = useRuntimeConfig()
-  return sendEmail(event, '/send/verification', {
+  return sendViaTemplate(event, {
     to: data.to,
-    customerName: data.customerName,
-    verificationUrl: data.verificationUrl,
+    templateName: 'restaurant-email-verification',
+    templateData: { customerName: data.customerName, verificationUrl: data.verificationUrl },
     fromName: data.fromName || config.fromName
   })
 }
@@ -145,9 +145,10 @@ export async function sendWelcomeEmail(
   data: WelcomeEmailData
 ): Promise<EmailWorkerResponse> {
   const config = useRuntimeConfig()
-  return sendEmail(event, '/send/welcome', {
+  return sendViaTemplate(event, {
     to: data.to,
-    customerName: data.customerName,
+    templateName: 'restaurant-welcome',
+    templateData: { customerName: data.customerName },
     fromName: data.fromName || config.fromName
   })
 }
@@ -157,10 +158,10 @@ export async function sendPasswordResetEmail(
   data: PasswordResetEmailData
 ): Promise<EmailWorkerResponse> {
   const config = useRuntimeConfig()
-  return sendEmail(event, '/send/password-reset', {
+  return sendViaTemplate(event, {
     to: data.to,
-    customerName: data.customerName,
-    resetUrl: data.resetUrl,
+    templateName: 'restaurant-reset-password',
+    templateData: { customerName: data.customerName, resetUrl: data.resetUrl },
     fromName: data.fromName || config.fromName
   })
 }

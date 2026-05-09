@@ -2,7 +2,7 @@ import Stripe from 'stripe'
 import { eq } from 'drizzle-orm'
 import { calculateCouponDiscount } from '~~/server/utils/couponUtils'
 import { useDB } from '~~/server/database'
-import { pendingCarts } from '~~/server/database/schema'
+import { pendingCarts, restaurantSettings } from '~~/server/database/schema'
 import { getValidatedCartFromDb } from '~~/server/utils/cartUtils'
 import { validateTip } from '~~/server/utils/tipValidation'
 
@@ -30,6 +30,9 @@ export default defineEventHandler(async (event) => {
 
   const paymentIntentId = getCookie(event, CART_PAYMENT_INTENT_COOKIE_NAME)
   const stripeCustomerId = await getUserSession(event).then(session => session.user?.stripeCustomerId) || undefined
+  const db = useDB()
+  const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
+  const stripeOptions = settings?.stripeAccountId ? { stripeAccount: settings.stripeAccountId } : {}
 
   if (!paymentIntentId || paymentIntentId.length == 0) {
     throw createError({
@@ -73,7 +76,7 @@ export default defineEventHandler(async (event) => {
   const amountInCents = Math.round(finalAmount * 100)
 
   // Fetch current PI status before attempting update — if already succeeded/canceled, return it as-is
-  const currentPI = await stripe.paymentIntents.retrieve(paymentIntentId)
+  const currentPI = await stripe.paymentIntents.retrieve(paymentIntentId, {}, stripeOptions)
   if (currentPI.status === 'succeeded' || currentPI.status === 'canceled' || currentPI.status === 'processing') {
     return currentPI
   }
@@ -95,10 +98,9 @@ export default defineEventHandler(async (event) => {
       serviceChargeTaxDetails: JSON.stringify(tip.serviceChargeTaxDetails),
       pickupTime
     }
-  })
+  }, stripeOptions)
 
   // Update the existing pending_carts row
-  const db = useDB()
   await db.update(pendingCarts)
     .set({
       paymentIntentId,

@@ -72,6 +72,8 @@ export default defineEventHandler(async (event) => {
 
   const verifiedUser = updatedUser[0]
 
+  const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
+
   // Create user session using nuxt-auth-utils
   try {
     let normalizedUser: User
@@ -93,8 +95,6 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // Get Stripe customer ID scoped to this restaurant
-    const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
     normalizedUser.stripeCustomerId = await getStripeCustomer(verifiedUser.email, settings?.stripeAccountId ?? undefined)
 
     // Set user session using nuxt-auth-utils
@@ -109,7 +109,8 @@ export default defineEventHandler(async (event) => {
   try {
     await sendWelcomeEmail(event, {
       customerName: verifiedUser.name,
-      customerEmail: verifiedUser.email
+      customerEmail: verifiedUser.email,
+      fromName: settings?.restaurantName ?? undefined
     })
   }
   catch (error) {

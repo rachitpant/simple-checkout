@@ -2,7 +2,7 @@ import Stripe from 'stripe'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
-import { pendingCarts } from '~~/server/database/schema'
+import { pendingCarts, restaurantSettings } from '~~/server/database/schema'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -42,13 +42,14 @@ export default defineEventHandler(async (event) => {
     }
 
     // Cancel the payment intent
-    const canceledPaymentIntent = await stripe.paymentIntents.cancel(paymentIntentId)
+    const db = useDB()
+    const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
+    const stripeOptions = settings?.stripeAccountId ? { stripeAccount: settings.stripeAccountId } : {}
+    const canceledPaymentIntent = await stripe.paymentIntents.cancel(paymentIntentId, stripeOptions)
 
     // Don't delete the pending_carts row — it now represents the user's cart
     // which exists independently of payment intents. Just clear the PI link.
-    const db = useDB()
-    await db.update(pendingCarts)
-      .set({
+    await db.update(pendingCarts).set({
         paymentIntentId: null,
         validatedCartItems: null
       })

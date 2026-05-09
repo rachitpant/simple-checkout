@@ -118,7 +118,8 @@ export default defineEventHandler(async (event) => {
       try {
         await sendWelcomeEmail(event, {
           customerName: normalizedUser.name,
-          customerEmail: normalizedUser.email
+          customerEmail: normalizedUser.email,
+          fromName: settings?.restaurantName ?? undefined
         })
       }
       catch (error) {

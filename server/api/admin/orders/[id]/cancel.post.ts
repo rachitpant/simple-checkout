@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
 import { orders, refunds } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
+import { getStripeOptionsForOrder } from '~~/server/utils/stripeUtils'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -49,6 +50,7 @@ export default defineEventHandler(async (event) => {
     // Process refund if payment intent exists
     if (order.paymentIntentId) {
       try {
+        const stripeOptions = await getStripeOptionsForOrder(order)
         const refund = await stripe.refunds.create({
           payment_intent: order.paymentIntentId,
           // No amount specified - Stripe will refund the remaining balance
@@ -57,7 +59,7 @@ export default defineEventHandler(async (event) => {
             orderId: orderId.toString(),
             reason: 'Order cancelled by admin'
           }
-        })
+        }, stripeOptions)
 
         // Insert refund record with the actual refunded amount from Stripe
         await db.insert(refunds).values({

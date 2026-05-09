@@ -5,6 +5,7 @@ import { orders, refunds, restaurantSettings } from '~~/server/database/schema'
 import { useDB } from '~~/server/database'
 import { requireAdminSession } from '~~/server/utils/auth'
 import { sendManualRefundEmail } from '~~/server/services/orderEmail'
+import { getStripeOptionsForOrder } from '~~/server/utils/stripeUtils'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -76,15 +77,16 @@ export default defineEventHandler(async (event) => {
     // Process refund through Stripe if payment intent exists
     if (order.paymentIntentId) {
       try {
+        const stripeOptions = await getStripeOptionsForOrder(order)
         const refund = await stripe.refunds.create({
           payment_intent: order.paymentIntentId,
-          amount: stipeRefundAmount, // Convert to cents
+          amount: stipeRefundAmount,
           reason: 'requested_by_customer',
           metadata: {
             orderId: orderId.toString(),
             reason: finalReason
           }
-        })
+        }, stripeOptions)
         stripeRefundId = refund.id
 
         // Insert refund record

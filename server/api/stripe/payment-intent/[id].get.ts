@@ -1,4 +1,6 @@
 import Stripe from 'stripe'
+import { useDB } from '~~/server/database'
+import { restaurantSettings } from '~~/server/database/schema'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -16,8 +18,12 @@ export default defineEventHandler(async (event) => {
       })
     }
 
+    const db = useDB()
+    const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
+    const stripeOptions = settings?.stripeAccountId ? { stripeAccount: settings.stripeAccountId } : {}
+
     // Retrieve the payment intent
-    const paymentIntent = await stripe.paymentIntents.retrieve(id)
+    const paymentIntent = await stripe.paymentIntents.retrieve(id, {}, stripeOptions)
 
     if (!paymentIntent) {
       throw createError({

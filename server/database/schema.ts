@@ -156,6 +156,7 @@ export const orders = sqliteTable('orders', {
   editReason: text('edit_reason'), // 'kitchen' | 'customer'
   editNote: text('edit_note'),
   viewed: integer('viewed', { mode: 'boolean' }).notNull().default(false),
+  stripeAccountId: text('stripe_account_id'),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),

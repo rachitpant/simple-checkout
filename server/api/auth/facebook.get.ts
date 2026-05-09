@@ -1,6 +1,6 @@
 import { normalizeFacebookUser } from '~~/server/utils/auth'
 import { getStripeCustomer } from '~~/server/utils/stripeUtils'
-import { users } from '~~/server/database/schema'
+import { users, restaurantSettings } from '~~/server/database/schema'
 import { useDB } from '~~/server/database'
 import { User } from '#auth-utils'
 
@@ -30,7 +30,8 @@ export default defineOAuthFacebookEventHandler({
         }
       }).returning()
     // facebook's email is always verified, so no need to check it.
-    normalizedUser.stripeCustomerId = await getStripeCustomer(user.email) // Set customer ID for future payments
+    const fbSettings = await useDB().select().from(restaurantSettings).limit(1).then(r => r[0])
+    normalizedUser.stripeCustomerId = await getStripeCustomer(user.email, fbSettings?.stripeAccountId ?? undefined)
     normalizedUser.isAdmin = insertedOrUpdatedUser[0].isAdmin
     await setUserSession(event, { user: normalizedUser })
     const query = getQuery(event)

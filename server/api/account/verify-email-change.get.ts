@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
-import { users } from '~~/server/database/schema'
+import { users, restaurantSettings } from '~~/server/database/schema'
 import { verifyEmailToken } from '~~/server/utils/emailVerification'
 import { getStripeCustomer } from '~~/server/utils/stripeUtils'
 
@@ -43,13 +43,15 @@ export default defineEventHandler(async (event) => {
     })
     .where(eq(users.email, tokenPayload.email))
 
-  // Update Stripe customer email if they have one
+  // Update Stripe customer email on connected account
+  const emailChangeSettings = await db.select({ stripeAccountId: restaurantSettings.stripeAccountId }).from(restaurantSettings).limit(1).then(r => r[0])
+  const stripeOptions = emailChangeSettings?.stripeAccountId ? { stripeAccount: emailChangeSettings.stripeAccountId } : {}
   if (user.stripeCustomerId) {
     try {
       const Stripe = (await import('stripe')).default
       const config = useRuntimeConfig()
       const stripe = new Stripe(config.stripeSecretKey, { apiVersion: '2025-06-30.basil' })
-      await stripe.customers.update(user.stripeCustomerId, { email: tokenPayload.newEmail })
+      await stripe.customers.update(user.stripeCustomerId, { email: tokenPayload.newEmail }, stripeOptions)
     }
     catch (error) {
       console.error('Failed to update Stripe customer email:', error)
@@ -58,7 +60,7 @@ export default defineEventHandler(async (event) => {
 
   // Refresh session with new email
   try {
-    const stripeCustomerId = await getStripeCustomer(tokenPayload.newEmail)
+    const stripeCustomerId = await getStripeCustomer(tokenPayload.newEmail, emailChangeSettings?.stripeAccountId ?? undefined)
     await setUserSession(event, {
       user: {
         name: user.name,

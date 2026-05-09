@@ -1,5 +1,6 @@
 import { useDB } from '~~/server/database'
 import type { UserRow } from '~~/types'
+import { restaurantSettings } from '~~/server/database/schema'
 import { getStripeCustomer } from '~~/server/utils/stripeUtils'
 
 const invalidCredentialsError = createError({
@@ -34,7 +35,8 @@ export default defineEventHandler(async (event) => {
   }
 
   const normalizedUser = normalizeLocalUser(user)
-  normalizedUser.stripeCustomerId = await getStripeCustomer(user.email) // Set customer ID for future payments
+  const loginSettings = await useDB().select().from(restaurantSettings).limit(1).then(r => r[0])
+  normalizedUser.stripeCustomerId = await getStripeCustomer(user.email, loginSettings?.stripeAccountId ?? undefined)
   // Set user session
   await setUserSession(event, { user: normalizedUser })
   if (normalizedUser.isAdmin) {

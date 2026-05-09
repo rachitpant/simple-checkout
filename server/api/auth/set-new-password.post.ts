@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
-import { users } from '~~/server/database/schema'
+import { users, restaurantSettings } from '~~/server/database/schema'
 import { verifyEmailToken } from '~~/server/utils/emailVerification'
 import { normalizeLocalUser } from '~~/server/utils/auth'
 import { getStripeCustomer } from '~~/server/utils/stripeUtils'
@@ -72,7 +72,8 @@ export default defineEventHandler(async (event) => {
 
   // Set user session
   const normalizedUser = normalizeLocalUser(updatedUser)
-  normalizedUser.stripeCustomerId = await getStripeCustomer(normalizedUser.email) // Set customer ID for future payments
+  const pwSettings = await useDB().select().from(restaurantSettings).limit(1).then(r => r[0])
+  normalizedUser.stripeCustomerId = await getStripeCustomer(normalizedUser.email, pwSettings?.stripeAccountId ?? undefined)
   // Set user session
   await setUserSession(event, { user: normalizedUser })
 

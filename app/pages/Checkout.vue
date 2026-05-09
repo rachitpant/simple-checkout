@@ -309,8 +309,10 @@ onMounted(async () => {
       loadingSlots.value = false
     }
 
-    // Load Stripe
-    stripe.value = await loadStripe(config.public.stripePublishableKey as string)
+    // Load Stripe scoped to the connected account so the Payment Element can confirm PIs on that account
+    const stripeConfig = await $fetch<{ stripeAccountId: string | null }>('/api/stripe-config')
+    const stripeLoadOptions = stripeConfig?.stripeAccountId ? { stripeAccount: stripeConfig.stripeAccountId } : {}
+    stripe.value = await loadStripe(config.public.stripePublishableKey as string, stripeLoadOptions)
     // First ensure that cart items are available and update the cart if needed.
     cartStore.cartUpdated = false
     await menuStore.fetchInventory()
@@ -414,6 +416,9 @@ const initializePaymentElement = async () => {
       },
       terms: {
         card: 'never'
+      },
+      wallets: {
+        link: 'never'
       }
     } as StripePaymentElementOptions)
 

@@ -2,7 +2,7 @@ import Stripe from 'stripe'
 import { eq } from 'drizzle-orm'
 import { calculateCouponDiscount } from '~~/server/utils/couponUtils'
 import { useDB } from '~~/server/database'
-import { pendingCarts } from '~~/server/database/schema'
+import { pendingCarts, restaurantSettings } from '~~/server/database/schema'
 import { getValidatedCartFromDb } from '~~/server/utils/cartUtils'
 import { validateTip } from '~~/server/utils/tipValidation'
 
@@ -25,7 +25,9 @@ export default defineEventHandler(async (event) => {
   }
 
   const paymentIntentId = getCookie(event, CART_PAYMENT_INTENT_COOKIE_NAME)
-  const stripeCustomerId = await getUserSession(event).then(session => session.user?.stripeCustomerId) || undefined
+  const db = useDB()
+  const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
+  const stripeOptions = settings?.stripeAccountId ? { stripeAccount: settings.stripeAccountId } : {}
 
   if (!paymentIntentId || paymentIntentId.length === 0) {
     throw createError({
@@ -47,7 +49,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Preserve existing tip from current PI metadata
-  const existingPI = await stripe.paymentIntents.retrieve(paymentIntentId)
+  const existingPI = await stripe.paymentIntents.retrieve(paymentIntentId, {}, stripeOptions)
   const existingTipAmount = parseFloat(existingPI.metadata?.tipAmount || '0')
   const combinedTaxRate = taxLineItems.reduce((sum, li) => sum + li.rate, 0)
   const tip = await validateTip(existingTipAmount, cartTotal, combinedTaxRate, simplifiedCartItems)
@@ -67,7 +69,6 @@ export default defineEventHandler(async (event) => {
   // Update payment intent with new amount and coupon metadata
   const result = await stripe.paymentIntents.update(paymentIntentId, {
     amount: finalAmountCents,
-    customer: stripeCustomerId,
     metadata: {
       couponCode: couponResult.couponCode,
       couponDiscountAmount: couponResult.discountAmount.toFixed(2),
@@ -81,10 +82,9 @@ export default defineEventHandler(async (event) => {
       serviceChargeTaxAmount: tip.serviceChargeTaxAmount.toFixed(2),
       serviceChargeTaxDetails: JSON.stringify(tip.serviceChargeTaxDetails)
     }
-  })
+  }, stripeOptions)
 
   // Update the existing pending_carts row with validated cart items
-  const db = useDB()
   await db.update(pendingCarts)
     .set({
       paymentIntentId,
