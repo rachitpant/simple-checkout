@@ -39,7 +39,8 @@ export default defineEventHandler(async (event) => {
       created: p.created,
       description: p.description,
       failureCode: p.failure_code,
-      failureMessage: p.failure_message
+      failureMessage: p.failure_message,
+      destination: typeof p.destination === 'string' ? p.destination : (p.destination as Stripe.BankAccount | null)?.id || null
     })),
     hasMore: payouts.has_more
   }

@@ -12,6 +12,7 @@ const showAdvanced = ref(false)
 // Account status
 const chargesEnabled = ref(true)
 const payoutsEnabled = ref(true)
+const timezone = ref('')
 
 // Balance
 const balance = ref({ available: 0, pending: 0, currency: 'usd' })
@@ -48,6 +49,7 @@ const payouts = ref<{
   description: string | null
   failureCode: string | null
   failureMessage: string | null
+  destination: string | null
 }[]>([])
 const hasMore = ref(false)
 const loadingMore = ref(false)
@@ -99,7 +101,7 @@ onMounted(async () => {
   try {
     const [balanceRes, scheduleRes, payoutsRes] = await Promise.all([
       $fetch<{ data: typeof balance.value }>('/api/admin/payouts/balance'),
-      $fetch<{ data: { chargesEnabled: boolean, payoutsEnabled: boolean, statementDescriptor: string, businessProfile: typeof businessProfile.value, schedule: typeof schedule.value, bankAccounts: BankAccount[] } }>('/api/admin/payouts/schedule'),
+      $fetch<{ data: { chargesEnabled: boolean, payoutsEnabled: boolean, statementDescriptor: string, businessProfile: typeof businessProfile.value, schedule: typeof schedule.value, bankAccounts: BankAccount[], timezone: string | null } }>('/api/admin/payouts/schedule'),
       $fetch<{ data: typeof payouts.value, hasMore: boolean }>('/api/admin/payouts')
     ])
     balance.value = balanceRes.data
@@ -109,6 +111,7 @@ onMounted(async () => {
     statementDescriptor.value = scheduleRes.data.statementDescriptor
     schedule.value = scheduleRes.data.schedule
     bankAccounts.value = scheduleRes.data.bankAccounts
+    if (scheduleRes.data.timezone) timezone.value = scheduleRes.data.timezone
     payouts.value = payoutsRes.data
     hasMore.value = payoutsRes.hasMore
   }
@@ -195,7 +198,9 @@ function formatCurrency(amount: number) {
   return `$${amount.toFixed(2)}`
 }
 function formatDate(timestamp: number) {
-  return new Date(timestamp * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }
+  if (timezone.value) opts.timeZone = timezone.value
+  return new Date(timestamp * 1000).toLocaleDateString('en-US', opts)
 }
 function formatSchedule() {
   switch (schedule.value.interval) {
@@ -378,6 +383,9 @@ const statusClass = (status: string) => ({
                 Type
               </th>
               <th class="px-6 py-3">
+                Bank Account
+              </th>
+              <th class="px-6 py-3">
                 Description
               </th>
             </tr>
@@ -407,6 +415,14 @@ const statusClass = (status: string) => ({
                 {{ payout.automatic ? 'Auto' : 'Manual' }}
               </td>
               <td class="px-6 py-3 text-gray-500">
+                <template v-if="payout.destination">
+                  {{ bankAccounts.find(b => b.id === payout.destination)?.bankName || 'Bank' }} ****{{ bankAccounts.find(b => b.id === payout.destination)?.last4 || '—' }}
+                </template>
+                <template v-else>
+                  -
+                </template>
+              </td>
+              <td class="px-6 py-3 text-gray-500">
                 {{ payout.description || '-' }}
                 <div
                   v-if="payout.failureMessage"
@@ -418,7 +434,7 @@ const statusClass = (status: string) => ({
             </tr>
             <tr v-if="payouts.length === 0">
               <td
-                colspan="6"
+                colspan="7"
                 class="px-6 py-8 text-center text-gray-500"
               >
                 No payouts yet

@@ -29,6 +29,7 @@ export default defineEventHandler(async (event) => {
   return {
     data: {
       accountId,
+      timezone: settings.timezone,
       chargesEnabled: account.charges_enabled,
       payoutsEnabled: account.payouts_enabled,
       statementDescriptor: account.settings?.payments?.statement_descriptor || '',
