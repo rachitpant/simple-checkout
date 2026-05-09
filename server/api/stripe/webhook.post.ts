@@ -459,10 +459,11 @@ async function handleRefundCreated(refund: Stripe.Refund) {
 
   try {
     console.log('Refund created:', refund.id)
-    if (refund.metadata?.reason == 'Order cancelled'
-      || refund.metadata?.reason == 'Order cancelled by admin'
-      || refund.metadata?.reason.includes('Manual refund by admin')
-      || refund.metadata?.reason.includes('Restaurant updated the order')) {
+    const refundReason = refund.metadata?.reason
+    if (refundReason === 'Order cancelled'
+      || refundReason === 'Order cancelled by admin'
+      || refundReason?.includes('Manual refund by admin')
+      || refundReason?.includes('Restaurant updated the order')) {
       console.log('Skipping adding refund to table in webhook. Refund id:', refund.id)
       console.log('Skipped refund reason:', refund.metadata?.reason)
       return // Do not process refunds for admin-initiated refunds, entries are inserted from the endpoint.
