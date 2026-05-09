@@ -157,6 +157,8 @@ export const orders = sqliteTable('orders', {
   editNote: text('edit_note'),
   viewed: integer('viewed', { mode: 'boolean' }).notNull().default(false),
   stripeAccountId: text('stripe_account_id'),
+  stripeChargeId: text('stripe_charge_id'),
+  stripeFee: real('stripe_fee'),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
@@ -213,6 +215,7 @@ export const refunds = sqliteTable('refunds', {
   refundReference: text('refund_reference'),
   reason: text('reason'),
   source: text('source').notNull().default('manual'), // 'edit' | 'manual' | 'cancel'
+  arn: text('arn'),
   refundInitiatedOn: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)

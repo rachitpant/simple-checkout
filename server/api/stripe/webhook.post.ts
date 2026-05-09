@@ -4,10 +4,10 @@ import Stripe from 'stripe'
 import { eq, and } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { useDB } from '~~/server/database'
-import { orders, orderItems, menuItems, users, refunds, pendingCarts } from '~~/server/database/schema'
+import { orders, orderItems, menuItems, users, refunds, pendingCarts, restaurantSettings } from '~~/server/database/schema'
 import { sendOrderConfirmationEmail, formatSelectedOptions, formatPickupTime } from '~~/server/services/orderEmail'
-import { restaurantSettings } from '~~/server/database/schema'
 import { incrementCouponUsage } from '~~/server/utils/couponUtils'
+import type { PendingCartItem } from '~~/types'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -40,8 +40,8 @@ async function getRawRequestBody(event: H3Event): Promise<string> {
       return body?.toString() || ''
     }
   }
-  catch (err: any) {
-    console.error('Error reading request body:', err.message)
+  catch (err) {
+    console.error('Error reading request body:', (err as Error).message)
     const body = await readRawBody(event, false)
     return body?.toString() || ''
   }
@@ -70,8 +70,8 @@ export default defineEventHandler(async (event) => {
       webhookSecret
     )
   }
-  catch (err: any) {
-    console.error('Webhook signature verification failed:', err.message)
+  catch (err) {
+    console.error('Webhook signature verification failed:', (err as Error).message)
     throw createError({
       statusCode: 400,
       message: 'Webhook signature verification failed'
@@ -92,6 +92,11 @@ export default defineEventHandler(async (event) => {
     case 'refund.created':
       const refund = stripeEvent.data.object as Stripe.Refund
       await handleRefundCreated(refund)
+      break
+
+    case 'refund.updated':
+      const updatedRefund = stripeEvent.data.object as Stripe.Refund
+      await handleRefundUpdated(updatedRefund)
       break
 
     default:
@@ -125,17 +130,9 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
       throw new Error('No cart items found for payment intent')
     }
 
-    let cartItems: Array<{
-      menuItemId: number
-      price: number
-      quantity: number
-      selectedOptions?: any[]
-      specialInstructions?: string
-    }>
-
     // Prefer validatedCartItems (server-validated prices), fall back to cartItems
     const itemsJson = pendingCart.validatedCartItems || pendingCart.cartItems
-    cartItems = JSON.parse(itemsJson)
+    const cartItems: PendingCartItem[] = JSON.parse(itemsJson)
 
     if (!cartItems || cartItems.length === 0) {
       throw new Error('Cart items are empty')
@@ -238,7 +235,7 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
       const lineTotal = (cartItem.price * cartItem.quantity).toFixed(2)
       return {
         name: item?.name || 'Unknown Item',
-        options: formatSelectedOptions(cartItem.selectedOptions as any),
+        options: formatSelectedOptions(cartItem.selectedOptions),
         specialInstructions: cartItem.specialInstructions || '',
         quantity: cartItem.quantity,
         lineTotal
@@ -377,7 +374,26 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
       }
       catch (stripeError) {
         console.error('Failed to update payment intent metadata:', stripeError)
-        // Don't throw here as the order was successfully created
+      }
+
+      // Save Stripe charge ID and processing fee
+      try {
+        const chargeId = typeof paymentIntent.latest_charge === 'string'
+          ? paymentIntent.latest_charge
+          : (paymentIntent.latest_charge as Stripe.Charge | null)?.id
+        if (chargeId) {
+          const charge = await stripe.charges.retrieve(chargeId, { expand: ['balance_transaction'] }, stripeOptions)
+          const balanceTx = charge.balance_transaction as Stripe.BalanceTransaction | null
+          await db.update(orders)
+            .set({
+              stripeChargeId: chargeId,
+              stripeFee: balanceTx?.fee != null ? balanceTx.fee / 100 : null
+            })
+            .where(eq(orders.id, newOrder.id))
+        }
+      }
+      catch (feeError) {
+        console.error('Failed to fetch Stripe charge/fee:', feeError)
       }
 
       console.log(`Order ${newOrder.id} created successfully for payment intent ${paymentIntent.id}`)
@@ -445,11 +461,8 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
 
     return newOrder
   }
-  catch (error: any) {
+  catch (error) {
     console.error('Error processing payment success:', error)
-
-    // You might want to implement retry logic or dead letter queue here
-    // For now, we'll just log the error and continue
     throw error
   }
 }
@@ -510,10 +523,10 @@ async function handleRefundCreated(refund: Stripe.Refund) {
     // Insert refund record
     await db.insert(refunds).values({
       orderId: order.id,
-      amount: refund.amount / 100, // Convert from cents
+      amount: refund.amount / 100,
       reason: refund.metadata?.reason || refund.reason || 'other',
       refundReference: refund.id,
-      refundInitiatedOn: new Date()
+      arn: getRefundArn(refund)
     })
 
     console.log(`Refund processed for order ${order.id}`)
@@ -522,4 +535,21 @@ async function handleRefundCreated(refund: Stripe.Refund) {
     console.error('Error processing refund:', error)
     throw error
   }
+}
+
+function getRefundArn(refund: Stripe.Refund): string | null {
+  const details = refund.destination_details as { card?: { reference?: string, reference_type?: string } } | null
+  const card = details?.card
+  if (card?.reference_type === 'acquirer_reference_number') return card.reference ?? null
+  return null
+}
+
+async function handleRefundUpdated(refund: Stripe.Refund) {
+  const arn = getRefundArn(refund)
+  if (!arn) return
+
+  const db = useDB()
+  await db.update(refunds)
+    .set({ arn })
+    .where(eq(refunds.refundReference, refund.id))
 }

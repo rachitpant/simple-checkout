@@ -29,8 +29,12 @@ interface TaxDetail { categoryId: number, categoryName: string, rate: number, ta
 
 function parseTaxJson(json: string | null | undefined): TaxDetail[] {
   if (!json) return []
-  try { return JSON.parse(json as string) }
-  catch { return [] }
+  try {
+    return JSON.parse(json)
+  }
+  catch {
+    return []
+  }
 }
 
 const parsedTaxDetails = computed<TaxDetail[]>(() => parseTaxJson(order.value?.taxDetails))
@@ -228,9 +232,10 @@ const submitEdit = async () => {
     await fetchRefunds()
     closeEditModal()
   }
-  catch (error: any) {
+  catch (error) {
     console.error('Error editing order:', error)
-    showInfoToast(error?.data?.message || 'Failed to update order')
+    const e = error as { data?: { message?: string }, message?: string }
+    showInfoToast(e?.data?.message || e?.message || 'Failed to update order')
   }
   finally {
     isSubmittingEdit.value = false
@@ -547,7 +552,7 @@ definePageMeta({ layout: 'dashboard' })
                 </tr>
                 <tr class="bg-red-50 border-t border-red-200">
                   <td colspan="3" class="px-4 py-3 text-right font-semibold text-gray-900">
-                    Net to Restaurant:
+                    Balance Amount:
                   </td>
                   <td class="px-4 py-3 font-bold text-gray-900 text-base">
                     ${{ (order.orderTotal - totalOrderRefunds).toFixed(2) }}
@@ -559,6 +564,8 @@ definePageMeta({ layout: 'dashboard' })
         </div>
       </div>
 
+      <!-- Right column: Customer + Payment Processor -->
+      <div class="flex flex-col gap-6">
       <!-- Customer Information -->
       <div class="bg-white shadow rounded-lg p-6">
         <h2 class="text-lg font-semibold text-gray-900 mb-4">
@@ -609,6 +616,39 @@ definePageMeta({ layout: 'dashboard' })
           </div>
         </div>
       </div>
+
+      <!-- Payment Processor Fees -->
+      <div
+        v-if="order.stripeFee != null || order.stripeChargeId"
+        class="bg-white shadow rounded-lg p-6"
+      >
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">
+          Payment Processing
+        </h2>
+        <div class="space-y-2 text-sm">
+          <div
+            v-if="order.stripeFee != null"
+            class="flex justify-between"
+          >
+            <span class="text-gray-500">Processor Fee</span>
+            <span class="font-medium text-gray-900">-${{ order.stripeFee.toFixed(2) }}</span>
+          </div>
+          <div
+            v-if="order.stripeFee != null"
+            class="flex justify-between border-t border-gray-200 pt-2"
+          >
+            <span class="text-gray-500">Net after fees</span>
+            <span class="font-semibold text-gray-900">${{ (remainingBalance - (order.stripeFee || 0)).toFixed(2) }}</span>
+          </div>
+          <div
+            v-if="order.stripeChargeId"
+            class="text-xs text-gray-400 pt-1"
+          >
+            Charge: {{ order.stripeChargeId }}
+          </div>
+        </div>
+      </div>
+      </div><!-- end right column -->
     </div>
 
     <!-- Refund History Section -->
@@ -671,12 +711,9 @@ definePageMeta({ layout: 'dashboard' })
                   {{ refund.source === 'edit' ? 'Order edit' : refund.source === 'cancel' ? 'Cancellation' : refund.source === 'manual' ? 'Manual' : '—' }}
                 </span>
               </p>
-              <p
-                v-if="refund.refundReference"
-                class="text-gray-600"
-              >
-                <span class="font-medium">Stripe ID:</span>
-                {{ refund.refundReference }}
+              <p class="text-gray-600">
+                <span class="font-medium">ARN:</span>
+                {{ refund.arn || 'Pending' }}
               </p>
             </div>
             <div>

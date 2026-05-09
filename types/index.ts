@@ -54,6 +54,25 @@ export type TipTaxItemOverride = typeof tipTaxItemOverrides.$inferSelect
 export type ServiceChargeTaxCategory = typeof serviceChargeTaxCategories.$inferSelect
 export type ServiceChargeTaxItemOverride = typeof serviceChargeTaxItemOverrides.$inferSelect
 
+export type ItemTaxDetail = {
+  categoryId: number
+  categoryName: string
+  rate: number
+  taxableAmount: number
+  taxAmount: number
+}
+
+export type PendingCartItem = {
+  menuItemId: number
+  price: number
+  quantity: number
+  selectedOptions?: SelectedCartOption[]
+  specialInstructions?: string
+  taxDetails?: ItemTaxDetail[]
+  tipTaxDetails?: ItemTaxDetail[]
+  serviceChargeTaxDetails?: ItemTaxDetail[]
+}
+
 export type TaxAppliesTo = 'all' | 'takeout' | 'dinein'
 
 export interface TaxCategoryWithOverrides extends TaxCategory {
