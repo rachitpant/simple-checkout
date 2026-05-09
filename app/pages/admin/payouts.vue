@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, nextTick } from 'vue'
+import { loadConnectAndInitialize } from '@stripe/connect-js/pure'
 
 definePageMeta({ layout: 'dashboard' })
 
@@ -32,16 +33,21 @@ const scheduleForm = ref({ ...schedule.value })
 // Bank accounts
 type BankAccount = { id: string, bankName: string, last4: string, routingNumber: string, currency: string, defaultForCurrency: boolean }
 const bankAccounts = ref<BankAccount[]>([])
-const deletingBankId = ref('')
-const settingDefaultBankId = ref('')
-const addingBank = ref(false)
 
 // Payouts history
 const payouts = ref<{
-  id: string, amount: number, currency: string, status: string,
-  method: string, type: string, automatic: boolean,
-  arrivalDate: number, created: number, description: string | null,
-  failureCode: string | null, failureMessage: string | null
+  id: string
+  amount: number
+  currency: string
+  status: string
+  method: string
+  type: string
+  automatic: boolean
+  arrivalDate: number
+  created: number
+  description: string | null
+  failureCode: string | null
+  failureMessage: string | null
 }[]>([])
 const hasMore = ref(false)
 const loadingMore = ref(false)
@@ -54,6 +60,40 @@ const payoutDestination = ref('')
 const creatingPayout = ref(false)
 
 const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+const stripeConnectContainer = ref<HTMLElement | null>(null)
+async function toggleAdvanced() {
+  showAdvanced.value = !showAdvanced.value
+  if (showAdvanced.value) {
+    await nextTick()
+    await initStripeConnect()
+  }
+}
+
+async function initStripeConnect() {
+  const config = useRuntimeConfig()
+  const stripeConnect = await loadConnectAndInitialize({
+    publishableKey: config.public.stripePublishableKey,
+    fetchClientSecret: async () => {
+      const res = await $fetch<{ clientSecret: string }>('/api/admin/payouts/account-session', { method: 'POST' })
+      return res.clientSecret
+    },
+    appearance: {
+      overlays: 'dialog',
+      variables: {
+        colorPrimary: '#1e3a5f',
+        colorBackground: '#f9fafb',
+        formBackgroundColor: '#ffffff',
+        borderRadius: '8px'
+      }
+    }
+  })
+
+  if (stripeConnectContainer.value) {
+    stripeConnectContainer.value.innerHTML = ''
+  }
+  const accountManagement = stripeConnect.create('account-management')
+  stripeConnectContainer.value?.appendChild(accountManagement)
+}
 
 onMounted(async () => {
   try {
@@ -81,26 +121,7 @@ onMounted(async () => {
   }
 })
 
-
-
 // Business profile
-async function saveProfile() {
-  saving.value = true
-  error.value = ''
-  try {
-    await $fetch('/api/admin/payouts/business-profile', { method: 'PUT', body: profileForm.value })
-    businessProfile.value = { ...profileForm.value }
-    showProfileModal.value = false
-  }
-  catch (err: unknown) {
-    const e = err as { data?: { message?: string }, message?: string }
-    error.value = e.data?.message || e.message || 'Failed to save profile'
-  }
-  finally {
-    saving.value = false
-  }
-}
-
 // Schedule
 function openScheduleModal() {
   scheduleForm.value = { ...schedule.value }
@@ -122,63 +143,6 @@ async function saveSchedule() {
   finally {
     saving.value = false
   }
-}
-
-
-// Bank account management
-
-async function addBankAccount() {
-  addingBank.value = true
-  error.value = ''
-  try {
-    const res = await $fetch<{ url: string }>('/api/admin/payouts/account-link', { method: 'POST' })
-    window.location.href = res.url
-  }
-  catch (err: unknown) {
-    const e = err as { data?: { message?: string }, message?: string }
-    error.value = e.data?.message || e.message || 'Failed to open bank account setup'
-    addingBank.value = false
-  }
-}
-async function setDefaultBank(id: string) {
-  settingDefaultBankId.value = id
-  try {
-    await $fetch(`/api/admin/payouts/bank-account/${id}`, { method: 'PUT' })
-    bankAccounts.value = bankAccounts.value.map(b => ({ ...b, defaultForCurrency: b.id === id }))
-  }
-  catch (err: unknown) {
-    const e = err as { data?: { message?: string }, message?: string }
-    error.value = e.data?.message || e.message || 'Failed to set default'
-  }
-  finally {
-    settingDefaultBankId.value = ''
-  }
-}
-async function removeBank(id: string) {
-  if (!confirm('Remove this bank account?')) return
-  deletingBankId.value = id
-  try {
-    await $fetch(`/api/admin/payouts/bank-account/${id}`, { method: 'DELETE' })
-    bankAccounts.value = bankAccounts.value.filter(b => b.id !== id)
-  }
-  catch (err: unknown) {
-    const e = err as { data?: { message?: string }, message?: string }
-    error.value = e.data?.message || e.message || 'Failed to remove bank account'
-  }
-  finally {
-    deletingBankId.value = ''
-  }
-}
-
-// Bank logo color based on bank name
-function bankColor(name: string): string {
-  const colors = ['bg-blue-600', 'bg-indigo-600', 'bg-purple-600', 'bg-green-600', 'bg-red-600', 'bg-orange-500', 'bg-teal-600', 'bg-cyan-600']
-  let hash = 0
-  for (const c of name) hash = (hash * 31 + c.charCodeAt(0)) & 0xffffffff
-  return colors[Math.abs(hash) % colors.length]!
-}
-function bankInitials(name: string): string {
-  return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || '??'
 }
 
 // Manual payout
@@ -227,7 +191,9 @@ async function loadMore() {
   finally { loadingMore.value = false }
 }
 
-function formatCurrency(amount: number) { return `$${amount.toFixed(2)}` }
+function formatCurrency(amount: number) {
+  return `$${amount.toFixed(2)}`
+}
 function formatDate(timestamp: number) {
   return new Date(timestamp * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
@@ -240,10 +206,13 @@ function formatSchedule() {
     default: return schedule.value.interval
   }
 }
-function capitalize(s: string) { return s.charAt(0).toUpperCase() + s.slice(1) }
+function capitalize(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
 function ordinal(n: number) {
-  const s = ['th', 'st', 'nd', 'rd'], v = n % 100
-  return n + (s[(v - 20) % 10] || s[v] || s[0])
+  const s = ['th', 'st', 'nd', 'rd']
+  const v = n % 100
+  return n + (s[(v - 20) % 10] ?? s[v] ?? 'th')
 }
 const statusClass = (status: string) => ({
   paid: 'bg-green-100 text-green-700',
@@ -260,22 +229,46 @@ const statusClass = (status: string) => ({
       Payouts & Finances
     </h1>
 
-    <div v-if="loading" class="text-center text-gray-500 py-8">Loading...</div>
-    <div v-if="error" class="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700 mb-4">{{ error }}</div>
+    <div
+      v-if="loading"
+      class="text-center text-gray-500 py-8"
+    >
+      Loading...
+    </div>
+    <div
+      v-if="error"
+      class="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700 mb-4"
+    >
+      {{ error }}
+    </div>
 
     <!-- Onboarding banners -->
-    <div v-if="!loading && !chargesEnabled" class="p-4 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800 mb-4 flex items-start gap-3">
+    <div
+      v-if="!loading && !chargesEnabled"
+      class="p-4 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800 mb-4 flex items-start gap-3"
+    >
       <span class="text-lg">⚠️</span>
       <div>
-        <p class="font-semibold">Payments not yet active</p>
-        <p class="mt-1">Your Stripe account setup is incomplete. Complete onboarding in the Stripe dashboard to start accepting payments.</p>
+        <p class="font-semibold">
+          Payments not yet active
+        </p>
+        <p class="mt-1">
+          Your Stripe account setup is incomplete. Complete onboarding in the Stripe dashboard to start accepting payments.
+        </p>
       </div>
     </div>
-    <div v-if="!loading && chargesEnabled && !payoutsEnabled" class="p-4 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800 mb-4 flex items-start gap-3">
+    <div
+      v-if="!loading && chargesEnabled && !payoutsEnabled"
+      class="p-4 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800 mb-4 flex items-start gap-3"
+    >
       <span class="text-lg">⚠️</span>
       <div>
-        <p class="font-semibold">Payouts not yet active</p>
-        <p class="mt-1">Payments are working but payouts to your bank are paused. Complete your Stripe account verification to enable payouts.</p>
+        <p class="font-semibold">
+          Payouts not yet active
+        </p>
+        <p class="mt-1">
+          Payments are working but payouts to your bank are paused. Complete your Stripe account verification to enable payouts.
+        </p>
       </div>
     </div>
 
@@ -283,21 +276,42 @@ const statusClass = (status: string) => ({
       <!-- Balance Cards -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div class="bg-white shadow rounded-lg p-6">
-          <div class="text-sm text-gray-500">Available Balance</div>
-          <div class="text-3xl font-bold text-green-700 mt-1">{{ formatCurrency(balance.available) }}</div>
-          <button v-if="balance.available > 0 && payoutsEnabled" class="mt-3 text-sm text-primary hover:text-primary-dark" @click="openPayoutModal">
+          <div class="text-sm text-gray-500">
+            Available Balance
+          </div>
+          <div class="text-3xl font-bold text-green-700 mt-1">
+            {{ formatCurrency(balance.available) }}
+          </div>
+          <button
+            v-if="balance.available > 0 && payoutsEnabled"
+            class="mt-3 text-sm text-primary hover:text-primary-dark"
+            @click="openPayoutModal"
+          >
             Pay out now
           </button>
         </div>
         <div class="bg-white shadow rounded-lg p-6">
-          <div class="text-sm text-gray-500">Pending Balance</div>
-          <div class="text-3xl font-bold text-gray-900 mt-1">{{ formatCurrency(balance.pending) }}</div>
-          <p class="mt-2 text-xs text-gray-400">Funds in transit (typically 2 business days)</p>
+          <div class="text-sm text-gray-500">
+            Pending Balance
+          </div>
+          <div class="text-3xl font-bold text-gray-900 mt-1">
+            {{ formatCurrency(balance.pending) }}
+          </div>
+          <p class="mt-2 text-xs text-gray-400">
+            Funds in transit (typically 2 business days)
+          </p>
         </div>
         <div class="bg-white shadow rounded-lg p-6">
-          <div class="text-sm text-gray-500">Payout Schedule</div>
-          <div class="text-lg font-semibold text-gray-900 mt-1">{{ formatSchedule() }}</div>
-          <button class="mt-3 text-sm text-primary hover:text-primary-dark" @click="openScheduleModal">
+          <div class="text-sm text-gray-500">
+            Payout Schedule
+          </div>
+          <div class="text-lg font-semibold text-gray-900 mt-1">
+            {{ formatSchedule() }}
+          </div>
+          <button
+            class="mt-3 text-sm text-primary hover:text-primary-dark"
+            @click="openScheduleModal"
+          >
             Change schedule
           </button>
         </div>
@@ -305,180 +319,208 @@ const statusClass = (status: string) => ({
 
       <!-- More / Advanced Settings toggle -->
       <button
-        class="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-900 mb-4 group"
-        @click="showAdvanced = !showAdvanced"
+        class="flex items-center text-sm font-medium text-gray-600 hover:text-gray-900 mb-4 group"
+        @click="toggleAdvanced"
       >
         <svg
           class="w-4 h-4 transition-transform"
           :class="showAdvanced ? 'rotate-180' : ''"
-          fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
         >
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M19 9l-7 7-7-7"
+          />
         </svg>
-        {{ showAdvanced ? 'Hide settings' : 'More settings' }}
+        {{ showAdvanced ? '&nbsp;Hide' : '&nbsp;Banking and Business details with' }}
+        <img
+          src="/stripe-wordmark.svg"
+          alt="Stripe"
+          class="h-5 inline-block align-middle"
+        >
       </button>
 
-      <!-- Advanced: Business Profile + Bank Accounts -->
+      <!-- Embedded Stripe Account Management -->
       <template v-if="showAdvanced">
-        <!-- Business Profile -->
-        <div class="bg-white shadow rounded-lg p-6 mb-6">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-medium text-gray-900">Business Profile</h2>
-            <button class="text-sm text-primary hover:text-primary-dark" :disabled="addingBank" @click="addBankAccount">Update via Stripe</button>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <div>
-              <p class="text-xs text-gray-500 mb-0.5">Business Name (on receipts)</p>
-              <p class="text-gray-900 font-medium">{{ businessProfile.name || '—' }}</p>
-            </div>
-            <div>
-              <p class="text-xs text-gray-500 mb-0.5">Statement Descriptor</p>
-              <p class="text-gray-900 font-medium font-mono">{{ statementDescriptor || '—' }}</p>
-              <p class="text-xs text-gray-400 mt-0.5">Appears on customer bank statements</p>
-            </div>
-            <div>
-              <p class="text-xs text-gray-500 mb-0.5">Support Email</p>
-              <p class="text-gray-900">{{ businessProfile.supportEmail || '—' }}</p>
-            </div>
-            <div>
-              <p class="text-xs text-gray-500 mb-0.5">Support Phone</p>
-              <p class="text-gray-900">{{ businessProfile.supportPhone || '—' }}</p>
-            </div>
-            <div>
-              <p class="text-xs text-gray-500 mb-0.5">Support URL</p>
-              <p class="text-gray-900">{{ businessProfile.supportUrl || '—' }}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bank Accounts -->
-        <div class="bg-white shadow rounded-lg p-6 mb-6">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-medium text-gray-900">Bank Accounts</h2>
-            <button class="text-sm text-primary hover:text-primary-dark" :disabled="addingBank" @click="addBankAccount">
-              {{ addingBank ? 'Redirecting...' : '+ Add account' }}
-            </button>
-          </div>
-          <div v-if="bankAccounts.length === 0" class="text-sm text-gray-500 py-2">No bank accounts added yet.</div>
-          <div class="space-y-2">
-            <div
-              v-for="ba in bankAccounts"
-              :key="ba.id"
-              class="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-            >
-              <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0" :class="bankColor(ba.bankName || 'Bank')">
-                  <svg class="w-5 h-5 opacity-30 absolute" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M2 10h20M12 3L2 10h20L12 3zM4 10v9m4-9v9m4-9v9m4-9v9M2 19h20" />
-                  </svg>
-                  <span class="relative">{{ bankInitials(ba.bankName || 'Bank') }}</span>
-                </div>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-sm font-medium text-gray-900">{{ ba.bankName || 'Bank Account' }}</span>
-                    <span v-if="ba.defaultForCurrency" class="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">Default</span>
-                  </div>
-                  <span class="text-xs text-gray-500">****{{ ba.last4 }} · {{ ba.currency.toUpperCase() }}</span>
-                </div>
-              </div>
-              <div class="flex items-center gap-3 text-sm">
-                <button
-                  v-if="!ba.defaultForCurrency"
-                  class="text-gray-500 hover:text-primary"
-                  :disabled="settingDefaultBankId === ba.id"
-                  @click="setDefaultBank(ba.id)"
-                >
-                  {{ settingDefaultBankId === ba.id ? 'Setting...' : 'Set default' }}
-                </button>
-                <button
-                  v-if="!ba.defaultForCurrency"
-                  class="text-red-500 hover:text-red-700"
-                  :disabled="deletingBankId === ba.id"
-                  @click="removeBank(ba.id)"
-                >
-                  {{ deletingBankId === ba.id ? 'Removing...' : 'Remove' }}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <div
+          ref="stripeConnectContainer"
+          class="mb-6"
+        />
       </template>
 
       <!-- Payout History -->
       <div class="bg-white shadow rounded-lg overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-200">
-          <h2 class="text-lg font-medium text-gray-900">Payout History</h2>
+          <h2 class="text-lg font-medium text-gray-900">
+            Payout History
+          </h2>
         </div>
         <table class="w-full text-sm">
           <thead>
             <tr class="text-left text-gray-500 border-b border-gray-200">
-              <th class="px-6 py-3">Date</th>
-              <th class="px-6 py-3 text-right">Amount</th>
-              <th class="px-6 py-3">Status</th>
-              <th class="px-6 py-3">Arrival</th>
-              <th class="px-6 py-3">Type</th>
-              <th class="px-6 py-3">Description</th>
+              <th class="px-6 py-3">
+                Date
+              </th>
+              <th class="px-6 py-3 text-right">
+                Amount
+              </th>
+              <th class="px-6 py-3">
+                Status
+              </th>
+              <th class="px-6 py-3">
+                Arrival
+              </th>
+              <th class="px-6 py-3">
+                Type
+              </th>
+              <th class="px-6 py-3">
+                Description
+              </th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="payout in payouts" :key="payout.id" class="border-b border-gray-100">
-              <td class="px-6 py-3 text-gray-900">{{ formatDate(payout.created) }}</td>
-              <td class="px-6 py-3 text-right font-medium text-gray-900">{{ formatCurrency(payout.amount) }}</td>
-              <td class="px-6 py-3">
-                <span class="text-xs px-2 py-0.5 rounded-full" :class="statusClass(payout.status)">{{ payout.status }}</span>
+            <tr
+              v-for="payout in payouts"
+              :key="payout.id"
+              class="border-b border-gray-100"
+            >
+              <td class="px-6 py-3 text-gray-900">
+                {{ formatDate(payout.created) }}
               </td>
-              <td class="px-6 py-3 text-gray-600">{{ formatDate(payout.arrivalDate) }}</td>
-              <td class="px-6 py-3 text-gray-500">{{ payout.automatic ? 'Auto' : 'Manual' }}</td>
+              <td class="px-6 py-3 text-right font-medium text-gray-900">
+                {{ formatCurrency(payout.amount) }}
+              </td>
+              <td class="px-6 py-3">
+                <span
+                  class="text-xs px-2 py-0.5 rounded-full"
+                  :class="statusClass(payout.status)"
+                >{{ payout.status }}</span>
+              </td>
+              <td class="px-6 py-3 text-gray-600">
+                {{ formatDate(payout.arrivalDate) }}
+              </td>
+              <td class="px-6 py-3 text-gray-500">
+                {{ payout.automatic ? 'Auto' : 'Manual' }}
+              </td>
               <td class="px-6 py-3 text-gray-500">
                 {{ payout.description || '-' }}
-                <div v-if="payout.failureMessage" class="text-xs text-red-600 mt-0.5">{{ payout.failureMessage }}</div>
+                <div
+                  v-if="payout.failureMessage"
+                  class="text-xs text-red-600 mt-0.5"
+                >
+                  {{ payout.failureMessage }}
+                </div>
               </td>
             </tr>
             <tr v-if="payouts.length === 0">
-              <td colspan="6" class="px-6 py-8 text-center text-gray-500">No payouts yet</td>
+              <td
+                colspan="6"
+                class="px-6 py-8 text-center text-gray-500"
+              >
+                No payouts yet
+              </td>
             </tr>
           </tbody>
         </table>
-        <div v-if="hasMore" class="px-6 py-3 border-t text-center">
-          <button class="text-sm text-primary hover:text-primary-dark" :disabled="loadingMore" @click="loadMore">
+        <div
+          v-if="hasMore"
+          class="px-6 py-3 border-t text-center"
+        >
+          <button
+            class="text-sm text-primary hover:text-primary-dark"
+            :disabled="loadingMore"
+            @click="loadMore"
+          >
             {{ loadingMore ? 'Loading...' : 'Load more' }}
           </button>
         </div>
       </div>
     </template>
 
-    <div v-if="false"
-    </div>
-
     <!-- Schedule Modal -->
-    <div v-if="showScheduleModal" class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50">
+    <div
+      v-if="showScheduleModal"
+      class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50"
+    >
       <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-1/2 lg:w-1/3 shadow-lg rounded-md bg-white">
-        <h3 class="text-lg font-medium text-gray-900 mb-4">Payout Schedule</h3>
-        <form class="space-y-4" @submit.prevent="saveSchedule">
+        <h3 class="text-lg font-medium text-gray-900 mb-4">
+          Payout Schedule
+        </h3>
+        <form
+          class="space-y-4"
+          @submit.prevent="saveSchedule"
+        >
           <div>
             <label class="label">Frequency</label>
-            <select v-model="scheduleForm.interval" class="input h-11">
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="manual">Manual (on-demand only)</option>
+            <select
+              v-model="scheduleForm.interval"
+              class="input h-11"
+            >
+              <option value="daily">
+                Daily
+              </option>
+              <option value="weekly">
+                Weekly
+              </option>
+              <option value="monthly">
+                Monthly
+              </option>
+              <option value="manual">
+                Manual (on-demand only)
+              </option>
             </select>
           </div>
           <div v-if="scheduleForm.interval === 'weekly'">
             <label class="label">Day of Week</label>
-            <select v-model="scheduleForm.weeklyAnchor" class="input h-11">
-              <option v-for="day in weekdays" :key="day" :value="day">{{ capitalize(day) }}</option>
+            <select
+              v-model="scheduleForm.weeklyAnchor"
+              class="input h-11"
+            >
+              <option
+                v-for="day in weekdays"
+                :key="day"
+                :value="day"
+              >
+                {{ capitalize(day) }}
+              </option>
             </select>
           </div>
           <div v-if="scheduleForm.interval === 'monthly'">
             <label class="label">Day of Month</label>
-            <input v-model.number="scheduleForm.monthlyAnchor" type="number" min="1" max="31" class="input" />
-            <p class="mt-1 text-xs text-gray-500">For months with fewer days, payout happens on the last day.</p>
+            <input
+              v-model.number="scheduleForm.monthlyAnchor"
+              type="number"
+              min="1"
+              max="31"
+              class="input"
+            >
+            <p class="mt-1 text-xs text-gray-500">
+              For months with fewer days, payout happens on the last day.
+            </p>
           </div>
-          <div v-if="error" class="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">{{ error }}</div>
+          <div
+            v-if="error"
+            class="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700"
+          >
+            {{ error }}
+          </div>
           <div class="flex justify-end space-x-3 pt-4">
-            <button type="button" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50" @click="showScheduleModal = false">Cancel</button>
-            <button type="submit" :disabled="saving" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-dark disabled:opacity-50">
+            <button
+              type="button"
+              class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
+              @click="showScheduleModal = false"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              :disabled="saving"
+              class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-dark disabled:opacity-50"
+            >
               {{ saving ? 'Saving...' : 'Update Schedule' }}
             </button>
           </div>
@@ -487,31 +529,76 @@ const statusClass = (status: string) => ({
     </div>
 
     <!-- Manual Payout Modal -->
-    <div v-if="showPayoutModal" class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50">
+    <div
+      v-if="showPayoutModal"
+      class="fixed inset-0 bg-gray-600/50 overflow-y-auto h-full w-full z-50"
+    >
       <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-1/2 lg:w-1/3 shadow-lg rounded-md bg-white">
-        <h3 class="text-lg font-medium text-gray-900 mb-4">Create Manual Payout</h3>
-        <form class="space-y-4" @submit.prevent="createPayout">
+        <h3 class="text-lg font-medium text-gray-900 mb-4">
+          Create Manual Payout
+        </h3>
+        <form
+          class="space-y-4"
+          @submit.prevent="createPayout"
+        >
           <div>
             <label class="label">Amount ($)</label>
-            <input v-model.number="payoutAmount" type="number" min="0.01" :max="balance.available" step="0.01" required class="input" />
-            <p class="mt-1 text-xs text-gray-500">Available: {{ formatCurrency(balance.available) }}</p>
+            <input
+              v-model.number="payoutAmount"
+              type="number"
+              min="0.01"
+              :max="balance.available"
+              step="0.01"
+              required
+              class="input"
+            >
+            <p class="mt-1 text-xs text-gray-500">
+              Available: {{ formatCurrency(balance.available) }}
+            </p>
           </div>
           <div v-if="bankAccounts.length > 1">
             <label class="label">Destination</label>
-            <select v-model="payoutDestination" class="input h-11">
-              <option v-for="ba in bankAccounts" :key="ba.id" :value="ba.id">
+            <select
+              v-model="payoutDestination"
+              class="input h-11"
+            >
+              <option
+                v-for="ba in bankAccounts"
+                :key="ba.id"
+                :value="ba.id"
+              >
                 {{ ba.bankName || 'Bank' }} ****{{ ba.last4 }}{{ ba.defaultForCurrency ? ' (default)' : '' }}
               </option>
             </select>
           </div>
           <div>
             <label class="label">Description (optional)</label>
-            <input v-model="payoutDescription" type="text" placeholder="e.g., Weekly payout" class="input" />
+            <input
+              v-model="payoutDescription"
+              type="text"
+              placeholder="e.g., Weekly payout"
+              class="input"
+            >
           </div>
-          <div v-if="error" class="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">{{ error }}</div>
+          <div
+            v-if="error"
+            class="p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700"
+          >
+            {{ error }}
+          </div>
           <div class="flex justify-end space-x-3 pt-4">
-            <button type="button" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50" @click="showPayoutModal = false">Cancel</button>
-            <button type="submit" :disabled="creatingPayout || payoutAmount <= 0 || payoutAmount > balance.available" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-dark disabled:opacity-50">
+            <button
+              type="button"
+              class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
+              @click="showPayoutModal = false"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              :disabled="creatingPayout || payoutAmount <= 0 || payoutAmount > balance.available"
+              class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary-dark disabled:opacity-50"
+            >
               {{ creatingPayout ? 'Processing...' : `Pay out ${formatCurrency(payoutAmount)}` }}
             </button>
           </div>
