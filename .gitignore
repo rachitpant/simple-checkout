@@ -29,6 +29,4 @@ dist-ssr
 /*credentials.csv
 /.wrangler/
 
-STRIPE-CONNECT-INTEGRATION.md
-STRIPE-CONNECT-NOTES.md
-STRIPE-CONNECT-SETUP.md
+docs/live-docs/
