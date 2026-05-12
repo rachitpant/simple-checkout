@@ -776,14 +776,14 @@ const handlePasswordReset = async () => {
             </div>
           </div>
           <p
-            v-if="!isStoreOpen && cartStore.cart.length > 0"
+            v-if="!isStoreOpen && !cartStore.isPreorder && cartStore.cart.length > 0"
             class="text-sm text-red-600 text-center mb-2"
           >
             {{ restaurantStatus?.message || 'Restaurant is currently closed' }}
           </p>
           <button
             class="w-full bg-blue-600 text-white py-3 rounded-full font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            :disabled="cartStore.cart.length === 0 || !isStoreOpen"
+            :disabled="cartStore.cart.length === 0 || (!isStoreOpen && !cartStore.isPreorder)"
             @click="proceedToCheckout"
           >
             Proceed to Checkout

@@ -2,10 +2,10 @@
 import { ShoppingCart, Plus, Minus, Loader, Check, AlertCircle, Clock, MessageSquare, X, SlidersHorizontal } from 'lucide-vue-next'
 import { ref, computed } from 'vue'
 import { useMenuStore } from '~/stores/menuStore'
-import { isItemCurrentlyAvailable, getScheduleLabel } from '~/composables/useAvailability'
+import { isItemCurrentlyAvailable, isItemAvailableAtTime, getScheduleLabel } from '~/composables/useAvailability'
 import { parseOptions, getOptionsSurcharge } from '~/utils/optionUtils'
 import { ItemUnavailableError } from '~~/types'
-import type { MenuItem, MenuCategoryWithItems, MenuItemWithFilters, MenuItemOptionGroup, SelectedCartOption } from '~~/types'
+import type { MenuItem, MenuItemWithFilters, MenuItemOptionGroup, SelectedCartOption } from '~~/types'
 
 useHead({
   title: 'Our Menu — Your Store Name',
@@ -35,9 +35,24 @@ const cart = useCartStore()
 // Fetch categorized menu
 await useAsyncData('menu', () => menuStore.fetchMenu())
 
+interface PreorderShiftInfo {
+  shiftIndex: number
+  openTime: string
+  closeTime: string
+  label: string
+}
+
+interface RestaurantStatus {
+  isOpen: boolean
+  message: string
+  lastOrderTime?: string
+  timezone?: string
+  preorder?: PreorderShiftInfo
+}
+
 // Fetch restaurant status
 const { data: restaurantStatus } = await useAsyncData('restaurant-status', () =>
-  $fetch<{ isOpen: boolean, message: string, lastOrderTime?: string, timezone?: string }>('/api/restaurant-status')
+  $fetch<RestaurantStatus>('/api/restaurant-status')
 )
 
 // Set restaurant timezone for client-side availability checks
@@ -45,9 +60,21 @@ if (restaurantStatus.value?.timezone) {
   menuStore.timezone = restaurantStatus.value.timezone
 }
 
-const devOverrideStoreOpen = false // TODO: Remove this override entirely
+const devOverrideStoreOpen = false
 const isStoreOpen = computed(() => devOverrideStoreOpen || (restaurantStatus.value?.isOpen ?? false))
 const statusMessage = computed(() => restaurantStatus.value?.message ?? '')
+const preorderAvailable = computed(() => !!restaurantStatus.value?.preorder && !isStoreOpen.value)
+
+// When user clicks "Preorder for shift 2"
+function enablePreorder() {
+  const shift = restaurantStatus.value?.preorder
+  if (!shift) return
+  cart.setPreorder(shift)
+}
+
+function disablePreorder() {
+  cart.clearPreorder()
+}
 
 // Get categorized menu
 const categorizedMenu = computed(() => menuStore.getMenu)
@@ -72,16 +99,28 @@ const clearFilters = () => {
   activeFilters.value = []
 }
 
-// Filtered menu: when filters are active, only show items that have ALL selected filters
+// Filtered menu: apply user filters + preorder shift availability filter
 const filteredMenu = computed(() => {
-  if (activeFilters.value.length === 0) return categorizedMenu.value
+  const preorderShift = cart.isPreorder ? cart.preorderShift : null
 
   return categorizedMenu.value
     .map(category => ({
       ...category,
       items: category.items.filter((item: MenuItemWithFilters) => {
-        const itemFilterIds = (item.filters || []).map(f => f.id)
-        return activeFilters.value.every(fId => itemFilterIds.includes(fId))
+        // User-selected filters
+        if (activeFilters.value.length > 0) {
+          const itemFilterIds = (item.filters || []).map(f => f.id)
+          if (!activeFilters.value.every(fId => itemFilterIds.includes(fId))) return false
+        }
+
+        // Preorder mode: filter by availability at shift 2 open time
+        if (preorderShift) {
+          const now = new Date()
+          const dayOfWeek = now.getDay()
+          return isItemAvailableAtTime(item, dayOfWeek, preorderShift.openTime)
+        }
+
+        return true
       })
     }))
     .filter(category => category.items.length > 0)
@@ -224,10 +263,11 @@ const openCustomizeModal = (item: MenuItem) => {
   // Initialize selections with defaults
   const selections: Record<string, Record<string, boolean>> = {}
   for (const group of customizeOptions.value) {
-    selections[group.name] = {}
+    const groupSel: Record<string, boolean> = {}
     for (const choice of group.choices) {
-      selections[group.name][choice.name] = !!choice.default
+      groupSel[choice.name] = !!choice.default
     }
+    selections[group.name] = groupSel
   }
   customizeSelections.value = selections
   showCustomizeModal.value = true
@@ -243,16 +283,16 @@ const isRadioGroup = (group: MenuItemOptionGroup) => {
 }
 
 const toggleChoice = (group: MenuItemOptionGroup, choiceName: string) => {
+  const groupSelections = customizeSelections.value[group.name]
+  if (!groupSelections) return
   if (isRadioGroup(group)) {
-    // Radio behavior: deselect all others in group, select this one
-    const groupSelections = customizeSelections.value[group.name]
     for (const key of Object.keys(groupSelections)) {
       groupSelections[key] = false
     }
     groupSelections[choiceName] = true
   }
   else {
-    customizeSelections.value[group.name][choiceName] = !customizeSelections.value[group.name][choiceName]
+    groupSelections[choiceName] = !groupSelections[choiceName]
   }
 }
 
@@ -388,18 +428,63 @@ const decrementCustomizeQty = () => {
 
       <div
         v-else
-        class="bg-red-50 border-l-4 border-red-600 p-6 rounded-lg mb-8"
+        class="mb-8 space-y-3"
       >
-        <div class="flex">
-          <Clock class="w-6 h-6 text-red-600 mt-0.5 flex-shrink-0" />
-          <div class="ml-3">
-            <h3 class="text-lg font-medium text-red-800">
-              Not Accepting Orders
-            </h3>
-            <p class="mt-1 text-red-700">
-              {{ statusMessage }}
+        <!-- Closed banner -->
+        <div
+          :class="cart.isPreorder ? 'bg-blue-50 border-blue-500' : 'bg-red-50 border-red-600'"
+          class="border-l-4 p-6 rounded-lg"
+        >
+          <div class="flex items-start justify-between">
+            <div class="flex">
+              <Clock
+                :class="cart.isPreorder ? 'text-blue-600' : 'text-red-600'"
+                class="w-6 h-6 mt-0.5 flex-shrink-0"
+              />
+              <div class="ml-3">
+                <h3
+                  :class="cart.isPreorder ? 'text-blue-800' : 'text-red-800'"
+                  class="text-lg font-medium"
+                >
+                  {{ cart.isPreorder ? `Preordering for ${cart.preorderShift?.label}` : 'Not Accepting Orders' }}
+                </h3>
+                <p
+                  :class="cart.isPreorder ? 'text-blue-700' : 'text-red-700'"
+                  class="mt-1"
+                >
+                  {{ cart.isPreorder ? 'Browse the menu and add items for the upcoming shift.' : statusMessage }}
+                </p>
+              </div>
+            </div>
+            <button
+              v-if="cart.isPreorder"
+              class="ml-4 text-blue-500 hover:text-blue-700 text-sm underline whitespace-nowrap"
+              @click="disablePreorder"
+            >
+              Cancel preorder
+            </button>
+          </div>
+        </div>
+
+        <!-- Preorder CTA (only when store closed and preorder available and not already in preorder mode) -->
+        <div
+          v-if="preorderAvailable && !cart.isPreorder"
+          class="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-center justify-between"
+        >
+          <div>
+            <p class="text-amber-900 font-medium text-sm">
+              Preorder for {{ restaurantStatus?.preorder?.label }}
+            </p>
+            <p class="text-amber-700 text-xs mt-0.5">
+              Order now for the next service window.
             </p>
           </div>
+          <button
+            class="ml-4 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded-lg whitespace-nowrap"
+            @click="enablePreorder"
+          >
+            Preorder
+          </button>
         </div>
       </div>
 
@@ -531,7 +616,7 @@ const decrementCustomizeQty = () => {
 
                 <!-- Special Instructions Toggle -->
                 <button
-                  v-if="isAvailable(item) && isStoreOpen"
+                  v-if="isAvailable(item) && (isStoreOpen || cart.isPreorder)"
                   class="text-sm text-gray-500 hover:text-blue-600 flex items-center gap-1 mb-3"
                   @click="toggleInstructions(item.id)"
                 >
@@ -556,7 +641,7 @@ const decrementCustomizeQty = () => {
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-2">
                     <button
-                      :disabled="getQuantity(item.id) <= 1 || !isAvailable(item) || !isStoreOpen"
+                      :disabled="getQuantity(item.id) <= 1 || !isAvailable(item) || (!isStoreOpen && !cart.isPreorder)"
                       class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:border-blue-600 hover:text-blue-600"
                       @click="decrementQuantity(item.id)"
                     >
@@ -564,10 +649,10 @@ const decrementCustomizeQty = () => {
                     </button>
                     <span class="w-8 text-center font-medium">{{ getQuantity(item.id) }}</span>
                     <button
-                      :disabled="!isAvailable(item) || !isStoreOpen"
+                      :disabled="!isAvailable(item) || (!isStoreOpen && !cart.isPreorder)"
                       :class="[
                         'w-8 h-8 rounded-full flex items-center justify-center border transition-colors duration-200',
-                        !isAvailable(item) || !isStoreOpen
+                        !isAvailable(item) || (!isStoreOpen && !cart.isPreorder)
                           ? 'opacity-50 cursor-not-allowed'
                           : getQuantity(item.id) >= getRoomForItem(item.id)
                             ? 'opacity-50 cursor-not-allowed'
@@ -581,10 +666,10 @@ const decrementCustomizeQty = () => {
                   <div class="flex items-center gap-2">
                     <button
                       v-if="hasOptions(item)"
-                      :disabled="!isAvailable(item) || !isStoreOpen"
+                      :disabled="!isAvailable(item) || (!isStoreOpen && !cart.isPreorder)"
                       :class="[
                         'flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium transition-all duration-300 border',
-                        !isAvailable(item) || !isStoreOpen
+                        !isAvailable(item) || (!isStoreOpen && !cart.isPreorder)
                           ? 'border-gray-200 text-gray-400 cursor-not-allowed'
                           : getRoomForItem(item.id) <= 0
                             ? 'border-gray-200 text-gray-400 cursor-not-allowed'
@@ -596,10 +681,10 @@ const decrementCustomizeQty = () => {
                       Customize
                     </button>
                     <button
-                      :disabled="!isAvailable(item) || !isStoreOpen || addingToCart[item.id]"
+                      :disabled="!isAvailable(item) || (!isStoreOpen && !cart.isPreorder) || addingToCart[item.id]"
                       :class="[
                         'flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300',
-                        !isAvailable(item) || !isStoreOpen || addingToCart[item.id]
+                        !isAvailable(item) || (!isStoreOpen && !cart.isPreorder) || addingToCart[item.id]
                           ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                           : getRoomForItem(item.id) <= 0
                             ? 'bg-gray-200 text-gray-400 cursor-not-allowed'

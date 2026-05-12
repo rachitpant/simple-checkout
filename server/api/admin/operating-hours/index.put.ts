@@ -4,11 +4,24 @@ import { useDB } from '~~/server/database'
 import { operatingHours } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
 
+const timePattern = /^\d{2}:\d{2}$/
 const daySchema = z.object({
   dayOfWeek: z.number().int().min(0).max(6),
-  openTime: z.string().regex(/^\d{2}:\d{2}$/, 'Must be HH:MM format'),
-  closeTime: z.string().regex(/^\d{2}:\d{2}$/, 'Must be HH:MM format'),
-  isClosed: z.boolean()
+  openTime: z.string().regex(timePattern, 'Must be HH:MM format'),
+  closeTime: z.string().regex(timePattern, 'Must be HH:MM format'),
+  isClosed: z.boolean(),
+  splitShiftEnabled: z.boolean().optional(),
+  shift2OpenTime: z.string().nullable().optional(),
+  shift2CloseTime: z.string().nullable().optional()
+}).superRefine((data, ctx) => {
+  if (data.splitShiftEnabled) {
+    if (!data.shift2OpenTime || !timePattern.test(data.shift2OpenTime)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Must be HH:MM format', path: ['shift2OpenTime'] })
+    }
+    if (!data.shift2CloseTime || !timePattern.test(data.shift2CloseTime)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Must be HH:MM format', path: ['shift2CloseTime'] })
+    }
+  }
 })
 
 const updateHoursSchema = z.object({
@@ -42,6 +55,9 @@ export default defineEventHandler(async (event) => {
             openTime: day.openTime,
             closeTime: day.closeTime,
             isClosed: day.isClosed,
+            splitShiftEnabled: day.splitShiftEnabled ?? false,
+            shift2OpenTime: day.shift2OpenTime ?? null,
+            shift2CloseTime: day.shift2CloseTime ?? null,
             updatedAt: now
           })
           .where(eq(operatingHours.dayOfWeek, day.dayOfWeek))
@@ -56,6 +72,9 @@ export default defineEventHandler(async (event) => {
             openTime: day.openTime,
             closeTime: day.closeTime,
             isClosed: day.isClosed,
+            splitShiftEnabled: day.splitShiftEnabled ?? false,
+            shift2OpenTime: day.shift2OpenTime ?? null,
+            shift2CloseTime: day.shift2CloseTime ?? null,
             createdAt: now,
             updatedAt: now
           })
