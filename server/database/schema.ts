@@ -111,13 +111,33 @@ export const users = sqliteTable('users', {
   picture: text('picture'),
   hashedPassword: text('hashed_password'),
   emailVerified: integer('email_verified', { mode: 'boolean' }).notNull().default(false),
-  isAdmin: integer('is_admin', { mode: 'boolean' }).notNull().default(false),
+  isSuperAdmin: integer('is_super_admin', { mode: 'boolean' }).notNull().default(false),
+  isSubAdmin: integer('is_sub_admin', { mode: 'boolean' }).notNull().default(false),
+  isCpa: integer('is_cpa', { mode: 'boolean' }).notNull().default(false),
   notifyForOrderConfirmation: integer('notify_for_order_confirmation', { mode: 'boolean' }).notNull().default(false),
   notifyForOrderStatusChange: integer('notify_for_order_status_change', { mode: 'boolean' }).notNull().default(false),
   localAccountEmailVerified: integer('local_account_email_verified', { mode: 'boolean' }).notNull().default(false),
   phone: text('phone'),
   stripeCustomerId: text('stripe_customer_id'),
   adminNotes: text('admin_notes'),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+})
+
+export const adminPermissions = sqliteTable('admin_permissions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  menuEditing: integer('menu_editing', { mode: 'boolean' }).notNull().default(true),
+  customers: integer('customers', { mode: 'boolean' }).notNull().default(false),
+  orderEdit: integer('order_edit', { mode: 'boolean' }).notNull().default(true),
+  orderRefund: integer('order_refund', { mode: 'boolean' }).notNull().default(true),
+  coupons: integer('coupons', { mode: 'boolean' }).notNull().default(false),
+  taxRates: integer('tax_rates', { mode: 'boolean' }).notNull().default(false),
+  tips: integer('tips', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
@@ -470,6 +490,16 @@ export const serviceChargeTaxItemOverrides = sqliteTable('service_charge_tax_ite
 }, table => [
   unique('unique_sc_tax_item').on(table.serviceChargeTaxCategoryId, table.menuItemId)
 ])
+
+export const teamInvitations = sqliteTable('team_invitations', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  token: text('token').notNull().unique(),
+  expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+  cancelledAt: integer('cancelled_at', { mode: 'timestamp' }),
+  usedAt: integer('used_at', { mode: 'timestamp' }),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(cast(strftime('%s','now') as int))`),
+})
 
 // Push notification subscriptions for admin order alerts
 export const pushSubscriptions = sqliteTable('push_subscriptions', {

@@ -3,10 +3,12 @@ import { ref, computed, onMounted, watch } from 'vue'
 // ExcelJS imported dynamically in downloadOrders to avoid SSR/Workers issues
 import { useOrderStore } from '~/stores/orderStore'
 import { useOrderUpdates } from '~/lib/pushNotifications'
+import { useAdminPermissions } from '~/composables/useAdminPermissions'
 
 const route = useRoute()
 const router = useRouter()
 const orderStore = useOrderStore()
+const { isCpa } = useAdminPermissions()
 const menuStore = useMenuStore()
 
 // Initialize filters from URL query params
@@ -422,7 +424,7 @@ definePageMeta({
                   <div class="text-sm font-medium text-gray-900">
                     {{ order.name }}
                   </div>
-                  <div class="text-sm text-gray-500">
+                  <div v-if="!isCpa" class="text-sm text-gray-500">
                     {{ order.email }}
                   </div>
                 </td>

@@ -3,7 +3,7 @@ import { eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
 import { orders, orderItems, refunds, coupons, restaurantSettings } from '~~/server/database/schema'
-import { requireAdminSession } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import { sendOrderUpdatedEmail } from '~~/server/services/orderEmail'
 import { getStripeOptionsForOrder } from '~~/server/utils/stripeUtils'
 
@@ -34,7 +34,7 @@ function scaleJsonAmounts(json: string | null | undefined, ratio: number): strin
 }
 
 export default defineEventHandler(async (event) => {
-  await requireAdminSession(event)
+  await requirePermission(event, 'orderEdit')
   const db = useDB()
 
   const orderId = parseInt(getRouterParam(event, 'id') as string)

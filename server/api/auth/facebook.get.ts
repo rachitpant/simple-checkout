@@ -1,8 +1,7 @@
-import { normalizeFacebookUser } from '~~/server/utils/auth'
+import { normalizeFacebookUser, adminRedirectUrl } from '~~/server/utils/auth'
 import { getStripeCustomer } from '~~/server/utils/stripeUtils'
 import { users, restaurantSettings } from '~~/server/database/schema'
 import { useDB } from '~~/server/database'
-import { User } from '#auth-utils'
 
 export default defineOAuthFacebookEventHandler({
   config: {
@@ -32,12 +31,14 @@ export default defineOAuthFacebookEventHandler({
     // facebook's email is always verified, so no need to check it.
     const fbSettings = await useDB().select().from(restaurantSettings).limit(1).then(r => r[0])
     normalizedUser.stripeCustomerId = await getStripeCustomer(user.email, fbSettings?.stripeAccountId ?? undefined)
-    normalizedUser.isAdmin = insertedOrUpdatedUser[0].isAdmin
+    normalizedUser.isSuperAdmin = insertedOrUpdatedUser[0]?.isSuperAdmin ?? false
+    normalizedUser.isSubAdmin = insertedOrUpdatedUser[0]?.isSubAdmin ?? false
+    normalizedUser.isCpa = insertedOrUpdatedUser[0]?.isCpa ?? false
     await setUserSession(event, { user: normalizedUser })
     const query = getQuery(event)
     const redirect = query.redirect ? decodeURIComponent(query.redirect as string) : '/order'
-    if (!redirect.includes('checkout') && normalizedUser.isAdmin) {
-      return sendRedirect(event, '/admin')
+    if (!redirect.includes('checkout') && (normalizedUser.isSuperAdmin || normalizedUser.isSubAdmin || normalizedUser.isCpa)) {
+      return sendRedirect(event, adminRedirectUrl(normalizedUser))
     }
     return sendRedirect(event, redirect)
   }

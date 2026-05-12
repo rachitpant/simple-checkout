@@ -10,6 +10,7 @@ import { sendWelcomeEmail } from '~~/server/services/welcomeEmail'
 import { sendVerifyUserEmail } from '~~/server/services/verifyUserEmail'
 import { generateVerificationToken, generateVerificationUrl } from '~~/server/utils/emailVerification'
 import type { User } from '#auth-utils'
+import { adminRedirectUrl, loadUserWithPermissions } from '~~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -65,7 +66,9 @@ export default defineEventHandler(async (event) => {
     emailVerified: userData.emailVerified,
     givenName: userData.firstName,
     familyName: userData.lastName,
-    isAdmin: false
+    isSuperAdmin: false,
+    isSubAdmin: false,
+    isCpa: false
   }
 
   const db = useDB()
@@ -110,7 +113,13 @@ export default defineEventHandler(async (event) => {
     // Email is verified - set up session and redirect
     const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
     normalizedUser.stripeCustomerId = await getStripeCustomer(normalizedUser.email, settings?.stripeAccountId ?? undefined)
-    normalizedUser.isAdmin = finalUser?.isAdmin || false
+    normalizedUser.isSuperAdmin = finalUser?.isSuperAdmin || false
+    normalizedUser.isSubAdmin = finalUser?.isSubAdmin || false
+    normalizedUser.isCpa = finalUser?.isCpa || false
+    if (normalizedUser.isSubAdmin && finalUser) {
+      const loaded = await loadUserWithPermissions(finalUser)
+      normalizedUser.permissions = loaded.permissions
+    }
     await setUserSession(event, { user: normalizedUser })
 
     // Send welcome email for new users
@@ -127,9 +136,8 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // Redirect admins to admin dashboard (unless checking out)
-    if (!redirectPath.includes('checkout') && normalizedUser.isAdmin) {
-      return sendRedirect(event, '/admin')
+    if (!redirectPath.includes('checkout') && (normalizedUser.isSuperAdmin || normalizedUser.isSubAdmin || normalizedUser.isCpa)) {
+      return sendRedirect(event, adminRedirectUrl(normalizedUser))
     }
     return sendRedirect(event, redirectPath)
   }

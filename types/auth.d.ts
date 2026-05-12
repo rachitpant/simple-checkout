@@ -1,3 +1,5 @@
+import type { AdminPermissions } from './index'
+
 declare module '#auth-utils' {
   interface User {
     name: string
@@ -10,7 +12,10 @@ declare module '#auth-utils' {
     givenName?: string
     familyName?: string
     stripeCustomerId?: string
-    isAdmin: boolean
+    isSuperAdmin: boolean
+    isSubAdmin: boolean
+    isCpa: boolean
+    permissions?: AdminPermissions
   }
 
   interface UserSession {

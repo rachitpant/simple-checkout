@@ -5,7 +5,7 @@ import { users, restaurantSettings } from '~~/server/database/schema'
 import { verifyEmailToken } from '~~/server/utils/emailVerification'
 import { sendWelcomeEmail } from '~~/server/services/welcomeEmail'
 import { getStripeCustomer } from '~~/server/utils/stripeUtils'
-import { normalizeLocalUser } from '~~/server/utils/auth'
+import { loadUserWithPermissions } from '~~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -79,19 +79,20 @@ export default defineEventHandler(async (event) => {
     let normalizedUser: User
 
     if (isLocalVerification) {
-      normalizedUser = normalizeLocalUser(verifiedUser)
+      normalizedUser = await loadUserWithPermissions(verifiedUser)
     }
     else {
-      // For OAuth verification, we need to create a normalized user that looks like it came from OAuth
       normalizedUser = {
         name: verifiedUser.name,
         email: verifiedUser.email,
         picture: verifiedUser.picture ?? undefined,
-        provider: 'google' as const, // Assuming Google for now
+        provider: 'google' as const,
         emailVerified: true,
         givenName: verifiedUser.firstName ?? undefined,
         familyName: verifiedUser.lastName ?? undefined,
-        isAdmin: verifiedUser.isAdmin
+        isSuperAdmin: verifiedUser.isSuperAdmin,
+        isSubAdmin: verifiedUser.isSubAdmin,
+        isCpa: verifiedUser.isCpa
       }
     }
 

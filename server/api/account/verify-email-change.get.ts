@@ -69,7 +69,9 @@ export default defineEventHandler(async (event) => {
         provider: 'local' as const,
         emailVerified: user.emailVerified ?? undefined,
         localAccountEmailVerified: user.localAccountEmailVerified ?? undefined,
-        isAdmin: user.isAdmin,
+        isSuperAdmin: user.isSuperAdmin,
+        isSubAdmin: user.isSubAdmin,
+        isCpa: user.isCpa,
         stripeCustomerId
       }
     })

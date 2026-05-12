@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import type { CancelOrderResponse, Refund, OrderWithItems } from '~~/types'
 import { useCustomerStore } from '~/stores/customerStore'
 import { showInfoToast } from '~/utils/toast'
+import { useAdminPermissions } from '~/composables/useAdminPermissions'
 
 const route = useRoute()
 const router = useRouter()
@@ -171,10 +172,11 @@ const getActionText = computed(() => {
 
 const canPrepare = computed(() => order.value?.status === 'pending')
 const canReady = computed(() => order.value?.status === 'preparing')
+const { canEditOrder, canRefundOrder, isCpa } = useAdminPermissions()
 const canFulfill = computed(() => ['pending', 'preparing', 'ready'].includes(order.value?.status || ''))
-const canCancel = computed(() => !['cancelled', 'completed'].includes(order.value?.status || ''))
-const canRefund = computed(() => order.value?.status !== 'cancelled' || remainingBalance.value !== 0)
-const canEdit = computed(() => !['cancelled', 'refunded'].includes(order.value?.status || ''))
+const canCancel = computed(() => canEditOrder.value && !['cancelled', 'completed'].includes(order.value?.status || ''))
+const canRefund = computed(() => canRefundOrder.value && (order.value?.status !== 'cancelled' || remainingBalance.value !== 0))
+const canEdit = computed(() => canEditOrder.value && !['cancelled', 'refunded'].includes(order.value?.status || ''))
 
 const markPreparing = async () => {
   if (!order.value) return
@@ -316,6 +318,7 @@ definePageMeta({ layout: 'dashboard' })
       </div>
 
       <div class="mt-4 sm:mt-0 flex flex-wrap gap-2">
+        <template v-if="!isCpa">
         <button
           v-if="canPrepare"
           class="bg-secondary text-white px-4 py-2 rounded-md hover:bg-secondary-dark transition-colors"
@@ -358,6 +361,7 @@ definePageMeta({ layout: 'dashboard' })
         >
           Issue Refund
         </button>
+        </template>
         <button
           class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-300 transition-colors"
           @click="goBack"
@@ -590,22 +594,24 @@ definePageMeta({ layout: 'dashboard' })
             <p class="text-sm text-gray-900">
               {{ order.name }}
             </p>
-            <p class="text-sm text-gray-600">
-              {{ order.email }}
-            </p>
-            <p class="text-sm text-gray-600">
-              {{ order.phoneNumber || '-' }}
-            </p>
-            <p
-              v-if="formattedPickupTime"
-              class="text-sm text-gray-900 font-medium mt-6"
-            >
-              Pickup &#128339;: {{ formattedPickupTime }}
-            </p>
+            <template v-if="!isCpa">
+              <p class="text-sm text-gray-600">
+                {{ order.email }}
+              </p>
+              <p class="text-sm text-gray-600">
+                {{ order.phoneNumber || '-' }}
+              </p>
+              <p
+                v-if="formattedPickupTime"
+                class="text-sm text-gray-900 font-medium mt-6"
+              >
+                Pickup &#128339;: {{ formattedPickupTime }}
+              </p>
+            </template>
           </div>
 
           <!-- Account Profile (only if registered and differs) -->
-          <div v-if="customer && order.userId">
+          <div v-if="!isCpa && customer && order.userId">
             <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
               Account Profile
             </h3>

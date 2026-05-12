@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { normalizeGoogleUser } from '~~/server/utils/auth'
+import { normalizeGoogleUser, adminRedirectUrl } from '~~/server/utils/auth'
 import { getStripeCustomer } from '~~/server/utils/stripeUtils'
 import { useDB } from '~~/server/database'
 import { users, restaurantSettings } from '~~/server/database/schema'
@@ -43,11 +43,12 @@ export default defineOAuthGoogleEventHandler({
     const finalUser = await db.query.users.findFirst({
       where: (users, { eq }) => eq(users.email, normalizedUser.email)
     })
-
+    const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
     if (normalizedUser.emailVerified || finalUser?.emailVerified) {
-      const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
       normalizedUser.stripeCustomerId = await getStripeCustomer(user.email, settings?.stripeAccountId ?? undefined)
-      normalizedUser.isAdmin = finalUser?.isAdmin || false
+      normalizedUser.isSuperAdmin = finalUser?.isSuperAdmin || false
+      normalizedUser.isSubAdmin = finalUser?.isSubAdmin || false
+      normalizedUser.isCpa = finalUser?.isCpa || false
       await setUserSession(event, { user: normalizedUser })
 
       // Send welcome email for new users
@@ -66,8 +67,8 @@ export default defineOAuthGoogleEventHandler({
 
       const query = getQuery(event)
       const redirect = query.state ? decodeURIComponent(query.state as string) : '/order'
-      if (!redirect.includes('checkout') && normalizedUser.isAdmin) {
-        return sendRedirect(event, '/admin')
+      if (!redirect.includes('checkout') && (normalizedUser.isSuperAdmin || normalizedUser.isSubAdmin || normalizedUser.isCpa)) {
+        return sendRedirect(event, adminRedirectUrl(normalizedUser))
       }
       return sendRedirect(event, redirect)
     }

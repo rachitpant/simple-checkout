@@ -2,7 +2,7 @@ import Stripe from 'stripe'
 import { eq } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
 import { orders, refunds, restaurantSettings } from '~~/server/database/schema'
-import { requireAdminSession } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import { getStripeOptionsForOrder } from '~~/server/utils/stripeUtils'
 import { sendOrderCancelledEmail } from '~~/server/services/orderEmail'
 
@@ -12,7 +12,7 @@ const stripe = new Stripe(config.stripeSecretKey, {
 })
 
 export default defineEventHandler(async (event) => {
-  await requireAdminSession(event)
+  await requirePermission(event, 'orderEdit')
   const db = useDB()
 
   try {

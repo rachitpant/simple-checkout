@@ -5,8 +5,13 @@ import { LogOut } from 'lucide-vue-next'
 import NavItem from '~/components/NavItem.vue'
 import { useOrderUpdates } from '~/lib/pushNotifications'
 import { showInfoToast } from '~/utils/toast'
+import { useAdminPermissions } from '~/composables/useAdminPermissions'
 
 const { clear, fetch: refreshSession } = useUserSession()
+const {
+  canEditMenu, canViewCustomers, canManageCoupons, canViewTaxRates, canViewTips,
+  canViewPayouts, canViewTransactions, canViewSettings, canManageTeam, canViewAnnualReport
+} = useAdminPermissions()
 
 const router = useRouter()
 const isMobileMenuOpen = ref(false)
@@ -82,66 +87,18 @@ useOrderUpdates((data) => {
         </div>
         <div class="mt-8 flex-1 flex flex-col">
           <nav class="flex-1 px-3 space-y-1">
-            <NavItem
-              to="/admin"
-              icon="home"
-            >
-              Dashboard
-            </NavItem>
-            <NavItem
-              to="/admin/orders"
-              icon="shopping-cart"
-            >
-              Orders
-            </NavItem>
-            <NavItem
-              to="/admin/inventory"
-              icon="cube"
-            >
-              Menu
-            </NavItem>
-            <NavItem
-              to="/admin/customers"
-              icon="users"
-            >
-              Customers
-            </NavItem>
-            <NavItem
-              to="/admin/coupons"
-              icon="ticket"
-            >
-              Coupons
-            </NavItem>
-            <NavItem
-              to="/admin/tax"
-              icon="receipt"
-            >
-              Tax Rates
-            </NavItem>
-            <NavItem
-              to="/admin/tips"
-              icon="heart"
-            >
-              Tips
-            </NavItem>
-            <NavItem
-              to="/admin/payouts"
-              icon="banknotes"
-            >
-              Payouts
-            </NavItem>
-            <NavItem
-              to="/admin/transactions"
-              icon="credit-card"
-            >
-              Transactions
-            </NavItem>
-            <NavItem
-              to="/admin/settings"
-              icon="cog"
-            >
-              Settings
-            </NavItem>
+            <NavItem to="/admin" icon="home">Dashboard</NavItem>
+            <NavItem to="/admin/orders" icon="shopping-cart">Orders</NavItem>
+            <NavItem v-if="canEditMenu" to="/admin/inventory" icon="cube">Menu</NavItem>
+            <NavItem v-if="canViewCustomers" to="/admin/customers" icon="users">Customers</NavItem>
+            <NavItem v-if="canManageCoupons" to="/admin/coupons" icon="ticket">Coupons</NavItem>
+            <NavItem v-if="canViewTaxRates" to="/admin/tax" icon="receipt">Tax Rates</NavItem>
+            <NavItem v-if="canViewTips" to="/admin/tips" icon="heart">Tips</NavItem>
+            <NavItem v-if="canViewAnnualReport" to="/admin/annual-tax-report" icon="document">Annual Report</NavItem>
+            <NavItem v-if="canViewPayouts" to="/admin/payouts" icon="banknotes">Payouts</NavItem>
+            <NavItem v-if="canViewTransactions" to="/admin/transactions" icon="credit-card">Transactions</NavItem>
+            <NavItem v-if="canViewSettings" to="/admin/settings" icon="cog">Settings</NavItem>
+            <NavItem v-if="canManageTeam" to="/admin/team" icon="user-group">Team</NavItem>
           </nav>
         </div>
         <div class="flex-shrink-0 flex border-t border-gray-200 p-4">
@@ -185,76 +142,18 @@ useOrderUpdates((data) => {
             <span class="text-2xl font-bold text-blue-600">Your Store</span>
           </div>
           <nav class="mt-5 flex-1 px-2 space-y-1">
-            <NavItem
-              to="/admin"
-              icon="home"
-              @click="toggleMobileMenu"
-            >
-              Dashboard
-            </NavItem>
-            <NavItem
-              to="/admin/orders"
-              icon="shopping-cart"
-              @click="toggleMobileMenu"
-            >
-              Orders
-            </NavItem>
-            <NavItem
-              to="/admin/inventory"
-              icon="cube"
-              @click="toggleMobileMenu"
-            >
-              Menu
-            </NavItem>
-            <NavItem
-              to="/admin/customers"
-              icon="users"
-              @click="toggleMobileMenu"
-            >
-              Customers
-            </NavItem>
-            <NavItem
-              to="/admin/coupons"
-              icon="ticket"
-              @click="toggleMobileMenu"
-            >
-              Coupons
-            </NavItem>
-            <NavItem
-              to="/admin/tax"
-              icon="receipt"
-              @click="toggleMobileMenu"
-            >
-              Tax Rates
-            </NavItem>
-            <NavItem
-              to="/admin/tips"
-              icon="heart"
-              @click="toggleMobileMenu"
-            >
-              Tips
-            </NavItem>
-            <NavItem
-              to="/admin/payouts"
-              icon="banknotes"
-              @click="toggleMobileMenu"
-            >
-              Payouts
-            </NavItem>
-            <NavItem
-              to="/admin/transactions"
-              icon="credit-card"
-              @click="toggleMobileMenu"
-            >
-              Transactions
-            </NavItem>
-            <NavItem
-              to="/admin/settings"
-              icon="cog"
-              @click="toggleMobileMenu"
-            >
-              Settings
-            </NavItem>
+            <NavItem to="/admin" icon="home" @click="toggleMobileMenu">Dashboard</NavItem>
+            <NavItem to="/admin/orders" icon="shopping-cart" @click="toggleMobileMenu">Orders</NavItem>
+            <NavItem v-if="canEditMenu" to="/admin/inventory" icon="cube" @click="toggleMobileMenu">Menu</NavItem>
+            <NavItem v-if="canViewCustomers" to="/admin/customers" icon="users" @click="toggleMobileMenu">Customers</NavItem>
+            <NavItem v-if="canManageCoupons" to="/admin/coupons" icon="ticket" @click="toggleMobileMenu">Coupons</NavItem>
+            <NavItem v-if="canViewTaxRates" to="/admin/tax" icon="receipt" @click="toggleMobileMenu">Tax Rates</NavItem>
+            <NavItem v-if="canViewTips" to="/admin/tips" icon="heart" @click="toggleMobileMenu">Tips</NavItem>
+            <NavItem v-if="canViewAnnualReport" to="/admin/annual-tax-report" icon="document" @click="toggleMobileMenu">Annual Report</NavItem>
+            <NavItem v-if="canViewPayouts" to="/admin/payouts" icon="banknotes" @click="toggleMobileMenu">Payouts</NavItem>
+            <NavItem v-if="canViewTransactions" to="/admin/transactions" icon="credit-card" @click="toggleMobileMenu">Transactions</NavItem>
+            <NavItem v-if="canViewSettings" to="/admin/settings" icon="cog" @click="toggleMobileMenu">Settings</NavItem>
+            <NavItem v-if="canManageTeam" to="/admin/team" icon="user-group" @click="toggleMobileMenu">Team</NavItem>
           </nav>
         </div>
         <div class="flex-shrink-0 flex border-t border-gray-200 p-4">

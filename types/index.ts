@@ -1,4 +1,4 @@
-import type { coupons, menuItems, menuCategories, menuFilters, menuItemFilters, menuItemTaxGroups, taxGroupRateOverrides, users, orders, orderItems, refunds, operatingHours, restaurantSettings, optionGroups, optionItems, taxCategories, taxItemOverrides, tipTaxCategories, tipTaxItemOverrides, serviceChargeTaxCategories, serviceChargeTaxItemOverrides } from '~~/server/database/schema'
+import type { coupons, menuItems, menuCategories, menuFilters, menuItemFilters, menuItemTaxGroups, taxGroupRateOverrides, users, orders, orderItems, refunds, operatingHours, restaurantSettings, optionGroups, optionItems, taxCategories, taxItemOverrides, tipTaxCategories, tipTaxItemOverrides, serviceChargeTaxCategories, serviceChargeTaxItemOverrides, adminPermissions } from '~~/server/database/schema'
 
 export interface Image {
   url: string
@@ -33,6 +33,35 @@ export type CartItem = {
   selectedOptions?: SelectedCartOption[]
 }
 export type UserRow = typeof users.$inferSelect
+export type AdminPermissionsRow = typeof adminPermissions.$inferSelect
+
+export type AdminPermissions = {
+  menuEditing: boolean
+  customers: boolean
+  orderEdit: boolean
+  orderRefund: boolean
+  coupons: boolean
+  taxRates: boolean
+  tips: boolean
+}
+
+export type AdminRole = 'super_admin' | 'sub_admin' | 'cpa'
+
+export const ROLE_LABELS: Record<AdminRole, string> = {
+  super_admin: 'Full Admin',
+  sub_admin: 'Team Member',
+  cpa: 'External CPA'
+}
+
+export const DEFAULT_SUB_ADMIN_PERMISSIONS: AdminPermissions = {
+  menuEditing: true,
+  customers: false,
+  orderEdit: true,
+  orderRefund: true,
+  coupons: false,
+  taxRates: false,
+  tips: false
+}
 
 export type Coupon = typeof coupons.$inferSelect
 export type Order = typeof orders.$inferSelect

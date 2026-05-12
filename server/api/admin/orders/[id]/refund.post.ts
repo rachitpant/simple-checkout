@@ -3,7 +3,7 @@ import Stripe from 'stripe'
 import { z } from 'zod'
 import { orders, refunds, restaurantSettings } from '~~/server/database/schema'
 import { useDB } from '~~/server/database'
-import { requireAdminSession } from '~~/server/utils/auth'
+import { requirePermission } from '~~/server/utils/auth'
 import { sendManualRefundEmail } from '~~/server/services/orderEmail'
 import { getStripeOptionsForOrder } from '~~/server/utils/stripeUtils'
 
@@ -18,7 +18,7 @@ const refundSchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
-  await requireAdminSession(event)
+  await requirePermission(event, 'orderRefund')
   const db = useDB()
 
   try {

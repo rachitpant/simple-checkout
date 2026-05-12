@@ -64,6 +64,18 @@ onMounted(() => {
       showErrorToast('❌ Invalid password reset link. Please request a new one.')
     }
   }
+
+  if (action === 'login') {
+    const email = route.query.email as string
+    if (email) {
+      authForm.value.email = email
+    }
+    showAuthModal.value = true
+    const newUrl = new URL(window.location.href)
+    newUrl.searchParams.delete('action')
+    newUrl.searchParams.delete('email')
+    window.history.replaceState({}, '', newUrl.toString())
+  }
 })
 
 const toggleUserMenu = () => {
@@ -211,9 +223,13 @@ const handleNewPasswordSubmit = async () => {
     // Show success toast
     showSuccessToast('🎉 Password updated successfully and you are now logged in!')
 
-    // Close modal and open sign in
     closeResetPasswordModal()
     await refreshSession()
+    const u = user.value
+    if (u?.isSuperAdmin || u?.isSubAdmin || u?.isCpa) {
+      const dest = u.isSuperAdmin ? '/admin' : u.isSubAdmin ? '/admin/orders' : '/admin/tips'
+      await navigateTo(dest)
+    }
   }
   catch (error: unknown) {
     const err = error as { data?: { message?: string }, message?: string }
@@ -340,6 +356,11 @@ const handleSubmit = async () => {
       // Close modal and refresh user session
       closeAuthModal()
       await refreshSession()
+      const u = user.value
+      if (u?.isSuperAdmin || u?.isSubAdmin || u?.isCpa) {
+        const dest = u.isSuperAdmin ? '/admin' : u.isSubAdmin ? '/admin/orders' : '/admin/tips'
+        await navigateTo(dest)
+      }
     }
   }
   catch (error: unknown) {
@@ -511,7 +532,7 @@ const handlePasswordReset = async () => {
                   My Orders
                 </button>
                 <button
-                  v-if="!isCheckoutPage && user.isAdmin"
+                  v-if="!isCheckoutPage && (user.isSuperAdmin || user.isSubAdmin || user.isCpa)"
                   class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
                   @click="navigateTo('/admin')"
                 >

@@ -1,3 +1,4 @@
+import type { H3Event } from 'h3'
 import jwt from '@tsndr/cloudflare-worker-jwt'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key'
@@ -52,6 +53,20 @@ export const generatePasswordResetToken = async (email: string, redirectUrl?: st
   return await jwt.sign(payload, JWT_SECRET)
 }
 
+export const INVITE_TOKEN_EXPIRY = 72 * 60 * 60 // 72 hours
+
+export const generateInviteToken = async (email: string, redirectUrl: string): Promise<string> => {
+  const now = Math.floor(Date.now() / 1000)
+  const payload: VerificationTokenPayload = {
+    email: email.toLowerCase(),
+    type: 'forgot_password', // reuse same type so reset-password.get.ts handles it
+    redirectUrl,
+    iat: now,
+    exp: now + INVITE_TOKEN_EXPIRY
+  }
+  return await jwt.sign(payload, JWT_SECRET)
+}
+
 export const generateEmailChangeToken = async (currentEmail: string, newEmail: string): Promise<string> => {
   const now = Math.floor(Date.now() / 1000)
   const payload: VerificationTokenPayload = {
@@ -93,4 +108,13 @@ export const generateVerificationUrl = (baseUrl: string, token: string): string 
 
 export const generatePasswordResetUrl = (baseUrl: string, token: string): string => {
   return `${baseUrl}/api/auth/reset-password?token=${encodeURIComponent(token)}`
+}
+
+export function buildInviteUrls(event: H3Event, email: string): { baseUrl: string, googleSignInUrl: string | undefined } {
+  const baseUrl = getHeader(event, 'origin') || process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+  const oauthProxyUrl = useRuntimeConfig().public.oauthProxyUrl as string | undefined
+  const googleSignInUrl = email.endsWith('@gmail.com') && oauthProxyUrl
+    ? `${oauthProxyUrl}/google?origin=${encodeURIComponent(baseUrl)}&state=${encodeURIComponent('/')}`
+    : undefined
+  return { baseUrl, googleSignInUrl }
 }
