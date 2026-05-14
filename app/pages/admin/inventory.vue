@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from 'vue'
 import VueMultiselect from 'vue-multiselect'
 import { AlertCircle, Copy } from 'lucide-vue-next'
 import { useFloating, offset, arrow, flip, shift, autoUpdate } from '@floating-ui/vue'
@@ -27,7 +26,6 @@ const fetchCategories = async () => {
     console.error('Error fetching categories:', error)
   }
 }
-await fetchCategories()
 
 // Fetch filters
 const filters = ref<MenuFilter[]>([])
@@ -40,7 +38,6 @@ const fetchFilters = async () => {
     console.error('Error fetching filters:', error)
   }
 }
-await fetchFilters()
 
 // Fetch tax groups
 const taxGroups = ref<MenuItemTaxGroup[]>([])
@@ -53,7 +50,12 @@ const fetchTaxGroups = async () => {
     console.error('Error fetching tax groups:', error)
   }
 }
-await fetchTaxGroups()
+
+onMounted(() => {
+  fetchCategories()
+  fetchFilters()
+  fetchTaxGroups()
+})
 
 // Get all items
 const items = computed(() => menuStore.getAllItems)
