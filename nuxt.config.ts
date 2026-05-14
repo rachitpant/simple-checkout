@@ -60,7 +60,7 @@ export default defineNuxtConfig({
           'style-src \'self\' \'unsafe-inline\'',
           'frame-src https://js.stripe.com https://connect-js.stripe.com',
           'img-src \'self\' data: https: blob:',
-          'connect-src \'self\' https://api.stripe.com https://connect-js.stripe.com ws://localhost:* http://localhost:* wss://local.growdaddy.app:* https://*.sentry.io https://o*.ingest.sentry.io',
+          'connect-src \'self\' https://api.stripe.com https://connect-js.stripe.com ws://localhost:* http://localhost:* wss://local.growdaddy.app:* https://*.sentry.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io',
           'font-src \'self\' data:'
         ].join('; ')
       }
