@@ -1,5 +1,5 @@
 import { useDB } from '~~/server/database'
-import { menuItems, menuCategories, menuFilters, menuItemFilters, operatingHours, restaurantSettings, orderItems, orders, refunds, optionItems, optionGroups, pendingCarts } from '~~/server/database/schema'
+import { menuItems, menuCategories, menuFilters, menuItemFilters, operatingHours, restaurantSettings, orderItems, orders, refunds, pendingCarts } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
 
 const seedCategories = [
@@ -60,8 +60,6 @@ export default defineEventHandler(async (event) => {
   await db.delete(refunds)
   await db.delete(orderItems)
   await db.delete(orders)
-  await db.delete(optionItems)
-  await db.delete(optionGroups)
   await db.delete(menuItemFilters)
   await db.delete(menuFilters)
   await db.delete(menuItems)

@@ -478,34 +478,3 @@ export const pushSubscriptions = sqliteTable('push_subscriptions', {
     .default(sql`(cast(strftime('%s','now') as int))`)
 })
 
-// Placeholder tables for future options phase
-export const optionGroups = sqliteTable('option_groups', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  menuItemId: integer('menu_item_id').notNull().references(() => menuItems.id),
-  name: text('name').notNull(),
-  required: integer('required', { mode: 'boolean' }).notNull().default(false),
-  minSelections: integer('min_selections').notNull().default(0),
-  maxSelections: integer('max_selections').notNull().default(1),
-  sortOrder: integer('sort_order').notNull().default(0),
-  createdAt: integer('created_at', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`),
-  updatedAt: integer('updated_at', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`)
-})
-
-export const optionItems = sqliteTable('option_items', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  optionGroupId: integer('option_group_id').notNull().references(() => optionGroups.id),
-  name: text('name').notNull(),
-  priceModifier: real('price_modifier').notNull().default(0),
-  available: integer('available', { mode: 'boolean' }).notNull().default(true),
-  sortOrder: integer('sort_order').notNull().default(0),
-  createdAt: integer('created_at', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`),
-  updatedAt: integer('updated_at', { mode: 'timestamp' })
-    .notNull()
-    .default(sql`(cast(strftime('%s','now') as int))`)
-})
