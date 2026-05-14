@@ -124,7 +124,7 @@ const menuStore = useMenuStore()
 await cartStore.init()
 
 // Restaurant status for disabling checkout when closed/past cutoff
-const { data: restaurantStatus } = await useAsyncData('restaurant-status', () =>
+const { data: restaurantStatus } = useAsyncData('restaurant-status', () =>
   $fetch<{ isOpen: boolean, message: string, timezone?: string }>('/api/restaurant-status'),
 { server: false, default: () => ({ isOpen: true, message: '', timezone: undefined as string | undefined }) }
 )
