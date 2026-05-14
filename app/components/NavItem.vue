@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 
 interface Props {
   to: string
@@ -7,6 +8,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const route = useRoute()
 
 const icons = {
   'home': `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />`,
@@ -32,7 +34,7 @@ const iconPath = computed(() => icons[props.icon as keyof typeof icons] || icons
     active-class="bg-primary text-white"
     exact-active-class="bg-primary text-white"
     :class="[
-      $route.path === to
+      route.path === to
         ? 'bg-primary text-white'
         : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
     ]"
@@ -40,7 +42,7 @@ const iconPath = computed(() => icons[props.icon as keyof typeof icons] || icons
     <svg
       class="mr-3 h-5 w-5 flex-shrink-0"
       :class="[
-        $route.path === to
+        route.path === to
           ? 'text-white'
           : 'text-gray-400 group-hover:text-gray-500'
       ]"
