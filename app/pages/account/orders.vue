@@ -88,7 +88,9 @@ function orderTitle(order: Order): string {
 
 function formatDate(timestamp: number | string): string {
   const date = typeof timestamp === 'number' ? new Date(timestamp * 1000) : new Date(timestamp)
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+  const datePart = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  const timePart = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  return `${datePart} at ${timePart}`
 }
 
 function formatPickupTime(timestamp: number | string | null): string {

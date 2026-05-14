@@ -55,7 +55,9 @@ function formatDate(timestamp: number | Date | string): string {
     if (typeof timestamp === 'number') date = new Date(timestamp < 1e12 ? timestamp * 1000 : timestamp)
     else if (typeof timestamp === 'string') date = new Date(timestamp)
     else date = timestamp
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+    const datePart = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    const timePart = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    return `${datePart} at ${timePart}`
   }
   catch { return '' }
 }
