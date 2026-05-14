@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
-import { users } from '~~/server/database/schema'
+import { users, restaurantSettings } from '~~/server/database/schema'
 import { generateEmailChangeToken } from '~~/server/utils/emailVerification'
 import { sendEmailChangeEmail } from '~~/server/services/emailWorkerService'
 
@@ -26,10 +26,15 @@ export default defineEventHandler(async (event) => {
 
   const db = useDB()
 
-  const currentUser = await db.select({ id: users.id, hashedPassword: users.hashedPassword })
-    .from(users)
-    .where(eq(users.email, currentEmail.toLowerCase()))
-    .get()
+  const [currentUser, settings] = await Promise.all([
+    db.select({ id: users.id, hashedPassword: users.hashedPassword })
+      .from(users)
+      .where(eq(users.email, currentEmail.toLowerCase()))
+      .get(),
+    db.select({ restaurantName: restaurantSettings.restaurantName })
+      .from(restaurantSettings)
+      .get()
+  ])
 
   // Check if new email is already taken
   const existingUser = await db.select({ id: users.id })
@@ -51,7 +56,8 @@ export default defineEventHandler(async (event) => {
       customerName: session.user.name || 'Customer',
       to: newEmail,
       verificationUrl,
-      hasPassword: !!currentUser?.hashedPassword
+      hasPassword: !!currentUser?.hashedPassword,
+      fromName: settings?.restaurantName || undefined
     })
   }
   catch (error) {
