@@ -90,8 +90,12 @@ const fetchRefunds = async () => {
 const isConfirmModalOpen = ref(false)
 const actionType = ref<'complete' | 'cancel' | 'refund' | null>(null)
 
+const calledCustomer = ref(false)
+const isProcessingAction = ref(false)
+
 const openConfirmModal = (action: 'complete' | 'cancel' | 'refund') => {
   actionType.value = action
+  calledCustomer.value = false
   if (action === 'refund') {
     refundFullBalance.value = true
     refundAmount.value = remainingBalance.value
@@ -111,6 +115,7 @@ const closeConfirmModal = () => {
 
 const processAction = async () => {
   if (!order.value || !actionType.value) return
+  isProcessingAction.value = true
   try {
     let newStatus: 'preparing' | 'ready' | 'completed' | 'cancelled' | 'refunded' | 'partly-refunded'
     switch (actionType.value) {
@@ -148,6 +153,9 @@ const processAction = async () => {
   }
   catch (error) {
     console.error('Error processing action:', error)
+  }
+  finally {
+    isProcessingAction.value = false
   }
   closeConfirmModal()
 }
@@ -766,31 +774,54 @@ definePageMeta({ layout: 'dashboard' })
                   class="mt-2"
                 >
                   <p class="text-sm text-gray-500 mb-3">
-                    Are you sure you want to {{ getActionText }}?
+                    Are you sure you want to cancel this order?
                   </p>
-                  <div class="bg-yellow-50 border border-yellow-200 rounded-md p-3">
+                  <!-- Call customer nudge -->
+                  <div class="bg-blue-50 border border-blue-200 rounded-md p-3 mb-3">
                     <div class="flex">
-                      <div class="flex-shrink-0">
-                        <svg
-                          class="h-5 w-5 text-yellow-400"
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                        >
-                          <path
-                            fill-rule="evenodd"
-                            d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                            clip-rule="evenodd"
-                          />
-                        </svg>
-                      </div>
-                      <div class="ml-3">
-                        <p class="text-sm text-yellow-700">
-                          <strong>All remaining balance will be refunded.</strong><br>
-                          Refund amount: ${{ remainingBalance.toFixed(2) }}
-                        </p>
-                      </div>
+                      <svg
+                        class="h-5 w-5 text-blue-500 flex-shrink-0 mt-0.5"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
+                      </svg>
+                      <p class="ml-3 text-sm text-blue-800">
+                        <strong>Call the customer before cancelling.</strong>
+                        {{ order?.phoneNumber ? `Their number is ${order.phoneNumber}.` : '' }}
+                        Let them know their order is being cancelled and a refund is on the way.
+                      </p>
                     </div>
                   </div>
+                  <!-- Refund warning -->
+                  <div class="bg-yellow-50 border border-yellow-200 rounded-md p-3 mb-3">
+                    <div class="flex">
+                      <svg
+                        class="h-5 w-5 text-yellow-400 flex-shrink-0 mt-0.5"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path
+                          fill-rule="evenodd"
+                          d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                          clip-rule="evenodd"
+                        />
+                      </svg>
+                      <p class="ml-3 text-sm text-yellow-700">
+                        <strong>All remaining balance will be refunded.</strong><br>
+                        Refund amount: ${{ remainingBalance.toFixed(2) }}
+                      </p>
+                    </div>
+                  </div>
+                  <!-- Confirmation checkbox -->
+                  <label class="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      v-model="calledCustomer"
+                      type="checkbox"
+                      class="h-4 w-4 text-primary border-gray-300 rounded focus:ring-primary"
+                    >
+                    <span class="text-sm text-gray-700">I have called the customer</span>
+                  </label>
                 </div>
 
                 <!-- Refund Action Content -->
@@ -945,16 +976,37 @@ definePageMeta({ layout: 'dashboard' })
           <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
             <button
               type="button"
-              :disabled="actionType === 'refund' && (!refundFullBalance && (refundAmount <= 0 || refundAmount > remainingBalance))"
+              :disabled="isProcessingAction || (actionType === 'cancel' && !calledCustomer) || (actionType === 'refund' && (!refundFullBalance && (refundAmount <= 0 || refundAmount > remainingBalance)))"
               :class="[
-                'w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm',
-                actionType === 'refund' && (!refundFullBalance && (refundAmount <= 0 || refundAmount > remainingBalance))
+                'w-full inline-flex justify-center items-center gap-2 rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm',
+                (isProcessingAction || (actionType === 'cancel' && !calledCustomer) || (actionType === 'refund' && (!refundFullBalance && (refundAmount <= 0 || refundAmount > remainingBalance))))
                   ? 'bg-gray-400 cursor-not-allowed'
                   : 'bg-primary hover:bg-primary-dark focus:ring-primary'
               ]"
               @click="processAction"
             >
-              Confirm
+              <svg
+                v-if="isProcessingAction"
+                class="animate-spin h-4 w-4 text-white"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  class="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  stroke-width="4"
+                />
+                <path
+                  class="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                />
+              </svg>
+              {{ isProcessingAction ? (actionType === 'cancel' ? 'Cancelling…' : 'Processing…') : 'Confirm' }}
             </button>
             <button
               type="button"
