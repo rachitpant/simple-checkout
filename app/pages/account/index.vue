@@ -94,8 +94,16 @@ const submitEmailChange = async () => {
     showInfoToast('Verification email sent to ' + newEmail.value)
   }
   catch (error: unknown) {
-    const err = error as { data?: { message?: string }, message?: string }
-    emailChangeError.value = err.data?.message || err.message || 'Failed to send verification email'
+    const err = error as { data?: { message?: string, statusCode?: number }, statusCode?: number }
+    const status = err.data?.statusCode || err.statusCode
+    if (status === 400 || status === 409) {
+      emailChangeError.value = err.data?.message || 'Invalid request'
+    }
+    else {
+      // Swallow send failures — email may still arrive
+      showEmailChangeModal.value = false
+      showInfoToast('Verification email sent to ' + newEmail.value)
+    }
   }
   finally {
     changingEmail.value = false

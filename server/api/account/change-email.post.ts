@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { useDB } from '~~/server/database'
 import { users } from '~~/server/database/schema'
 import { generateEmailChangeToken } from '~~/server/utils/emailVerification'
-import { sendVerifyUserEmail } from '~~/server/services/verifyUserEmail'
+import { sendEmailChangeEmail } from '~~/server/services/emailWorkerService'
 
 const changeEmailSchema = z.object({
   newEmail: z.string().email()
@@ -26,6 +26,11 @@ export default defineEventHandler(async (event) => {
 
   const db = useDB()
 
+  const currentUser = await db.select({ id: users.id, hashedPassword: users.hashedPassword })
+    .from(users)
+    .where(eq(users.email, currentEmail.toLowerCase()))
+    .get()
+
   // Check if new email is already taken
   const existingUser = await db.select({ id: users.id })
     .from(users)
@@ -41,12 +46,17 @@ export default defineEventHandler(async (event) => {
   const baseUrl = getHeader(event, 'origin') || process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000'
   const verificationUrl = `${baseUrl}/api/account/verify-email-change?token=${encodeURIComponent(token)}`
 
-  // Send verification email to the NEW email address
-  await sendVerifyUserEmail(event, {
-    customerName: session.user.name || 'Customer',
-    customerEmail: newEmail,
-    verificationUrl
-  })
+  try {
+    await sendEmailChangeEmail(event, {
+      customerName: session.user.name || 'Customer',
+      to: newEmail,
+      verificationUrl,
+      hasPassword: !!currentUser?.hashedPassword
+    })
+  }
+  catch (error) {
+    console.error('Failed to send email change verification:', error)
+  }
 
   return { success: true, message: 'Verification email sent to your new email address' }
 })

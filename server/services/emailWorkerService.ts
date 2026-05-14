@@ -32,6 +32,14 @@ interface PasswordResetEmailData {
   fromName?: string
 }
 
+interface EmailChangeData {
+  to: string
+  customerName: string
+  verificationUrl: string
+  hasPassword: boolean
+  fromName?: string
+}
+
 export interface SendTemplateData {
   to: string | string[]
   templateName: string
@@ -162,6 +170,19 @@ export async function sendPasswordResetEmail(
     to: data.to,
     templateName: 'restaurant-reset-password',
     templateData: { customerName: data.customerName, resetUrl: data.resetUrl },
+    fromName: data.fromName || config.fromName
+  })
+}
+
+export async function sendEmailChangeEmail(
+  event: H3Event,
+  data: EmailChangeData
+): Promise<EmailWorkerResponse> {
+  const config = useRuntimeConfig()
+  return sendViaTemplate(event, {
+    to: data.to,
+    templateName: 'restaurant-email-change',
+    templateData: { customerName: data.customerName, verificationUrl: data.verificationUrl, hasPassword: data.hasPassword },
     fromName: data.fromName || config.fromName
   })
 }
