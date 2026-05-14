@@ -54,7 +54,7 @@ export default defineNuxtConfig({
           'default-src \'self\'',
           'script-src \'self\' \'unsafe-inline\' https://js.stripe.com https://connect-js.stripe.com ws://localhost:* http://localhost:*',
           'style-src \'self\' \'unsafe-inline\'',
-          'frame-src https://js.stripe.com https://connect-js.stripe.com',
+          `frame-src https://js.stripe.com https://connect-js.stripe.com${process.env.NODE_ENV === 'development' ? ' \'self\'' : ''}`,
           'img-src \'self\' data: https: blob:',
           'connect-src \'self\' https://api.stripe.com https://connect-js.stripe.com ws://localhost:* http://localhost:* wss://local.growdaddy.app:*',
           'font-src \'self\' data:'
