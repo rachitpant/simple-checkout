@@ -5,6 +5,7 @@ interface ForgotPasswordEmailData {
   customerName: string
   customerEmail: string
   resetUrl: string
+  fromName?: string
 }
 
 /**
@@ -15,7 +16,8 @@ export async function sendForgotPasswordEmail(event: H3Event, data: ForgotPasswo
     const result = await sendPasswordResetEmail(event, {
       to: data.customerEmail,
       customerName: data.customerName,
-      resetUrl: data.resetUrl
+      resetUrl: data.resetUrl,
+      fromName: data.fromName
     })
 
     if (!result.success) {

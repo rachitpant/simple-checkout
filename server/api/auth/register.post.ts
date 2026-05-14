@@ -1,5 +1,5 @@
 import { useDB } from '~~/server/database'
-import { users } from '~~/server/database/schema'
+import { users, restaurantSettings } from '~~/server/database/schema'
 import { generateVerificationToken, generateVerificationUrl } from '~~/server/utils/emailVerification'
 import { sendVerifyUserEmail } from '~~/server/services/verifyUserEmail'
 
@@ -55,11 +55,13 @@ export default defineEventHandler(async (event) => {
     const baseUrl = getHeader(event, 'origin') || process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000'
     const verificationToken = await generateVerificationToken(lowercaseEmail, 'local', redirectUrl)
     const verificationUrl = generateVerificationUrl(baseUrl, verificationToken)
+    const settings = await useDB().select({ restaurantName: restaurantSettings.restaurantName }).from(restaurantSettings).get()
 
     await sendVerifyUserEmail(event, {
       customerName: name,
       customerEmail: lowercaseEmail,
-      verificationUrl
+      verificationUrl,
+      fromName: settings?.restaurantName ?? undefined
     })
 
     console.log('Verification email sent for user:', lowercaseEmail)

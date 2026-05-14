@@ -1,4 +1,5 @@
 import { useDB } from '~~/server/database'
+import { restaurantSettings } from '~~/server/database/schema'
 import { generatePasswordResetToken, generatePasswordResetUrl } from '~~/server/utils/emailVerification'
 import { sendForgotPasswordEmail } from '~~/server/services/forgotPasswordEmail'
 
@@ -24,18 +25,19 @@ export default defineEventHandler(async (event) => {
     // Always return success to prevent email enumeration attacks
     // But only send email if user actually exists
     if (user) {
-      // Generate password reset token
-      const token = await generatePasswordResetToken(lowercaseEmail, redirectUrl)
+      const [token, settings] = await Promise.all([
+        generatePasswordResetToken(lowercaseEmail, redirectUrl),
+        useDB().select({ restaurantName: restaurantSettings.restaurantName }).from(restaurantSettings).get()
+      ])
 
-      // Generate reset URL
       const baseUrl = getHeader(event, 'origin') || process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000'
       const resetUrl = generatePasswordResetUrl(baseUrl, token)
 
-      // Send password reset email
       await sendForgotPasswordEmail(event, {
         customerName: user.name || 'Customer',
         customerEmail: lowercaseEmail,
-        resetUrl
+        resetUrl,
+        fromName: settings?.restaurantName ?? undefined
       })
     }
 

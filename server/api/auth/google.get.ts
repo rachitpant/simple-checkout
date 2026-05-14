@@ -83,7 +83,8 @@ export default defineOAuthGoogleEventHandler({
         await sendVerifyUserEmail(event, {
           customerName: normalizedUser.name,
           customerEmail: normalizedUser.email,
-          verificationUrl
+          verificationUrl,
+          fromName: settings?.restaurantName ?? undefined
         })
       }
       catch (error) {

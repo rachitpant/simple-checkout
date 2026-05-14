@@ -1,9 +1,10 @@
 import Stripe from 'stripe'
 import { eq } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
-import { orders, refunds } from '~~/server/database/schema'
+import { orders, refunds, restaurantSettings } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
 import { getStripeOptionsForOrder } from '~~/server/utils/stripeUtils'
+import { sendOrderCancelledEmail } from '~~/server/services/orderEmail'
 
 const config = useRuntimeConfig()
 const stripe = new Stripe(config.stripeSecretKey, {
@@ -89,6 +90,24 @@ export default defineEventHandler(async (event) => {
         updatedAt: new Date()
       })
       .where(eq(orders.id, orderId))
+
+    // Send cancellation email if customer email exists
+    if (order.email) {
+      try {
+        const settings = await db.select({ restaurantName: restaurantSettings.restaurantName }).from(restaurantSettings).get()
+        await sendOrderCancelledEmail(event, {
+          customerName: order.name || 'Customer',
+          customerEmail: order.email,
+          orderId: order.displayOrderId || orderId.toString(),
+          restaurantName: settings?.restaurantName || 'Restaurant',
+          refundProcessed,
+          refundAmount: `$${refundAmount.toFixed(2)}`
+        })
+      }
+      catch (emailError) {
+        console.error('Failed to send cancellation email:', emailError)
+      }
+    }
 
     return {
       success: true,

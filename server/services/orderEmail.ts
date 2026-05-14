@@ -238,6 +238,37 @@ export async function sendOrderUpdatedEmail(event: H3Event, data: OrderUpdatedEm
   }
 }
 
+export interface OrderCancelledEmailInput {
+  customerName: string
+  customerEmail: string
+  orderId: string
+  restaurantName: string
+  refundProcessed: boolean
+  refundAmount: string
+}
+
+export async function sendOrderCancelledEmail(event: H3Event, data: OrderCancelledEmailInput): Promise<void> {
+  const result = await sendViaTemplate(event, {
+    to: data.customerEmail,
+    templateName: 'restaurant-order-cancelled',
+    templateData: {
+      customerName: data.customerName,
+      orderId: data.orderId,
+      restaurantName: data.restaurantName,
+      refundProcessed: data.refundProcessed,
+      refundAmount: data.refundAmount
+    },
+    fromName: data.restaurantName
+  })
+
+  if (!result.success) {
+    console.error(`Failed to send order cancelled email to ${data.customerEmail}:`, result.error)
+  }
+  else {
+    console.log(`Order cancelled email sent to ${data.customerEmail}`)
+  }
+}
+
 export async function sendManualRefundEmail(event: H3Event, data: ManualRefundEmailInput): Promise<void> {
   const result = await sendViaTemplate(event, {
     to: data.customerEmail,
