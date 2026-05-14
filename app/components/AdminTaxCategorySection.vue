@@ -506,9 +506,12 @@ const statusClass = (cat: TaxCategoryData) => {
     class="bg-white shadow rounded-lg mb-6 transition-all duration-1000"
     :class="highlight ? 'ring-2 ring-primary shadow-lg' : 'ring-0'"
   >
-    <button
-      class="w-full flex items-center justify-between px-6 py-4 text-left"
+    <div
+      class="w-full flex items-center justify-between px-6 py-4 text-left cursor-pointer select-none"
+      role="button"
+      tabindex="0"
       @click="configExpanded = !configExpanded"
+      @keydown.enter.space.prevent="configExpanded = !configExpanded"
     >
       <h2 class="text-lg font-medium text-gray-900">
         {{ title }}
@@ -533,7 +536,7 @@ const statusClass = (cat: TaxCategoryData) => {
           :class="configExpanded ? '' : '-rotate-90'"
         >&#9660;</span>
       </div>
-    </button>
+    </div>
 
     <div v-show="configExpanded">
       <div
