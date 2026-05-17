@@ -279,6 +279,9 @@ export const operatingHours = sqliteTable('operating_hours', {
   openTime: text('open_time').notNull(), // HH:MM format
   closeTime: text('close_time').notNull(), // HH:MM format
   isClosed: integer('is_closed', { mode: 'boolean' }).notNull().default(false),
+  splitShiftEnabled: integer('split_shift_enabled', { mode: 'boolean' }).notNull().default(false),
+  shift2OpenTime: text('shift2_open_time'), // HH:MM, null if no second shift
+  shift2CloseTime: text('shift2_close_time'), // HH:MM, null if no second shift
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
@@ -295,6 +298,7 @@ export const restaurantSettings = sqliteTable('restaurant_settings', {
   restaurantName: text('restaurant_name').notNull().default('My Restaurant'),
   timezone: text('timezone').notNull().default('America/New_York'),
   orderCutoffMinutes: integer('order_cutoff_minutes').notNull().default(40),
+  splitShiftsEnabled: integer('split_shifts_enabled', { mode: 'boolean' }).notNull().default(false),
   minOrderLeadMinutes: integer('min_order_lead_minutes').notNull().default(20),
   pickupSlotInterval: integer('pickup_slot_interval').notNull().default(15),
   pickupSlotWindowHours: real('pickup_slot_window_hours').notNull().default(2.5),

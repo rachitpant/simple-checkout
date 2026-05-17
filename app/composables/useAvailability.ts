@@ -31,6 +31,27 @@ export function isItemCurrentlyAvailable(item: Pick<MenuItem, 'available' | 'ava
   return true
 }
 
+// Check availability against a specific time (used for preorder shift filtering)
+export function isItemAvailableAtTime(
+  item: Pick<MenuItem, 'available' | 'availableStartTime' | 'availableEndTime' | 'availableDays'>,
+  dayOfWeek: number,
+  timeHHMM: string
+): boolean {
+  if (!item.available) return false
+  if (!item.availableStartTime && !item.availableEndTime && !item.availableDays) return true
+
+  if (item.availableDays) {
+    const allowedDays = item.availableDays.split(',').map(Number)
+    if (!allowedDays.includes(dayOfWeek)) return false
+  }
+
+  if (item.availableStartTime && item.availableEndTime) {
+    if (timeHHMM < item.availableStartTime || timeHHMM >= item.availableEndTime) return false
+  }
+
+  return true
+}
+
 export function getScheduleLabel(item: Pick<MenuItem, 'available' | 'availableStartTime' | 'availableEndTime' | 'availableDays'>): string | null {
   if (!item.available) return null
   if (!item.availableStartTime && !item.availableEndTime && !item.availableDays) return null

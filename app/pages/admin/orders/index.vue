@@ -64,8 +64,22 @@ function formatPickupTime(timestamp: number | Date | string | null): string {
   return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 }
 
-// Orders come pre-filtered from the server
-const filteredOrders = computed(() => orderStore.getAllOrders)
+function toMs(ts: number | string | Date | null): number {
+  if (!ts) return -Infinity
+  if (ts instanceof Date) return ts.getTime()
+  if (typeof ts === 'number') return ts < 1e12 ? ts * 1000 : ts
+  return new Date(ts).getTime()
+}
+
+// Orders sorted by pickup time descending (nulls last)
+const filteredOrders = computed(() => [...orderStore.getAllOrders].sort((a, b) => toMs(b.pickupTime) - toMs(a.pickupTime)))
+
+function isDelayedPickup(order: { pickupTime: any, createdAt: any }): boolean {
+  const pickup = toMs(order.pickupTime)
+  const created = toMs(order.createdAt)
+  if (!isFinite(pickup) || !isFinite(created)) return false
+  return (pickup - created) > 50 * 60 * 1000
+}
 
 // Update URL query params to reflect current filters (replaces history entry)
 function updateUrl() {
@@ -397,6 +411,12 @@ definePageMeta({
                   >
                     #{{ order.displayOrderId || order.id }}
                   </NuxtLink>
+                  <span
+                    v-if="isDelayedPickup(order)"
+                    class="mt-1.5 px-1.5 py-0.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded block w-fit"
+                  >
+                    Delayed pickup
+                  </span>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
                   <div class="text-sm font-medium text-gray-900">

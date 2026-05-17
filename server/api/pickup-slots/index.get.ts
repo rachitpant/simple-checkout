@@ -3,10 +3,12 @@ import { eq } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
 import { operatingHours, restaurantSettings } from '~~/server/database/schema'
 
-export default defineEventHandler(async () => {
+export default defineEventHandler(async (event) => {
   const db = useDB()
+  const query = getQuery(event)
+  // preorderShift=2 → generate slots for shift 2, skipping cutoff check
+  const preorderShift = query.preorderShift ? Number(query.preorderShift) : null
 
-  // Get settings (need timezone before creating `now`)
   const settings = await db.select()
     .from(restaurantSettings)
     .where(eq(restaurantSettings.id, 1))
@@ -15,7 +17,6 @@ export default defineEventHandler(async () => {
   const now = new TZDate(new Date(), settings?.timezone ?? 'America/New_York')
   const dayOfWeek = now.getDay()
 
-  // Get today's hours
   const todayHours = await db.select()
     .from(operatingHours)
     .where(eq(operatingHours.dayOfWeek, dayOfWeek))
@@ -26,37 +27,56 @@ export default defineEventHandler(async () => {
   const windowHours = settings?.pickupSlotWindowHours ?? 2.5
   const cutoffMinutes = settings?.orderCutoffMinutes ?? 40
 
-  // If closed today or no hours configured
   if (!todayHours || todayHours.isClosed) {
     return { data: [], message: 'Restaurant is closed today' }
   }
 
   const currentMinutes = now.getHours() * 60 + now.getMinutes()
+
+  // Preorder for shift 2: use shift 2 window, no cutoff check
+  if (preorderShift === 2) {
+    if (!todayHours.shift2OpenTime || !todayHours.shift2CloseTime) {
+      return { data: [], message: 'No second shift configured for today' }
+    }
+
+    const shift2Open = timeToMinutes(todayHours.shift2OpenTime)
+    const shift2Close = timeToMinutes(todayHours.shift2CloseTime)
+
+    // Earliest slot: lead time from now, or shift 2 open — whichever is later
+    const earliestMinutes = Math.max(currentMinutes + leadMinutes, shift2Open)
+    const firstSlotMinutes = Math.ceil(earliestMinutes / slotInterval) * slotInterval
+
+    const windowEnd = Math.max(currentMinutes + (windowHours * 60), shift2Open + (windowHours * 60))
+    const lastSlotMinutes = Math.min(windowEnd, shift2Close)
+
+    const slots = []
+    for (let t = firstSlotMinutes; t <= lastSlotMinutes; t += slotInterval) {
+      if (t > shift2Close) break
+      slots.push({ time: minutesToTime(t), available: true })
+    }
+
+    return { data: slots }
+  }
+
+  // Normal single-shift logic
   const openMinutes = timeToMinutes(todayHours.openTime)
   const closeMinutes = timeToMinutes(todayHours.closeTime)
   const cutoffTime = closeMinutes - cutoffMinutes
 
-  // If past cutoff, no slots available
   if (currentMinutes >= cutoffTime) {
     return { data: [], message: 'Orders are closed for today' }
   }
 
-  // First slot: at least leadMinutes from now, rounded up to next slot interval, and not before open
   const earliestMinutes = Math.max(currentMinutes + leadMinutes, openMinutes)
   const firstSlotMinutes = Math.ceil(earliestMinutes / slotInterval) * slotInterval
 
-  // Last slot: within windowHours from now, and before close
-  // (cutoff gates placing orders, not pickup times — kitchen is open until close)
   const windowEnd = currentMinutes + (windowHours * 60)
   const lastSlotMinutes = Math.min(windowEnd, closeMinutes)
 
   const slots = []
   for (let t = firstSlotMinutes; t <= lastSlotMinutes; t += slotInterval) {
     if (t > closeMinutes) break
-    slots.push({
-      time: minutesToTime(t),
-      available: true
-    })
+    slots.push({ time: minutesToTime(t), available: true })
   }
 
   return { data: slots }

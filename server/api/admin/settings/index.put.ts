@@ -10,7 +10,8 @@ const updateSettingsSchema = z.object({
   orderCutoffMinutes: z.number().int().min(0).optional(),
   minOrderLeadMinutes: z.number().int().min(0).optional(),
   pickupSlotInterval: z.number().int().min(5).max(60).optional(),
-  pickupSlotWindowHours: z.number().min(0.5).max(12).optional()
+  pickupSlotWindowHours: z.number().min(0.5).max(12).optional(),
+  splitShiftsEnabled: z.boolean().optional()
 })
 
 export default defineEventHandler(async (event) => {

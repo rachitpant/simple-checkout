@@ -284,7 +284,10 @@ onMounted(async () => {
   try {
     // Fetch pickup slots
     try {
-      const slotsData = await $fetch<{ data: PickupSlot[], message?: string }>('/api/pickup-slots')
+      const slotParams = cartStore.isPreorder && cartStore.preorderShift
+        ? { preorderShift: String(cartStore.preorderShift.shiftIndex) }
+        : {}
+      const slotsData = await $fetch<{ data: PickupSlot[], message?: string }>('/api/pickup-slots', { params: slotParams })
       pickupSlots.value = slotsData.data
       slotsMessage.value = slotsData.message || ''
       // Auto-select first available slot if none selected, or if saved slot is no longer available
@@ -764,6 +767,17 @@ async function handleSubmit(event: any) {
           </div>
         </div>
       </div>
+      <!-- Preorder indicator -->
+      <div
+        v-if="cartStore.isPreorder && cartStore.preorderShift"
+        class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6 flex items-center gap-3"
+      >
+        <Clock class="w-5 h-5 text-blue-600 flex-shrink-0" />
+        <p class="text-blue-800 text-sm font-medium">
+          Preordering for {{ cartStore.preorderShift.label }}
+        </p>
+      </div>
+
       <!-- Pickup Time Selection -->
       <div class="bg-gray-50 rounded-2xl p-6 mb-8">
         <div class="flex items-center gap-2 mb-4">

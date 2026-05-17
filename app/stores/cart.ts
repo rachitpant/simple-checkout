@@ -11,6 +11,7 @@ const CART_UPDATED_COOKIE_NAME = 'store_cart_updated'
 const CART_COUPON_CODE_COOKIE_NAME = 'store_cart_coupon_code'
 const CART_PAYMENT_INTENT_COOKIE_NAME = 'store_payment_intent'
 const CART_PICKUP_TIME_COOKIE_NAME = 'store_pickup_time'
+const CART_PREORDER_SHIFT_COOKIE_NAME = 'store_preorder_shift'
 const CART_TIP_TYPE_COOKIE_NAME = 'store_tip_type'
 const CART_TIP_PERCENT_COOKIE_NAME = 'store_tip_percent'
 const CART_TIP_CUSTOM_COOKIE_NAME = 'store_tip_custom'
@@ -151,6 +152,25 @@ export const useCartStore = defineStore('cart', () => {
     maxAge: COOKIE_EXPIRES_HOURS * 60 * 60,
     sameSite: 'lax'
   })
+
+  // Preorder state — persisted in cookie so refresh doesn't lose context
+  interface PreorderShift { shiftIndex: number, openTime: string, closeTime: string, label: string }
+  const preorderShift = useCookie<PreorderShift | null>(CART_PREORDER_SHIFT_COOKIE_NAME, {
+    default: () => null,
+    maxAge: COOKIE_EXPIRES_HOURS * 60 * 60,
+    sameSite: 'lax'
+  })
+  const isPreorder = computed(() => preorderShift.value !== null)
+
+  function setPreorder(shift: PreorderShift | null) {
+    preorderShift.value = shift
+    pickupTime.value = null
+  }
+
+  function clearPreorder() {
+    preorderShift.value = null
+    pickupTime.value = null
+  }
   // Debounce timer
   let saveTimer: ReturnType<typeof setTimeout> | null = null
   // Track the last timestamp this tab saved, to skip cross-tab watcher for own saves
@@ -621,6 +641,10 @@ export const useCartStore = defineStore('cart', () => {
     cartUpdated,
     saveCartToServer,
     clearCart,
-    init
+    init,
+    isPreorder,
+    preorderShift,
+    setPreorder,
+    clearPreorder
   }
 })

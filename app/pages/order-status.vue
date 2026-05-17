@@ -8,10 +8,20 @@ const route = useRoute()
 const cartStore = useCartStore()
 
 // State
+interface OrderStatusData {
+  items: { menuItemId: number, name: string, image: string, price: number, quantity: number, selectedOptions: unknown, specialInstructions: string }[]
+  taxAmount: number
+  serviceChargeTaxAmount: number
+  tipTaxAmount: number
+  couponDiscountAmount: number
+  serviceChargeAmount: number
+  tipAmount: number
+}
+
 const loading = ref(true)
-const paymentIntent = ref<any>(null)
+const paymentIntent = ref<(PaymentIntent & { metadata?: Record<string, string> }) | null>(null)
 const orderId = ref<string | null>(null)
-const orderData = ref<any>(null)
+const orderData = ref<OrderStatusData | null>(null)
 const error = ref('')
 
 // Get payment intent ID directly from URL params
@@ -25,7 +35,7 @@ const cartItems = computed(() => {
     return []
   }
 
-  return orderData.value.items.map((item: any) => ({
+  return orderData.value.items.map(item => ({
     menuItem: {
       id: item.menuItemId,
       name: item.name,
@@ -45,7 +55,21 @@ const totalAmount = computed(() => {
   return '0.00'
 })
 
-const tipLabel = computed(() => cartStore.tipConfig?.label || 'Tip / Gratuity')
+const tipConfigLabel = ref('Gratuity')
+const fetchTipLabel = async () => {
+  try {
+    const { data } = await $fetch<{ data: { label: string } }>('/api/tip-config')
+    if (data?.label) tipConfigLabel.value = data.label
+  }
+  catch { /* optional */ }
+}
+const tipLabel = computed(() => tipConfigLabel.value)
+
+function formatChoices(choices: unknown[]): string {
+  return (choices as { name: string, price: number }[])
+    .map(c => c.name + (c.price > 0 ? ` (+$${c.price.toFixed(2)})` : ''))
+    .join(', ')
+}
 
 const totalTaxDisplay = computed(() => {
   if (!orderData.value) return 0
@@ -56,7 +80,9 @@ const totalTaxDisplay = computed(() => {
 
 // Format pickup time from HH:MM to display format
 const formatPickupTime = (time: string) => {
-  const [h, m] = time.split(':').map(Number)
+  const parts = time.split(':').map(Number)
+  const h = parts[0] ?? NaN
+  const m = parts[1] ?? NaN
   if (isNaN(h) || isNaN(m)) return time
   const period = h >= 12 ? 'PM' : 'AM'
   const displayH = h === 0 ? 12 : h > 12 ? h - 12 : h
@@ -64,6 +90,7 @@ const formatPickupTime = (time: string) => {
 }
 
 onMounted(async () => {
+  void fetchTipLabel()
   try {
     if (!paymentIntentId.value) {
       throw new Error('No payment intent ID found in URL')
@@ -102,9 +129,9 @@ onMounted(async () => {
       throw new Error(`Payment status: ${data.status}`)
     }
   }
-  catch (err: any) {
+  catch (err) {
     console.error('Error fetching payment intent:', err)
-    error.value = err.message || 'Failed to confirm payment status'
+    error.value = err instanceof Error ? err.message : 'Failed to confirm payment status'
   }
   finally {
     loading.value = false
@@ -226,7 +253,7 @@ definePageMeta({
                       :key="opt.groupName"
                       class="text-xs text-gray-500"
                     >
-                      {{ opt.groupName }}: {{ opt.choices.map((c: any) => c.name + (c.price > 0 ? ` (+$${c.price.toFixed(2)})` : '')).join(', ') }}
+                      {{ opt.groupName }}: {{ formatChoices(opt.choices) }}
                     </p>
                   </div>
                   <p
