@@ -78,7 +78,9 @@ const allMenuItems = computed(() => menuStore.getVisibleAndAvailableItems as Men
       <h2 class="text-lg font-medium text-gray-900 mb-4">
         Tax Collection Report
       </h2>
-      <AdminTaxReport />
+      <ClientOnly>
+        <AdminTaxReport />
+      </ClientOnly>
     </div>
   </div>
 </template>
