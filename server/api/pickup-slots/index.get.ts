@@ -58,7 +58,38 @@ export default defineEventHandler(async (event) => {
     return { data: slots }
   }
 
-  // Normal single-shift logic
+  const splitShiftsGlobal = settings?.splitShiftsEnabled ?? false
+  const hasSplitShift = splitShiftsGlobal
+    && todayHours.splitShiftEnabled
+    && todayHours.shift2OpenTime
+    && todayHours.shift2CloseTime
+
+  // Split-shift: determine which shift we're in
+  if (hasSplitShift) {
+    const shift1Close = timeToMinutes(todayHours.closeTime)
+    const shift2Open = timeToMinutes(todayHours.shift2OpenTime!)
+    const shift2Close = timeToMinutes(todayHours.shift2CloseTime!)
+    const shift2Cutoff = shift2Close - cutoffMinutes
+
+    // Past shift 1 close → use shift 2 window
+    if (currentMinutes >= shift1Close) {
+      if (currentMinutes >= shift2Cutoff) {
+        return { data: [], message: 'Orders are closed for today' }
+      }
+      const earliestMinutes = Math.max(currentMinutes + leadMinutes, shift2Open)
+      const firstSlotMinutes = Math.ceil(earliestMinutes / slotInterval) * slotInterval
+      const windowEnd = Math.min(currentMinutes + (windowHours * 60), shift2Close)
+      const slots = []
+      for (let t = firstSlotMinutes; t <= windowEnd; t += slotInterval) {
+        if (t > shift2Close) break
+        slots.push({ time: minutesToTime(t), available: true })
+      }
+      return { data: slots }
+    }
+    // Still in shift 1 — fall through to normal logic below using shift 1 times
+  }
+
+  // Normal single-shift logic (also used for shift 1 in split-shift mode)
   const openMinutes = timeToMinutes(todayHours.openTime)
   const closeMinutes = timeToMinutes(todayHours.closeTime)
   const cutoffTime = closeMinutes - cutoffMinutes
