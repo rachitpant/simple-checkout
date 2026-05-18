@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { getRequestWebStream } from 'h3'
 import Stripe from 'stripe'
-import { eq, and } from 'drizzle-orm'
+import { eq, and, isNull } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { useDB } from '~~/server/database'
 import { orders, orderItems, menuItems, users, refunds, pendingCarts, restaurantSettings } from '~~/server/database/schema'
@@ -88,6 +88,12 @@ export default defineEventHandler(async (event) => {
       const failedIntent = stripeEvent.data.object as Stripe.PaymentIntent
       console.warn('Payment failed', failedIntent.last_payment_error?.message)
       break
+
+    case 'charge.updated': {
+      const charge = stripeEvent.data.object as Stripe.Charge
+      await handleChargeUpdated(charge)
+      break
+    }
 
     case 'refund.created':
       const refund = stripeEvent.data.object as Stripe.Refund
@@ -552,4 +558,27 @@ async function handleRefundUpdated(refund: Stripe.Refund) {
   await db.update(refunds)
     .set({ arn })
     .where(eq(refunds.refundReference, refund.id))
+}
+
+async function handleChargeUpdated(charge: Stripe.Charge) {
+  if (!charge.id || !charge.balance_transaction) return
+
+  const db = useDB()
+  const settings = await db.select({ stripeAccountId: restaurantSettings.stripeAccountId }).from(restaurantSettings).limit(1).then(r => r[0])
+  const stripeOptions = settings?.stripeAccountId ? { stripeAccount: settings.stripeAccountId } : {}
+
+  let fee: number | null = null
+  if (typeof charge.balance_transaction === 'string') {
+    const balanceTx = await stripe.balanceTransactions.retrieve(charge.balance_transaction, {}, stripeOptions)
+    fee = balanceTx.fee
+  }
+  else {
+    fee = (charge.balance_transaction as Stripe.BalanceTransaction).fee
+  }
+
+  if (fee == null) return
+
+  await db.update(orders)
+    .set({ stripeFee: fee / 100 })
+    .where(and(eq(orders.stripeChargeId, charge.id), isNull(orders.stripeFee)))
 }
