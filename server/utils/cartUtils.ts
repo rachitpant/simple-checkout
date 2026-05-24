@@ -1,5 +1,7 @@
 import type { H3Event } from 'h3'
+import { TZDate } from '@date-fns/tz'
 import { eq } from 'drizzle-orm'
+import { isItemAvailableAtTime } from './availability'
 import type { CartItem, MenuItem, SelectedCartOption } from '~~/types'
 import { validateSelectedOptions } from '~~/server/utils/optionUtils'
 import { useDB } from '~~/server/database'
@@ -67,6 +69,9 @@ export async function getValidatedCartFromDb(event: H3Event): Promise<ValidatedC
     })
   }
 
+  const preorderShiftRaw = getCookie(event, 'store_preorder_shift')
+  const preorderShift = preorderShiftRaw ? JSON.parse(preorderShiftRaw) as { openTime: string } : null
+
   // Fetch current inventory and timezone
   const [inventory, timezone] = await Promise.all([
     $fetch<MenuItem[]>('/api/inventory'),
@@ -88,7 +93,10 @@ export async function getValidatedCartFromDb(event: H3Event): Promise<ValidatedC
       })
     }
 
-    if (!isItemCurrentlyAvailable(inventoryItem, timezone)) {
+    const available = preorderShift
+      ? isItemAvailableAtTime(inventoryItem, new TZDate(new Date(), timezone).getDay(), preorderShift.openTime)
+      : isItemCurrentlyAvailable(inventoryItem, timezone)
+    if (!available) {
       throw createError({
         statusCode: 422,
         message: `Item "${inventoryItem.name}" is not currently available`

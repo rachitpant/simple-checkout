@@ -28,3 +28,24 @@ export function isItemCurrentlyAvailable(item: {
 
   return true
 }
+
+export function isItemAvailableAtTime(item: {
+  available: boolean
+  availableStartTime?: string | null
+  availableEndTime?: string | null
+  availableDays?: string | null
+}, dayOfWeek: number, timeHHMM: string): boolean {
+  if (!item.available) return false
+  if (!item.availableStartTime && !item.availableEndTime && !item.availableDays) return true
+
+  if (item.availableDays) {
+    const allowedDays = item.availableDays.split(',').map(Number)
+    if (!allowedDays.includes(dayOfWeek)) return false
+  }
+
+  if (item.availableStartTime && item.availableEndTime) {
+    if (timeHHMM < item.availableStartTime || timeHHMM >= item.availableEndTime) return false
+  }
+
+  return true
+}

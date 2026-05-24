@@ -5,6 +5,7 @@ import { useCookie } from '#app'
 import { type CartItem, type SelectedCartOption, ItemUnavailableError } from '~~/types'
 import { getOptionsSurcharge, cartItemKey } from '~/utils/optionUtils'
 import { useMenuStore } from '~/stores/menuStore'
+import { isItemAvailableAtTime } from '~/composables/useAvailability'
 
 const CART_REF_COOKIE_NAME = 'store_cart_ref'
 const CART_UPDATED_COOKIE_NAME = 'store_cart_updated'
@@ -295,9 +296,12 @@ export const useCartStore = defineStore('cart', () => {
     if (menuStore.getVisibleAndAvailableItems.length === 0) {
       await menuStore.fetchInventory()
     }
+    const now = new Date()
     const hydrated: CartItem[] = []
     for (const item of cart.value) {
-      const fullItem = menuStore.getVisibleAndAvailableItems.find(p => p.id === item.menuItem.id)
+      const fullItem = preorderShift.value
+        ? menuStore.getVisibleItems.find(p => p.id === item.menuItem.id && isItemAvailableAtTime(p, now.getDay(), preorderShift.value!.openTime))
+        : menuStore.getVisibleAndAvailableItems.find(p => p.id === item.menuItem.id)
       if (fullItem) {
         hydrated.push({
           menuItem: fullItem,
@@ -429,9 +433,12 @@ export const useCartStore = defineStore('cart', () => {
 
   async function updateCartFromInventory() {
     await menuStore.fetchInventory()
+    const now = new Date()
     const updatedCartItems: CartItem[] = []
     for (const cartItem of cart.value) {
-      const currentItem = menuStore.getVisibleAndAvailableItems.find(p => p.id === cartItem.menuItem.id)
+      const currentItem = preorderShift.value
+        ? menuStore.getVisibleItems.find(p => p.id === cartItem.menuItem.id && isItemAvailableAtTime(p, now.getDay(), preorderShift.value!.openTime))
+        : menuStore.getVisibleAndAvailableItems.find(p => p.id === cartItem.menuItem.id)
       if (currentItem) {
         updatedCartItems.push({
           menuItem: currentItem,
@@ -449,7 +456,9 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   async function addItem(menuItem: CartItem['menuItem'], quantity = 1, specialInstructions?: string, selectedOptions?: SelectedCartOption[]) {
-    const updatedItem = menuStore.getVisibleAndAvailableItems.find(p => p.id === menuItem.id)
+    const updatedItem = preorderShift.value
+      ? menuStore.getVisibleItems.find(p => p.id === menuItem.id && isItemAvailableAtTime(p, new Date().getDay(), preorderShift.value!.openTime))
+      : menuStore.getVisibleAndAvailableItems.find(p => p.id === menuItem.id)
 
     if (!updatedItem) {
       const index = cart.value.findIndex(item => item.menuItem.id === menuItem.id)

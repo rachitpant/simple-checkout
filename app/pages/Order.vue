@@ -233,7 +233,13 @@ const toggleInstructions = (menuItemId: number) => {
   showInstructions.value[menuItemId] = !showInstructions.value[menuItemId]
 }
 
-const isAvailable = (item: MenuItem) => isItemCurrentlyAvailable(item, menuStore.timezone)
+const isAvailable = (item: MenuItem) => {
+  if (cart.isPreorder && cart.preorderShift) {
+    const now = new Date()
+    return isItemAvailableAtTime(item, now.getDay(), cart.preorderShift.openTime)
+  }
+  return isItemCurrentlyAvailable(item, menuStore.timezone)
+}
 const scheduleHint = (item: MenuItem) => getScheduleLabel(item)
 
 // Customize modal state
