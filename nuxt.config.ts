@@ -7,7 +7,8 @@ export default defineNuxtConfig({
     '@nuxt/eslint',
     '@pinia/nuxt',
     '@vueuse/nuxt',
-    'nuxt-auth-utils'
+    'nuxt-auth-utils',
+    '@sentry/nuxt/module'
   ],
   devtools: { enabled: true },
   app: {
@@ -38,7 +39,10 @@ export default defineNuxtConfig({
     public: {
       stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
       oauthProxyUrl: process.env.NUXT_PUBLIC_OAUTH_PROXY_URL,
-      vapidPublicKey: process.env.NUXT_PUBLIC_VAPID_PUBLIC_KEY
+      vapidPublicKey: process.env.NUXT_PUBLIC_VAPID_PUBLIC_KEY,
+      sentry: {
+        dsn: process.env.NUXT_PUBLIC_SENTRY_DSN
+      }
     }
   },
   routeRules: {
@@ -56,7 +60,7 @@ export default defineNuxtConfig({
           'style-src \'self\' \'unsafe-inline\'',
           `frame-src https://js.stripe.com https://connect-js.stripe.com${process.env.NODE_ENV === 'development' ? ' \'self\'' : ''}`,
           'img-src \'self\' data: https: blob:',
-          'connect-src \'self\' https://api.stripe.com https://connect-js.stripe.com ws://localhost:* http://localhost:* wss://local.growdaddy.app:*',
+          'connect-src \'self\' https://api.stripe.com https://connect-js.stripe.com ws://localhost:* http://localhost:* wss://local.growdaddy.app:* https://*.sentry.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io',
           'font-src \'self\' data:'
         ].join('; ')
       }
@@ -113,5 +117,13 @@ export default defineNuxtConfig({
         commaDangle: 'never'
       }
     }
+  },
+
+  sourcemap: { client: 'hidden' },
+
+  sentry: {
+    org: process.env.SENTRY_ORG,
+    project: process.env.SENTRY_PROJECT,
+    authToken: process.env.SENTRY_AUTH_TOKEN
   }
 })
