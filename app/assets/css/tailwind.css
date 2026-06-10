@@ -2,53 +2,98 @@
 @import "vue-multiselect/dist/vue-multiselect.css";
 
 @theme {
-    /* Custom colors */
-    --color-primary: #0F3A5D;
-    --color-primary-light: #1E5D8C;
-    --color-primary-dark: #092A44;
+    /* Neon Stack — dark base with neon orange accent */
+    --color-primary-50: #fff7f0;
+    --color-primary-100: #ffe8d6;
+    --color-primary-200: #ffd0ad;
+    --color-primary-300: #ffb07a;
+    --color-primary-400: #ff8040;
+    --color-primary-500: #ff5c00;
+    --color-primary-600: #e04e00;
+    --color-primary-700: #b83e00;
+    --color-primary-800: #8a2e00;
+    --color-primary-900: #5c1e00;
 
-    --color-secondary: #4CA2D5;
-    --color-secondary-light: #6FBCEB;
-    --color-secondary-superlight: #F5F8FB;
-    --btn-secondary: #F5F8FB;
-    --color-secondary-dark: #3788B8;
+    /* Base primary alias (admin NavItem compatibility) */
+    --color-primary: #ff5c00;
+    --color-primary-light: #ff8040;
+    --color-primary-dark: #e04e00;
 
-    --color-accent: #F7F2E9;
-    --color-accent-light: #FFF9F0;
-    --color-accent-dark: #E9E0D2;
+    /* Secondary - warm off-white for light surfaces */
+    --color-secondary: #a0a0a0;
+    --color-secondary-light: #c0c0c0;
+    --color-secondary-dark: #707070;
 
-    --color-success: #34D399;
-    --color-success-light: #6EE7B7;
-    --color-success-dark: #10B981;
+    /* Dark surfaces */
+    --color-surface: #ffffff;
+    --color-surface-dim: #f5f5f5;
+    --color-surface-muted: #eeeeee;
+    --color-border: #e8e8e8;
+    --color-border-strong: #cccccc;
+    --color-text-body: #444444;
+    --color-text-heading: #0a0a0a;
+    --color-text-muted: #888888;
+    --color-text-inverse: #f0f0f0;
+    --color-dark: #0a0a0a;
+    --color-neon: #ff5c00;
 
-    --color-warning: #FBBF24;
-    --color-warning-light: #FCD34D;
-    --color-warning-dark: #F59E0B;
+    /* Status colors */
+    --color-success: #22c55e;
+    --color-success-light: #86efac;
+    --color-success-dark: #16a34a;
 
-    --color-danger: #F87171;
-    --color-danger-light: #FCA5A5;
-    --color-danger-dark: #EF4444;
+    --color-warning: #eab308;
+    --color-warning-light: #fde047;
+    --color-warning-dark: #ca8a04;
+
+    --color-danger: #ef4444;
+    --color-danger-light: #fca5a5;
+    --color-danger-dark: #dc2626;
+
+    /* Accent - neon orange */
+    --color-accent: #ff5c00;
+    --color-accent-light: #ff8040;
+    --color-accent-dark: #e04e00;
 
     /* Custom shadows */
-    --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.03);
+    --shadow-card-hover: 0 10px 30px -8px rgba(0, 0, 0, 0.12);
+    --shadow-elevated: 0 20px 40px -12px rgba(0, 0, 0, 0.15);
+    --shadow-neon: 0 0 24px rgba(255, 92, 0, 0.3);
 
     /* Custom animations */
-    --animate-fade-in: fadeIn 1s ease-in;
+    --animate-fade-in: fadeIn 0.5s ease-out;
+    --animate-slide-up: slideUp 0.5s ease-out;
+    --animate-scale-in: scaleIn 0.3s ease-out;
 
     @keyframes fadeIn {
         0% { opacity: 0; }
         100% { opacity: 1; }
     }
+
+    @keyframes slideUp {
+        0% { opacity: 0; transform: translateY(16px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes scaleIn {
+        0% { opacity: 0; transform: scale(0.95); }
+        100% { opacity: 1; transform: scale(1); }
+    }
 }
 
+/* ----------------------------------------------------------------
+   Base styles
+   ---------------------------------------------------------------- */
+
 :root {
-    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     line-height: 1.5;
     font-weight: 400;
 
     color-scheme: light;
-    color: #213547;
-    background-color: #F7F8F9;
+    color: #444444;
+    background-color: #ffffff;
 
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -61,44 +106,86 @@ input[type="radio"] {
     accent-color: var(--color-primary);
 }
 
-@utility btn {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2;
+@layer base {
+    h1, h2, h3, h4, h5, h6 {
+        color: #0a0a0a;
+        letter-spacing: -0.48px;
+        font-weight: 600;
+    }
 }
 
+/* ----------------------------------------------------------------
+   Utility classes
+   ---------------------------------------------------------------- */
+
 @utility btn-primary {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary text-white hover:bg-primary-light focus:ring-primary;
+    @apply inline-flex items-center justify-center px-8 py-3 rounded-[300px] font-semibold text-sm
+           bg-neon text-white
+           hover:bg-accent-dark active:bg-primary-700
+           transition-all duration-200 ease-out
+           focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-neon;
+}
+
+@utility btn-dark {
+    @apply inline-flex items-center justify-center px-8 py-3 rounded-[300px] font-semibold text-sm
+           bg-dark text-white
+           hover:bg-[#222] active:bg-black
+           transition-all duration-200 ease-out
+           focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-dark;
 }
 
 @utility btn-secondary {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-white text-primary border border-primary hover:bg-accent-light focus:ring-primary;
+    @apply inline-flex items-center justify-center px-8 py-3 rounded-[300px] font-semibold text-sm
+           bg-white text-dark border border-border
+           hover:border-border-strong hover:shadow-card
+           transition-all duration-200 ease-out
+           focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary;
 }
 
 @utility btn-success {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-success text-white hover:bg-success-dark focus:ring-success;
+    @apply inline-flex items-center justify-center px-8 py-3 rounded-[300px] font-semibold text-sm
+           bg-success text-white
+           hover:bg-success-dark
+           transition-all duration-200 ease-out
+           focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-success;
 }
 
 @utility btn-warning {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-warning text-white hover:bg-warning-dark focus:ring-warning;
+    @apply inline-flex items-center justify-center px-8 py-3 rounded-[300px] font-semibold text-sm
+           bg-warning text-white
+           hover:bg-warning-dark
+           transition-all duration-200 ease-out
+           focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-warning;
 }
 
 @utility btn-danger {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-danger text-white hover:bg-danger-dark focus:ring-danger;
+    @apply inline-flex items-center justify-center px-8 py-3 rounded-[300px] font-semibold text-sm
+           bg-danger text-white
+           hover:bg-danger-dark
+           transition-all duration-200 ease-out
+           focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-danger;
 }
 
 @utility card {
-    @apply bg-white p-6 rounded-lg shadow-card;
+    @apply bg-white p-6 rounded-[32px] border border-border shadow-card
+           transition-shadow duration-300 ease-out;
 }
 
 @utility input {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary;
+    @apply w-full px-4 py-2.5 bg-white border border-border rounded-xl text-sm text-text-heading
+           placeholder:text-text-muted
+           focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
+           transition-all duration-200;
 }
 
 @utility select {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary;
+    @apply w-full px-4 py-2.5 bg-white border border-border rounded-xl text-sm text-text-heading
+           focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
+           transition-all duration-200;
 }
 
 @utility label {
-    @apply block text-sm font-medium text-gray-700 mb-1;
+    @apply block text-sm font-medium text-text-body mb-1;
 }
 
 @utility badge {
@@ -106,22 +193,79 @@ input[type="radio"] {
 }
 
 @utility badge-success {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-light text-success-dark;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+           bg-success/10 text-success-dark;
 }
 
 @utility badge-warning {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-warning-light text-warning-dark;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+           bg-warning/10 text-warning-dark;
 }
 
 @utility badge-danger {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-danger-light text-danger-dark;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+           bg-danger/10 text-danger-dark;
 }
 
 @utility badge-info {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary-light text-secondary-dark;
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+           bg-secondary/10 text-secondary-dark;
 }
 
-/* Override vue-multiselect default green tag color to use primary */
+@utility section-padding {
+    @apply py-20;
+}
+
+@utility container-padding {
+    @apply mx-auto max-w-[1272px] px-6;
+}
+
+/* ----------------------------------------------------------------
+   Component styles
+   ---------------------------------------------------------------- */
+
+.dark-section {
+    background-color: #0a0a0a;
+    border-radius: 32px 32px 0 0;
+    color: #f0f0f0;
+}
+
+.hero-card {
+    background-color: #0a0a0a;
+    border-radius: 48px;
+    color: #ffffff;
+    overflow: hidden;
+}
+
+.card-hover {
+    transition: transform 0.3s ease-out, box-shadow 0.3s ease-out;
+}
+
+.card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-card-hover);
+}
+
+.nav-link {
+    color: #444444;
+    font-weight: 500;
+    font-size: 0.875rem;
+    transition: color 0.2s ease;
+}
+
+.nav-link:hover {
+    color: #0a0a0a;
+}
+
+.neon-glow {
+    box-shadow: var(--shadow-neon);
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+/* vue-multiselect — keep tags and highlights on-brand */
 .multiselect__tag {
     background: var(--color-primary) !important;
 }

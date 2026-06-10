@@ -1,275 +1,148 @@
 <script setup lang="ts">
-import { Milk, Star, Award, Leaf } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
+import { ArrowRight, Flame, Beef, Clock, Truck } from 'lucide-vue-next'
+import { ref } from 'vue'
+import { features, featureCards } from '~/data/neonstack'
 
-const graphRef = ref<HTMLElement | null>(null)
 useHead({
-  title: 'Features - Your Store Name',
+  title: 'The Menu — Neon Stack',
   meta: [
-    { name: 'description', content: 'Discover what makes our products special. Quality, sustainability, and excellence.' }
+    { name: 'description', content: 'Smash burgers, sides, and drinks at Neon Stack. SE Portland, Oregon. Open late every night.' }
   ]
 })
 
-onMounted(() => {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('animate-graph')
-        }
-      })
-    },
-    { threshold: 0.2 }
-  )
+const activeFeature = ref(0)
+const featureIcons = [Flame, Beef, Clock, Truck]
 
-  if (graphRef.value) {
-    observer.observe(graphRef.value)
-  }
-})
+const { heroLoaded, sectionClass } = useScrollReveal()
 </script>
 
 <template>
-  <div class="pt-40 pb-20">
-    <div class="max-w-7xl mx-auto px-4">
-      <!-- Hero Section -->
-      <div class="text-center mb-16">
-        <h1 class="text-5xl font-bold mb-6">
-          What Makes Us Different
+  <div class="pt-[72px] pb-20">
+    <!-- Hero -->
+    <div
+      class="max-w-[1272px] mx-auto px-6 mb-20 transition-all duration-700 ease-out"
+      :class="heroLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+    >
+      <div class="text-center max-w-3xl mx-auto">
+        <p class="text-xs font-bold text-[#ff5c00] uppercase tracking-widest mb-4">
+          The food
+        </p>
+        <h1 class="text-5xl md:text-6xl font-bold text-[#0a0a0a] tracking-tight mb-6">
+          How we make it matter
         </h1>
-        <p class="text-xl text-gray-600 max-w-3xl mx-auto">
-          We're committed to quality, sustainability, and excellence. Here's what sets our products apart from the competition.
+        <p class="text-lg text-[#444] leading-relaxed">
+          Every decision in this kitchen — temperature, timing, sourcing — is made to get one thing right: the burger in your hands.
         </p>
       </div>
+    </div>
 
-      <!-- Key Features -->
-      <div class="grid md:grid-cols-3 gap-8 mb-20">
-        <div class="bg-blue-50 p-8 rounded-3xl">
-          <Milk class="w-12 h-12 text-blue-600 mb-6" />
-          <h3 class="text-2xl font-bold mb-4">
-            Premium Quality
-          </h3>
-          <ul class="space-y-4">
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-blue-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Carefully sourced ingredients</span>
-            </li>
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-blue-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Quality tested products</span>
-            </li>
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-blue-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Premium experience guaranteed</span>
-            </li>
-          </ul>
-        </div>
-
-        <div class="bg-green-50 p-8 rounded-3xl">
-          <Leaf class="w-12 h-12 text-green-600 mb-6" />
-          <h3 class="text-2xl font-bold mb-4">
-            Sustainable Practices
-          </h3>
-          <ul class="space-y-4">
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-green-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Eco-friendly packaging</span>
-            </li>
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-green-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Responsible sourcing</span>
-            </li>
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-green-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Community focused operations</span>
-            </li>
-          </ul>
-        </div>
-
-        <div class="bg-yellow-50 p-8 rounded-3xl">
-          <Award class="w-12 h-12 text-yellow-600 mb-6" />
-          <h3 class="text-2xl font-bold mb-4">
-            Award Winning
-          </h3>
-          <ul class="space-y-4">
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-yellow-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Industry recognized excellence</span>
-            </li>
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-yellow-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Years of expertise</span>
-            </li>
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-yellow-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Customer satisfaction guaranteed</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- Comparison Graph -->
-      <div class="mb-20 bg-gray-50 rounded-3xl">
-        <h2 class="text-3xl font-bold mb-8 pt-8 text-center">
-          Why Choose Us
-        </h2>
-        <div class="mx-auto">
+    <!-- Process accordion + image -->
+    <div
+      class="section-animate max-w-[1272px] mx-auto px-6 mb-20"
+      :class="sectionClass(0)"
+      data-section="0"
+    >
+      <div class="grid md:grid-cols-2 gap-12 items-center">
+        <div class="space-y-0">
           <div
-            ref="graphRef"
-            class="relative bg-white p-8 rounded-b-2xl shadow-lg group"
+            v-for="(feature, index) in features"
+            :key="feature.id"
+            class="cursor-pointer rounded-[24px] p-6 transition-all duration-300"
+            :class="activeFeature === index ? 'bg-[#0a0a0a] text-white' : 'bg-[#f5f5f5] hover:bg-[#eeeeee]'"
+            @click="activeFeature = index"
           >
-            <div class="grid md:grid-cols-2 gap-8">
-              <!-- Bar Graph -->
-              <div class="space-y-6">
-                <div class="relative h-64 flex items-end">
-                  <!-- Grid Lines -->
-                  <div class="absolute inset-0 flex flex-col justify-between">
-                    <div class="border-b border-gray-200" />
-                    <div class="border-b border-gray-200" />
-                    <div class="border-b border-gray-200" />
-                    <div class="border-b border-gray-200" />
-                    <div class="border-b border-gray-200" />
-                  </div>
-
-                  <!-- Bars -->
-                  <div class="flex justify-around w-full relative z-10 items-end">
-                    <div class="w-24 flex flex-col items-center">
-                      <div class="h-20 w-full relative">
-                        <div
-                          class="absolute bottom-0 left-0 right-0 bg-[#003366] transform origin-bottom scale-y-0 transition-transform duration-1000 animate-graph-bar"
-                          style="height: 100%;"
-                        >
-                          <div class="bg-white text-[#003366] font-bold py-2 px-4 rounded-lg shadow absolute -top-12 left-1/2 -translate-x-1/2">
-                            2X BETTER
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="w-24 flex flex-col items-center">
-                      <div class="h-60 w-full relative">
-                        <div
-                          class="absolute bottom-0 left-0 right-0 bg-blue-400 transform origin-bottom scale-y-0 transition-transform duration-1000 delay-300 animate-graph-bar"
-                          style="height: 100%;"
-                        >
-                          <div class="bg-white text-blue-400 font-bold py-2 px-4 rounded-lg shadow absolute -top-12 left-1/2 -translate-x-1/2">
-                            5X BETTER
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div class="flex justify-around w-full relative z-10 items-end">
-                  <span class="mt-2 font-bold text-gray-700">QUALITY</span>
-                  <span class="mt-2 font-bold text-gray-700">VALUE</span>
-                </div>
-              </div>
-
-              <!-- Benefits List -->
-              <div class="flex flex-col justify-center mt-8 md:mt-0">
-                <h3 class="text-2xl font-bold mb-6">
-                  BENEFITS
-                </h3>
-                <ul class="space-y-4 cursive">
-                  <li class="text-blue-400 text-xl">
-                    PREMIUM QUALITY
-                  </li>
-                  <li class="text-blue-400 text-xl">
-                    GREAT VALUE
-                  </li>
-                  <li class="text-blue-400 text-xl">
-                    LOCAL SUPPORT
-                  </li>
-                  <li class="text-blue-400 text-xl">
-                    SUSTAINABILITY
-                  </li>
-                </ul>
-                <div class="mt-8 text-sm text-gray-600">
-                  <p>* Based on customer satisfaction surveys.</p>
-                  <p class="mt-2">
-                    Our commitment to quality and sustainability sets us apart.
-                  </p>
-                </div>
-              </div>
+            <div class="flex items-center gap-4 mb-2">
+              <component
+                :is="featureIcons[index]"
+                class="w-6 h-6 flex-shrink-0"
+                :class="activeFeature === index ? 'text-[#ff5c00]' : 'text-[#0a0a0a]'"
+              />
+              <h3 class="text-xl font-bold tracking-[-0.48px]">
+                {{ feature.title }}
+              </h3>
+            </div>
+            <div
+              class="grid transition-[grid-template-rows,opacity] duration-300 ease-out"
+              :class="activeFeature === index ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
+            >
+              <p
+                class="pl-10 text-sm leading-relaxed overflow-hidden"
+                :class="activeFeature === index ? 'text-[#a0a0a0]' : 'text-[#444]'"
+              >
+                {{ feature.description }}
+              </p>
             </div>
           </div>
         </div>
+
+        <div class="bg-[#0a0a0a] rounded-[32px] aspect-square overflow-hidden relative">
+          <img
+            src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&q=80"
+            alt="Neon Stack smash burger"
+            class="w-full h-full object-cover opacity-70"
+          >
+          <div class="absolute bottom-6 left-6 bg-[#ff5c00] text-white text-xs font-bold uppercase tracking-widest px-4 py-2 rounded-full">
+            {{ features[activeFeature]?.title }}
+          </div>
+        </div>
       </div>
+    </div>
 
-      <!-- Detailed Sections -->
-      <div class="space-y-20">
-        <div class="grid md:grid-cols-2 gap-12 items-center">
-          <div class="bg-gray-200 rounded-3xl h-64 flex items-center justify-center">
-            <span class="text-gray-500 text-lg">Product Image Placeholder</span>
-          </div>
-          <div>
-            <h2 class="text-3xl font-bold mb-6">
-              Premium Quality
-            </h2>
-            <p class="text-lg text-gray-700 mb-6">
-              We source only the finest materials and ingredients for our products. Our commitment to quality means you get the best experience every time.
-            </p>
-            <p class="text-lg text-gray-700">
-              Every product goes through rigorous quality checks to ensure it meets our high standards before reaching you.
-            </p>
-          </div>
+    <!-- Why Neon Stack cards -->
+    <div class="bg-[#f5f5f5] py-20 mb-20">
+      <div class="max-w-[1272px] mx-auto px-6">
+        <div class="text-center mb-12">
+          <p class="text-xs font-bold text-[#ff5c00] uppercase tracking-widest mb-4">
+            The standards
+          </p>
+          <h2 class="text-4xl font-bold text-[#0a0a0a] tracking-tight">
+            Non-negotiables
+          </h2>
         </div>
-
-        <div class="grid md:grid-cols-2 gap-12 items-center">
-          <div>
-            <h2 class="text-3xl font-bold mb-6">
-              Our Process
-            </h2>
-            <p class="text-lg text-gray-700 mb-6">
-              We believe in doing things the right way. Our process is designed to maximize quality while minimizing environmental impact.
-            </p>
-            <p class="text-lg text-gray-700">
-              From sourcing to delivery, every step is carefully managed to ensure you receive the best possible product.
-            </p>
-          </div>
-          <div class="bg-gray-200 rounded-3xl h-64 flex items-center justify-center">
-            <span class="text-gray-500 text-lg">Process Image Placeholder</span>
-          </div>
-        </div>
-
-        <div class="grid md:grid-cols-2 gap-12 items-center">
-          <div class="bg-gray-200 rounded-3xl h-64 flex items-center justify-center">
-            <span class="text-gray-500 text-lg">Sustainability Image Placeholder</span>
-          </div>
-          <div>
-            <h2 class="text-3xl font-bold mb-6">
-              Sustainable Practices
-            </h2>
-            <p class="text-lg text-gray-700 mb-6">
-              We're committed to sustainability in everything we do. From eco-friendly packaging to responsible sourcing, we take our environmental responsibility seriously.
-            </p>
-            <p class="text-lg text-gray-700">
-              By choosing our products, you're supporting sustainable business practices and helping build a better future.
+        <div class="grid md:grid-cols-3 gap-8">
+          <div
+            v-for="(card, idx) in featureCards"
+            :key="card.title"
+            class="section-animate bg-white rounded-[32px] border border-[#e8e8e8] p-8 hover:shadow-lg transition-shadow"
+            :class="sectionClass(10 + idx)"
+            :data-section="10 + idx"
+            :style="{ transitionDelay: `${idx * 150}ms` }"
+          >
+            <div class="w-12 h-12 bg-[#ff5c00] rounded-2xl flex items-center justify-center mb-6">
+              <component :is="[Flame, Truck, Clock][idx]" class="w-6 h-6 text-white" />
+            </div>
+            <h3 class="text-xl font-bold text-[#0a0a0a] mb-3 tracking-[-0.48px]">
+              {{ card.title }}
+            </h3>
+            <p class="text-[#444] text-sm leading-relaxed">
+              {{ card.description }}
             </p>
           </div>
         </div>
       </div>
     </div>
+
+    <!-- CTA -->
+    <div
+      class="section-animate max-w-[1272px] mx-auto px-6"
+      :class="sectionClass(2)"
+      data-section="2"
+    >
+      <div class="bg-[#ff5c00] rounded-[32px] p-12 md:p-16 text-center">
+        <h2 class="text-3xl md:text-4xl font-bold text-white mb-4 tracking-[-0.48px]">
+          Ready to order?
+        </h2>
+        <p class="text-white/80 mb-8 max-w-xl mx-auto">
+          Order online for pickup — skip the line, get it hot.
+        </p>
+        <NuxtLink
+          to="/order"
+          class="inline-flex items-center gap-2 bg-white text-[#ff5c00] px-8 py-3 rounded-[300px] font-bold text-sm hover:bg-gray-50 transition-colors"
+        >
+          Order now
+          <ArrowRight class="w-4 h-4" />
+        </NuxtLink>
+      </div>
+    </div>
   </div>
 </template>
-
-<style scoped>
-@font-face {
-  font-family: 'Pacifico';
-  src: url('/assets/fonts/Pacifico/Pacifico-Regular.ttf') format('truetype');
-  font-weight: normal;
-  font-style: normal;
-}
-
-.cursive {
-  font-family: 'Pacifico', cursive;
-}
-
-.animate-graph-bar {
-  @apply scale-y-0;
-}
-
-.animate-graph .animate-graph-bar {
-  @apply scale-y-100;
-}
-</style>

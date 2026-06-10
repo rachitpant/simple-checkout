@@ -8,25 +8,20 @@ import { ItemUnavailableError } from '~~/types'
 import type { MenuItem, MenuItemWithFilters, MenuItemOptionGroup, SelectedCartOption } from '~~/types'
 
 useHead({
-  title: 'Our Menu — Your Store Name',
+  title: 'Order — Neon Stack',
   meta: [
     {
       name: 'description',
-      content:
-        'Browse our menu and order for pickup.'
+      content: 'Order smash burgers for pickup at Neon Stack. SE Portland, Oregon. Open late every night.'
     },
-    { property: 'og:site_name', content: 'Your Store Name' },
-    { property: 'og:title', content: 'Our Menu — Your Store Name' },
-    { property: 'og:description', content: 'Browse our menu and place your order for pickup.' },
-    { property: 'og:url', content: 'https://www.yourstore.com/order' },
-    { property: 'og:type', content: 'product.group' },
-    { property: 'og:image', content: 'https://www.yourstore.com/hero.jpeg' },
+    { property: 'og:site_name', content: 'Neon Stack' },
+    { property: 'og:title', content: 'Order — Neon Stack' },
+    { property: 'og:description', content: 'Hand-pressed smash burgers, fresh never frozen. Order for pickup at SE Portland.' },
+    { property: 'og:type', content: 'restaurant.menu' },
     { name: 'twitter:card', content: 'summary_large_image' },
-    { name: 'twitter:title', content: 'Our Menu — Your Store Name' },
-    { name: 'twitter:description', content: 'Browse our menu and place your order for pickup.' },
-    { name: 'twitter:image', content: 'https://www.yourstore.com/hero.jpeg' }
-  ],
-  link: [{ rel: 'canonical', href: 'https://www.yourstore.com/order' }]
+    { name: 'twitter:title', content: 'Order — Neon Stack' },
+    { name: 'twitter:description', content: 'Hand-pressed smash burgers, fresh never frozen. Order for pickup at SE Portland.' }
+  ]
 })
 
 const menuStore = useMenuStore()

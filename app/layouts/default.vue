@@ -424,55 +424,41 @@ const handlePasswordReset = async () => {
 <template>
   <div class="min-h-screen bg-white">
     <!-- Navigation -->
-    <nav class="fixed top-0 left-0 right-0 z-50 h-40">
-      <!-- Gradient background -->
-      <div class="absolute inset-0 h-38 bg-gradient-to-b from-white via-white/98 via-white/97 via-white/96 via-white/95 via-white/90 via-white/80 via-white/60 via-white/40 via-white/20 to-transparent" />
-
-      <!-- Navigation content -->
-      <!-- Navigation content -->
-      <div class="relative max-w-7xl mx-auto px-4 flex items-start justify-between pt-4">
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-100">
+      <div class="max-w-7xl mx-auto px-4 flex items-center justify-between h-[72px]">
         <!-- Logo -->
-        <div class="flex items-center">
-          <NuxtLink
-            to="/"
-            class="text-3xl font-bold text-primary hover:text-primary-dark transition-colors"
-          >
-            Your Store
+        <div class="flex items-center gap-8">
+          <NuxtLink to="/">
+            <BrandLogo :width="160" :height="36" />
           </NuxtLink>
-        </div>
 
-        <!-- Navigation Links -->
-        <button class="hidden md:flex bg-white/10 backdrop-blur-md text-white px-8 py-4 rounded-full text-xl border-2 border-white/30 hover:bg-white/20 transition-all">
-          <div class="flex-1 flex justify-center space-x-12">
-            <NuxtLink
-              to="/order"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >Order</NuxtLink>
-            <NuxtLink
-              to="/features"
-              class="text-primary hover:text-primary font-medium transition-colors text-2xl"
-            >Features</NuxtLink>
+          <!-- Desktop Nav Links -->
+          <div class="hidden md:flex items-center gap-6">
             <NuxtLink
               to="/about"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >About</NuxtLink>
+              class="text-[#444] hover:text-[#0a0a0a] font-medium transition-colors text-base"
+            >Our Story</NuxtLink>
+            <NuxtLink
+              to="/order"
+              class="text-[#444] hover:text-[#0a0a0a] font-medium transition-colors text-base"
+            >Order</NuxtLink>
           </div>
-        </button>
+        </div>
 
         <!-- Social Media Icons -->
 
         <!-- Cart and Sign In -->
-        <div class="flex items-center space-x-4 pt-4">
+        <div class="flex items-center space-x-4">
           <!-- Hide cart icon on checkout page -->
           <button
             v-if="!isCheckoutPage"
-            class="text-gray-700 hover:text-primary relative"
+            class="text-[#444] hover:text-[#0a0a0a] relative"
             @click="toggleCart"
           >
             <ShoppingCart class="w-6 h-6" />
             <span
               v-if="cartStore.cart?.length > 0"
-              class="absolute -top-2 -right-2 bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
+              class="absolute -top-2 -right-2 bg-[#ff5c00] text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
             >
               {{ cartStore.getQuantityInCart() }}
             </span>
@@ -483,7 +469,7 @@ const handlePasswordReset = async () => {
               class="relative"
             >
               <button
-                class="bg-primary text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors"
+                class="bg-[#ff5c00] text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-[#e04e00] transition-colors"
                 @click="openAuthModal"
               >
                 Sign In
@@ -502,7 +488,7 @@ const handlePasswordReset = async () => {
                 <img
                   :src="user.picture"
                   :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')"
-                  class="w-10 h-10 rounded-full object-cover border-4 border-primary"
+                  class="w-10 h-10 rounded-full object-cover border-4 border-blue-600"
                 >
                 <ChevronDown
                   class="w-4 h-4 text-gray-600"
@@ -555,7 +541,6 @@ const handlePasswordReset = async () => {
     </nav>
 
     <!-- Gradient Overlay -->
-    <div class="fixed top-0 left-0 right-0 h-32 bg-gradient-to-b from-white to-transparent pointer-events-none" />
 
     <!-- Page Content -->
     <slot />
@@ -565,25 +550,13 @@ const handlePasswordReset = async () => {
       <div class="max-w-7xl mx-auto px-4">
         <div class="grid md:grid-cols-4 gap-12">
           <div class="col-span-2">
-            <h3 class="text-3xl font-bold mb-6">
-              Your Store Name
-            </h3>
+            <BrandLogo :width="160" :height="36" color="#f0f0f0" accent-color="#ff5c00" class="mb-6" />
             <p class="text-gray-400 mb-4">
-              Premium products from our family business. Your tagline or description goes here.
+              Hand-pressed smash burgers. Fresh never frozen. Open late every night.
             </p>
             <div class="flex space-x-4">
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Facebook</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Instagram</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Twitter</a>
+              <a href="#" class="text-gray-400 hover:text-white transition-colors">Instagram</a>
+              <a href="#" class="text-gray-400 hover:text-white transition-colors">TikTok</a>
             </div>
           </div>
           <div>
@@ -591,39 +564,25 @@ const handlePasswordReset = async () => {
               Quick Links
             </h3>
             <ul class="space-y-4">
-              <li>
-                <NuxtLink
-                  to="/about"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >About Us</NuxtLink>
-              </li>
-              <li>
-                <NuxtLink
-                  to="/order"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Our Products</NuxtLink>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Contact</a>
-              </li>
+              <li><NuxtLink to="/about" class="text-gray-400 hover:text-white transition-colors">Our Story</NuxtLink></li>
+              <li><NuxtLink to="/order" class="text-gray-400 hover:text-white transition-colors">Order Pickup</NuxtLink></li>
+              <li><NuxtLink to="/order-status" class="text-gray-400 hover:text-white transition-colors">Order Status</NuxtLink></li>
             </ul>
           </div>
           <div>
             <h3 class="text-xl font-bold mb-6">
-              Contact
+              Visit Us
             </h3>
             <ul class="space-y-4 text-gray-400">
-              <li>Your City, State</li>
-              <li>contact@yourstore.com</li>
-              <li>(555) 123-4567</li>
+              <li>4218 SE Division St</li>
+              <li>Portland, OR 97202</li>
+              <li>hello@neonstack.com</li>
+              <li>Open late. Every night.</li>
             </ul>
           </div>
         </div>
         <div class="mt-12 pt-8 border-t border-gray-800 text-center text-gray-400">
-          <p>&copy; 2025 Your Store Name. All rights reserved.</p>
+          <p>&copy; {{ new Date().getFullYear() }} Neon Stack. All rights reserved.</p>
         </div>
       </div>
     </footer>
@@ -717,7 +676,7 @@ const handlePasswordReset = async () => {
                   <div class="mt-2 flex items-center">
                     <div class="flex items-center space-x-2">
                       <button
-                        class="w-8 h-8 rounded-full flex items-center justify-center border hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        class="w-8 h-8 rounded-full flex items-center justify-center border hover:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         :disabled="item.quantity <= 1"
                         @click="reduceQuantity(item)"
                       >
@@ -725,7 +684,7 @@ const handlePasswordReset = async () => {
                       </button>
                       <span class="w-8 text-center">{{ item.quantity }}</span>
                       <button
-                        class="w-8 h-8 rounded-full flex items-center justify-center border hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        class="w-8 h-8 rounded-full flex items-center justify-center border hover:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         :disabled="item.quantity >= 10"
                         @click="addMoreToCart(item)"
                       >
@@ -750,7 +709,7 @@ const handlePasswordReset = async () => {
               <!-- Special instructions -->
               <p
                 v-if="item.specialInstructions"
-                class="mt-2 text-xs text-primary italic"
+                class="mt-2 text-xs text-blue-600 italic"
               >
                 {{ item.specialInstructions }}
               </p>
@@ -803,7 +762,7 @@ const handlePasswordReset = async () => {
             {{ restaurantStatus?.message || 'Restaurant is currently closed' }}
           </p>
           <button
-            class="w-full bg-primary text-white py-3 rounded-full font-medium hover:bg-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            class="w-full bg-blue-600 text-white py-3 rounded-full font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="cartStore.cart.length === 0 || (!isStoreOpen && !cartStore.isPreorder)"
             @click="proceedToCheckout"
           >
@@ -851,14 +810,14 @@ const handlePasswordReset = async () => {
                 <input
                   v-model="authForm.email"
                   type="email"
-                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   placeholder="Enter your email"
                 >
               </div>
             </div>
 
             <button
-              class="w-full bg-primary text-white py-2 rounded-lg hover:bg-primary-dark transition-colors"
+              class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors"
               @click="handlePasswordReset"
             >
               Send Reset Instructions
@@ -930,7 +889,7 @@ const handlePasswordReset = async () => {
               <input
                 v-model="authForm.name"
                 type="text"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 placeholder="Enter your name"
               >
             </div>
@@ -944,7 +903,7 @@ const handlePasswordReset = async () => {
                 <input
                   v-model="authForm.email"
                   type="email"
-                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   placeholder="Enter your email"
                 >
               </div>
@@ -959,7 +918,7 @@ const handlePasswordReset = async () => {
                 <input
                   v-model="authForm.password"
                   type="password"
-                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   placeholder="Enter your password"
                 >
               </div>
@@ -974,7 +933,7 @@ const handlePasswordReset = async () => {
                 <input
                   v-model="authForm.confirmPassword"
                   type="password"
-                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   placeholder="Confirm your password"
                 >
               </div>
@@ -988,13 +947,13 @@ const handlePasswordReset = async () => {
                 <input
                   v-model="rememberMe"
                   type="checkbox"
-                  class="rounded border-gray-300 text-primary focus:ring-primary"
+                  class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                 >
                 <span class="ml-2 text-sm text-gray-600">Remember me</span>
               </label>
               <button
                 type="button"
-                class="text-sm text-primary hover:text-primary-dark"
+                class="text-sm text-blue-600 hover:text-blue-700"
                 @click="handleForgotPassword"
               >
                 Forgot password?
@@ -1003,7 +962,7 @@ const handlePasswordReset = async () => {
 
             <button
               type="submit"
-              class="w-full bg-primary text-white py-2 rounded-lg hover:bg-primary-dark transition-colors"
+              class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors"
             >
               {{ isSignUp ? 'Create Account' : 'Sign In' }}
             </button>
@@ -1012,7 +971,7 @@ const handlePasswordReset = async () => {
           <p class="mt-4 text-center text-sm text-gray-600">
             {{ isSignUp ? 'Already have an account?' : "Don't have an account?" }}
             <button
-              class="text-primary hover:text-primary-dark font-medium"
+              class="text-blue-600 hover:text-blue-700 font-medium"
               @click="toggleAuthMode"
             >
               {{ isSignUp ? 'Sign in' : 'Sign up' }}
@@ -1063,7 +1022,7 @@ const handlePasswordReset = async () => {
               <input
                 v-model="resetPasswordForm.password"
                 type="password"
-                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 placeholder="Enter new password"
                 required
               >
@@ -1079,7 +1038,7 @@ const handlePasswordReset = async () => {
               <input
                 v-model="resetPasswordForm.confirmPassword"
                 type="password"
-                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 placeholder="Confirm new password"
                 required
               >
@@ -1089,7 +1048,7 @@ const handlePasswordReset = async () => {
           <button
             type="submit"
             :disabled="isResettingPassword"
-            class="w-full bg-primary text-white py-2 rounded-lg hover:bg-primary-dark transition-colors disabled:opacity-50"
+            class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
           >
             {{ isResettingPassword ? 'Updating Password...' : 'Update Password' }}
           </button>
