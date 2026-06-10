@@ -18,7 +18,10 @@ export default defineNuxtConfig({
         lang: 'en'
       },
       link: [
-        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500&display=swap' }
       ]
     }
   },
@@ -59,7 +62,7 @@ export default defineNuxtConfig({
           'frame-ancestors \'self\' https://growdaddy.app https://*.growdaddy.app https://local.growdaddy.app:3001',
           'script-src \'self\' \'unsafe-inline\' https://js.stripe.com https://connect-js.stripe.com ws://localhost:* http://localhost:*',
           'style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com',
-          `frame-src https://js.stripe.com https://connect-js.stripe.com${process.env.NODE_ENV === 'development' ? ' \'self\'' : ''}`,
+          `frame-src https://js.stripe.com https://connect-js.stripe.com https://www.youtube.com https://www.youtube-nocookie.com${process.env.NODE_ENV === 'development' ? ' \'self\'' : ''}`,
           'img-src \'self\' data: https: blob:',
           'connect-src \'self\' https://api.stripe.com https://connect-js.stripe.com ws://localhost:* http://localhost:* wss://local.growdaddy.app:* https://*.sentry.io https://*.ingest.sentry.io https://*.ingest.us.sentry.io',
           'font-src \'self\' data: https://fonts.gstatic.com'
