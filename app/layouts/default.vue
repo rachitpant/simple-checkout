@@ -422,211 +422,185 @@ const handlePasswordReset = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-white">
+  <div class="min-h-screen bg-brand-oatmeal">
     <!-- Navigation -->
-    <nav class="fixed top-0 left-0 right-0 z-50 h-40">
-      <!-- Gradient background -->
-      <div class="absolute inset-0 h-38 bg-gradient-to-b from-white via-white/98 via-white/97 via-white/96 via-white/95 via-white/90 via-white/80 via-white/60 via-white/40 via-white/20 to-transparent" />
+    <nav class="fixed top-0 left-0 right-0 z-50">
+      <div class="bg-brand-oatmeal/95 backdrop-blur-sm border-b border-brand-dark/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
+          <!-- Logo -->
+          <div class="flex items-center">
+            <NuxtLink
+              to="/"
+              class="font-display text-2xl font-bold text-brand-dark hover:text-brand-dark/80 transition-colors"
+            >
+              The Grove
+            </NuxtLink>
+          </div>
 
-      <!-- Navigation content -->
-      <!-- Navigation content -->
-      <div class="relative max-w-7xl mx-auto px-4 flex items-start justify-between pt-4">
-        <!-- Logo -->
-        <div class="flex items-center">
-          <NuxtLink
-            to="/"
-            class="text-3xl font-bold text-primary hover:text-primary-dark transition-colors"
-          >
-            Your Store
-          </NuxtLink>
-        </div>
-
-        <!-- Navigation Links -->
-        <button class="hidden md:flex bg-white/10 backdrop-blur-md text-white px-8 py-4 rounded-full text-xl border-2 border-white/30 hover:bg-white/20 transition-all">
-          <div class="flex-1 flex justify-center space-x-12">
+          <!-- Navigation Links -->
+          <div class="hidden md:flex items-center space-x-8">
             <NuxtLink
               to="/order"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >Order</NuxtLink>
+              class="text-brand-dark/70 hover:text-brand-dark font-medium transition-colors"
+            >Menu</NuxtLink>
             <NuxtLink
               to="/features"
-              class="text-primary hover:text-primary font-medium transition-colors text-2xl"
-            >Features</NuxtLink>
+              class="text-brand-dark/70 hover:text-brand-dark font-medium transition-colors"
+            >Experience</NuxtLink>
             <NuxtLink
               to="/about"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >About</NuxtLink>
+              class="text-brand-dark/70 hover:text-brand-dark font-medium transition-colors"
+            >Our Story</NuxtLink>
           </div>
-        </button>
 
-        <!-- Social Media Icons -->
-
-        <!-- Cart and Sign In -->
-        <div class="flex items-center space-x-4 pt-4">
-          <!-- Hide cart icon on checkout page -->
-          <button
-            v-if="!isCheckoutPage"
-            class="text-gray-700 hover:text-primary relative"
-            @click="toggleCart"
-          >
-            <ShoppingCart class="w-6 h-6" />
-            <span
-              v-if="cartStore.cart?.length > 0"
-              class="absolute -top-2 -right-2 bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
+          <!-- Cart and Sign In -->
+          <div class="flex items-center space-x-4">
+            <!-- Hide cart icon on checkout page -->
+            <button
+              v-if="!isCheckoutPage"
+              class="text-brand-dark/70 hover:text-brand-dark relative transition-colors"
+              @click="toggleCart"
             >
-              {{ cartStore.getQuantityInCart() }}
-            </span>
-          </button>
-          <ClientOnly>
-            <div
-              v-if="!loggedIn"
-              class="relative"
-            >
-              <button
-                class="bg-primary text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors"
-                @click="openAuthModal"
+              <ShoppingCart class="w-6 h-6" />
+              <span
+                v-if="cartStore.cart?.length > 0"
+                class="absolute -top-2 -right-2 bg-brand-orange text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
               >
-                Sign In
-              </button>
-            </div>
-
-            <div
-              v-else-if="user"
-              ref="profileMenuRef"
-              class="relative profile-menu"
-            >
-              <button
-                class="flex items-center space-x-2 focus:outline-none"
-                @click.stop="toggleUserMenu"
-              >
-                <img
-                  :src="user.picture"
-                  :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')"
-                  class="w-10 h-10 rounded-full object-cover border-4 border-primary"
-                >
-                <ChevronDown
-                  class="w-4 h-4 text-gray-600"
-                  :class="{ 'transform rotate-180': isUserMenuOpen }"
-                />
-              </button>
-
-              <!-- Dropdown Menu -->
+                {{ cartStore.getQuantityInCart() }}
+              </span>
+            </button>
+            <ClientOnly>
               <div
-                v-if="isUserMenuOpen"
-                class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 ring-1 ring-black ring-opacity-5"
+                v-if="!loggedIn"
+                class="relative"
               >
-                <div class="px-4 py-2 text-sm text-gray-700 border-b border-gray-100">
-                  <p class="font-medium">
-                    {{ user.name }}
-                  </p>
-                  <p class="text-gray-500 text-xs">
-                    {{ user.email }}
-                  </p>
-                </div>
                 <button
-                  v-if="!isCheckoutPage"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                  @click="navigateTo('/account/orders'); isUserMenuOpen = false"
+                  class="bg-brand-dark text-brand-oatmeal px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-dark/90 transition-colors"
+                  @click="openAuthModal"
                 >
-                  <ClipboardList class="w-4 h-4 mr-2" />
-                  My Orders
-                </button>
-                <button
-                  v-if="!isCheckoutPage && (user.isSuperAdmin || user.isSubAdmin || user.isCpa)"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                  @click="navigateTo('/admin')"
-                >
-                  <Settings class="w-4 h-4 mr-2" />
-                  Admin
-                </button>
-                <button
-                  v-if="!isCheckoutPage"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700"
-                  @click="handleLogout"
-                >
-                  <LogOut class="w-4 h-4 mr-2" />
-                  Sign out
+                  Sign In
                 </button>
               </div>
-            </div>
-          </ClientOnly>
+
+              <div
+                v-else-if="user"
+                ref="profileMenuRef"
+                class="relative profile-menu"
+              >
+                <button
+                  class="flex items-center space-x-2 focus:outline-none"
+                  @click.stop="toggleUserMenu"
+                >
+                  <img
+                    :src="user.picture"
+                    :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')"
+                    class="w-9 h-9 rounded-full object-cover border-2 border-brand-dark/20"
+                  >
+                  <ChevronDown
+                    class="w-4 h-4 text-brand-dark/50"
+                    :class="{ 'transform rotate-180': isUserMenuOpen }"
+                  />
+                </button>
+
+                <!-- Dropdown Menu -->
+                <div
+                  v-if="isUserMenuOpen"
+                  class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 ring-1 ring-brand-dark/10"
+                >
+                  <div class="px-4 py-2 text-sm text-brand-dark border-b border-brand-dark/10">
+                    <p class="font-medium">
+                      {{ user.name }}
+                    </p>
+                    <p class="text-brand-dark/50 text-xs">
+                      {{ user.email }}
+                    </p>
+                  </div>
+                  <button
+                    v-if="!isCheckoutPage"
+                    class="w-full flex items-center px-4 py-2 text-sm text-brand-dark hover:bg-brand-oatmeal"
+                    @click="navigateTo('/account/orders'); isUserMenuOpen = false"
+                  >
+                    <ClipboardList class="w-4 h-4 mr-2" />
+                    My Orders
+                  </button>
+                  <button
+                    v-if="!isCheckoutPage && (user.isSuperAdmin || user.isSubAdmin || user.isCpa)"
+                    class="w-full flex items-center px-4 py-2 text-sm text-brand-dark hover:bg-brand-oatmeal"
+                    @click="navigateTo('/admin')"
+                  >
+                    <Settings class="w-4 h-4 mr-2" />
+                    Admin
+                  </button>
+                  <button
+                    v-if="!isCheckoutPage"
+                    class="w-full flex items-center px-4 py-2 text-sm text-brand-dark"
+                    @click="handleLogout"
+                  >
+                    <LogOut class="w-4 h-4 mr-2" />
+                    Sign out
+                  </button>
+                </div>
+              </div>
+            </ClientOnly>
+          </div>
         </div>
       </div>
     </nav>
 
-    <!-- Gradient Overlay -->
-    <div class="fixed top-0 left-0 right-0 h-32 bg-gradient-to-b from-white to-transparent pointer-events-none" />
-
     <!-- Page Content -->
-    <slot />
+    <div class="pt-16">
+      <slot />
+    </div>
 
     <!-- Footer -->
-    <footer class="bg-gray-900 text-white py-16">
-      <div class="max-w-7xl mx-auto px-4">
+    <footer class="bg-brand-oatmeal border-t border-brand-dark/10 py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid md:grid-cols-4 gap-12">
-          <div class="col-span-2">
-            <h3 class="text-3xl font-bold mb-6">
-              Your Store Name
-            </h3>
-            <p class="text-gray-400 mb-4">
-              Premium products from our family business. Your tagline or description goes here.
+          <div>
+            <NuxtLink to="/" class="font-display text-2xl font-bold text-brand-dark">The Grove</NuxtLink>
+            <p class="text-brand-dark/60 mt-4 text-sm leading-relaxed">
+              Grown nearby. Cooked simply. Served with care. A modern seasonal kitchen sourcing from 22 local farms.
             </p>
-            <div class="flex space-x-4">
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Facebook</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Instagram</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Twitter</a>
-            </div>
           </div>
           <div>
-            <h3 class="text-xl font-bold mb-6">
-              Quick Links
+            <h3 class="font-semibold text-brand-dark mb-4">
+              Dine
             </h3>
-            <ul class="space-y-4">
-              <li>
-                <NuxtLink
-                  to="/about"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >About Us</NuxtLink>
-              </li>
-              <li>
-                <NuxtLink
-                  to="/order"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Our Products</NuxtLink>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Contact</a>
-              </li>
+            <ul class="space-y-3">
+              <li><NuxtLink to="/order" class="text-brand-dark/60 hover:text-brand-dark text-sm transition-colors">Menu</NuxtLink></li>
+              <li><NuxtLink to="/features" class="text-brand-dark/60 hover:text-brand-dark text-sm transition-colors">Experience</NuxtLink></li>
+              <li><a href="#" class="text-brand-dark/60 hover:text-brand-dark text-sm transition-colors">Private Events</a></li>
             </ul>
           </div>
           <div>
-            <h3 class="text-xl font-bold mb-6">
-              Contact
+            <h3 class="font-semibold text-brand-dark mb-4">
+              About
             </h3>
-            <ul class="space-y-4 text-gray-400">
-              <li>Your City, State</li>
-              <li>contact@yourstore.com</li>
-              <li>(555) 123-4567</li>
+            <ul class="space-y-3">
+              <li><NuxtLink to="/about" class="text-brand-dark/60 hover:text-brand-dark text-sm transition-colors">Our Story</NuxtLink></li>
+              <li><a href="#" class="text-brand-dark/60 hover:text-brand-dark text-sm transition-colors">Our Farms</a></li>
+              <li><a href="#" class="text-brand-dark/60 hover:text-brand-dark text-sm transition-colors">Press</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="font-semibold text-brand-dark mb-4">
+              Visit
+            </h3>
+            <ul class="space-y-3">
+              <li><a href="#" class="text-brand-dark/60 hover:text-brand-dark text-sm transition-colors">Hours & Location</a></li>
+              <li><a href="#" class="text-brand-dark/60 hover:text-brand-dark text-sm transition-colors">Reservations</a></li>
+              <li><a href="#" class="text-brand-dark/60 hover:text-brand-dark text-sm transition-colors">Contact</a></li>
             </ul>
           </div>
         </div>
-        <div class="mt-12 pt-8 border-t border-gray-800 text-center text-gray-400">
-          <p>&copy; 2025 Your Store Name. All rights reserved.</p>
+        <div class="mt-12 pt-8 border-t border-brand-dark/10 text-center text-brand-dark/50 text-sm">
+          <p>&copy; {{ new Date().getFullYear() }} The Grove. All rights reserved.</p>
         </div>
       </div>
     </footer>
+
+    <!-- Footer Pattern -->
+    <img src="https://savvycal.com/assets/footer-pattern.png" alt="" class="w-full block" />
 
     <!-- Cart Side Panel -->
     <div
@@ -640,12 +614,12 @@ const handlePasswordReset = async () => {
     >
       <div class="h-full flex flex-col">
         <!-- Cart Header -->
-        <div class="p-6 border-b border-gray-200 flex justify-between items-center">
-          <h2 class="text-2xl font-bold">
+        <div class="p-6 border-b border-brand-dark/10 flex justify-between items-center">
+          <h2 class="text-2xl font-bold text-brand-dark">
             Your Cart
           </h2>
           <button
-            class="text-gray-500 hover:text-gray-700 transition-colors"
+            class="text-brand-dark/50 hover:text-brand-dark transition-colors"
             @click="toggleCart"
           >
             <X class="w-6 h-6" />
@@ -669,7 +643,7 @@ const handlePasswordReset = async () => {
           </div>
           <div
             v-if="cartStore.cart?.length === 0"
-            class="text-center text-gray-500 mt-8"
+            class="text-center text-brand-dark/50 mt-8"
           >
             Your cart is empty
           </div>
@@ -687,7 +661,7 @@ const handlePasswordReset = async () => {
             <div
               v-for="item in cartStore.cart"
               :key="cartItemKey(item)"
-              class="flex flex-col bg-gray-50 p-4 rounded-xl"
+              class="flex flex-col bg-brand-oatmeal p-4 rounded-xl"
             >
               <!-- Main cart item row in a flex container -->
               <div class="flex items-start space-x-4">
@@ -697,7 +671,7 @@ const handlePasswordReset = async () => {
                   class="w-20 h-20 object-cover rounded-lg"
                 >
                 <div class="flex-1">
-                  <h3 class="font-medium">
+                  <h3 class="font-medium text-brand-dark">
                     {{ item.menuItem.name }}
                   </h3>
                   <!-- Selected options -->
@@ -708,7 +682,7 @@ const handlePasswordReset = async () => {
                     <p
                       v-for="opt in item.selectedOptions"
                       :key="opt.groupName"
-                      class="text-xs text-gray-500"
+                      class="text-xs text-brand-dark/50"
                     >
                       <span class="font-medium">{{ opt.groupName }}:</span>
                       {{ opt.choices.map(c => c.name + (c.price > 0 ? ` (+$${c.price.toFixed(2)})` : '')).join(', ') }}
@@ -717,7 +691,7 @@ const handlePasswordReset = async () => {
                   <div class="mt-2 flex items-center">
                     <div class="flex items-center space-x-2">
                       <button
-                        class="w-8 h-8 rounded-full flex items-center justify-center border hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        class="w-8 h-8 rounded-full flex items-center justify-center border border-brand-dark/20 hover:text-brand-orange transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         :disabled="item.quantity <= 1"
                         @click="reduceQuantity(item)"
                       >
@@ -725,7 +699,7 @@ const handlePasswordReset = async () => {
                       </button>
                       <span class="w-8 text-center">{{ item.quantity }}</span>
                       <button
-                        class="w-8 h-8 rounded-full flex items-center justify-center border hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        class="w-8 h-8 rounded-full flex items-center justify-center border border-brand-dark/20 hover:text-brand-orange transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         :disabled="item.quantity >= 10"
                         @click="addMoreToCart(item)"
                       >
@@ -735,7 +709,7 @@ const handlePasswordReset = async () => {
                   </div>
                 </div>
                 <div class="flex flex-col items-end space-y-2">
-                  <p class="font-medium">
+                  <p class="font-medium text-brand-dark">
                     ${{ ((item.menuItem.price + getOptionsSurcharge(item.selectedOptions)) * item.quantity)?.toFixed(2) }}
                   </p>
                   <button
@@ -750,7 +724,7 @@ const handlePasswordReset = async () => {
               <!-- Special instructions -->
               <p
                 v-if="item.specialInstructions"
-                class="mt-2 text-xs text-primary italic"
+                class="mt-2 text-xs text-brand-orange italic"
               >
                 {{ item.specialInstructions }}
               </p>
@@ -768,29 +742,29 @@ const handlePasswordReset = async () => {
         </div>
 
         <!-- Cart Footer -->
-        <div class="p-6 border-t border-gray-200">
+        <div class="p-6 border-t border-brand-dark/10">
           <div class="mb-4">
             <div class="flex justify-between items-center">
-              <span class="text-lg font-medium">Subtotal</span>
-              <span class="text-lg font-bold">${{ cartStore.getTotalPrice() }}</span>
+              <span class="text-lg font-medium text-brand-dark">Subtotal</span>
+              <span class="text-lg font-bold text-brand-dark">${{ cartStore.getTotalPrice() }}</span>
             </div>
             <div
               v-if="cartStore.serviceChargeEstimate > 0"
-              class="flex justify-between items-center text-sm text-gray-500 mt-1"
+              class="flex justify-between items-center text-sm text-brand-dark/50 mt-1"
             >
               <span>{{ cartStore.tipConfig.label || 'Service Charge' }}</span>
               <span>${{ cartStore.serviceChargeEstimate.toFixed(2) }}</span>
             </div>
             <div
               v-if="cartStore.tipAmount > 0"
-              class="flex justify-between items-center text-sm text-gray-500 mt-1"
+              class="flex justify-between items-center text-sm text-brand-dark/50 mt-1"
             >
               <span>Tip</span>
               <span>${{ cartStore.tipAmount.toFixed(2) }}</span>
             </div>
             <div
               v-if="cartStore.estimatedTax > 0"
-              class="flex justify-between items-center text-sm text-gray-500 mt-1"
+              class="flex justify-between items-center text-sm text-brand-dark/50 mt-1"
             >
               <span>Estimated tax</span>
               <span>${{ cartStore.estimatedTax.toFixed(2) }}</span>
@@ -803,7 +777,7 @@ const handlePasswordReset = async () => {
             {{ restaurantStatus?.message || 'Restaurant is currently closed' }}
           </p>
           <button
-            class="w-full bg-primary text-white py-3 rounded-full font-medium hover:bg-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            class="w-full bg-brand-dark text-brand-oatmeal py-3 rounded-lg font-medium hover:bg-brand-dark/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="cartStore.cart.length === 0 || (!isStoreOpen && !cartStore.isPreorder)"
             @click="proceedToCheckout"
           >
@@ -819,7 +793,7 @@ const handlePasswordReset = async () => {
     >
       <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 relative">
         <button
-          class="absolute top-4 right-4 text-gray-500 hover:text-gray-700"
+          class="absolute top-4 right-4 text-brand-dark/50 hover:text-brand-dark"
           @click="closeAuthModal"
         >
           <X class="w-6 h-6" />
@@ -827,7 +801,7 @@ const handlePasswordReset = async () => {
 
         <!-- Forgot Password Form -->
         <div v-if="showForgotPassword">
-          <h2 class="text-2xl font-bold mb-6">
+          <h2 class="text-2xl font-bold text-brand-dark mb-6">
             Reset Password
           </h2>
           <div
@@ -837,35 +811,35 @@ const handlePasswordReset = async () => {
             <AlertCircle class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5" />
             <p>{{ passwordResetError }}</p>
           </div>
-          <p class="text-gray-600 mb-6">
+          <p class="text-brand-dark/60 mb-6">
             Enter your email address and we'll send you instructions to reset your password.
           </p>
 
           <div class="space-y-4">
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
+              <label class="block text-sm font-medium text-brand-dark mb-1">
                 Email address
               </label>
               <div class="relative">
-                <Mail class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Mail class="w-5 h-5 text-brand-dark/30 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   v-model="authForm.email"
                   type="email"
-                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                  class="w-full pl-10 pr-4 py-2 border border-brand-dark/20 rounded-lg focus:ring-2 focus:ring-brand-green focus:border-brand-green"
                   placeholder="Enter your email"
                 >
               </div>
             </div>
 
             <button
-              class="w-full bg-primary text-white py-2 rounded-lg hover:bg-primary-dark transition-colors"
+              class="w-full bg-brand-dark text-brand-oatmeal py-2 rounded-lg hover:bg-brand-dark/90 transition-colors"
               @click="handlePasswordReset"
             >
               Send Reset Instructions
             </button>
 
             <button
-              class="w-full text-gray-600 hover:text-gray-800"
+              class="w-full text-brand-dark/60 hover:text-brand-dark"
               @click="showForgotPassword = false"
             >
               Back to Sign In
@@ -875,14 +849,14 @@ const handlePasswordReset = async () => {
 
         <!-- Sign In/Sign Up Forms -->
         <div v-else>
-          <h2 class="text-2xl font-bold mb-6">
+          <h2 class="text-2xl font-bold text-brand-dark mb-6">
             {{ isSignUp ? 'Create Account' : 'Welcome Back' }}
           </h2>
 
           <!-- OAuth Buttons -->
           <div class="space-y-3 mb-6">
             <button
-              class="w-full flex items-center justify-center gap-3 bg-white border border-gray-300 p-2 rounded-lg hover:bg-gray-50 transition-colors"
+              class="w-full flex items-center justify-center gap-3 bg-white border border-brand-dark/20 p-2 rounded-lg hover:bg-brand-oatmeal transition-colors"
               @click="handleOAuthSignIn('google')"
             >
               <img
@@ -906,8 +880,8 @@ const handlePasswordReset = async () => {
           </div>
 
           <div class="relative flex items-center justify-center mb-6">
-            <div class="border-t border-gray-300 absolute w-full" />
-            <span class="bg-white px-4 text-sm text-gray-500 relative">or continue with email</span>
+            <div class="border-t border-brand-dark/10 absolute w-full" />
+            <span class="bg-white px-4 text-sm text-brand-dark/50 relative">or continue with email</span>
           </div>
 
           <form
@@ -924,57 +898,57 @@ const handlePasswordReset = async () => {
             </div>
 
             <div v-if="isSignUp">
-              <label class="block text-sm font-medium text-gray-700 mb-1">
+              <label class="block text-sm font-medium text-brand-dark mb-1">
                 Full name
               </label>
               <input
                 v-model="authForm.name"
                 type="text"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                class="w-full px-4 py-2 border border-brand-dark/20 rounded-lg focus:ring-2 focus:ring-brand-green focus:border-brand-green"
                 placeholder="Enter your name"
               >
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
+              <label class="block text-sm font-medium text-brand-dark mb-1">
                 Email address
               </label>
               <div class="relative">
-                <Mail class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Mail class="w-5 h-5 text-brand-dark/30 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   v-model="authForm.email"
                   type="email"
-                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                  class="w-full pl-10 pr-4 py-2 border border-brand-dark/20 rounded-lg focus:ring-2 focus:ring-brand-green focus:border-brand-green"
                   placeholder="Enter your email"
                 >
               </div>
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
+              <label class="block text-sm font-medium text-brand-dark mb-1">
                 Password
               </label>
               <div class="relative">
-                <Lock class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Lock class="w-5 h-5 text-brand-dark/30 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   v-model="authForm.password"
                   type="password"
-                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                  class="w-full pl-10 pr-4 py-2 border border-brand-dark/20 rounded-lg focus:ring-2 focus:ring-brand-green focus:border-brand-green"
                   placeholder="Enter your password"
                 >
               </div>
             </div>
 
             <div v-if="isSignUp">
-              <label class="block text-sm font-medium text-gray-700 mb-1">
+              <label class="block text-sm font-medium text-brand-dark mb-1">
                 Confirm password
               </label>
               <div class="relative">
-                <Lock class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Lock class="w-5 h-5 text-brand-dark/30 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   v-model="authForm.confirmPassword"
                   type="password"
-                  class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                  class="w-full pl-10 pr-4 py-2 border border-brand-dark/20 rounded-lg focus:ring-2 focus:ring-brand-green focus:border-brand-green"
                   placeholder="Confirm your password"
                 >
               </div>
@@ -988,13 +962,13 @@ const handlePasswordReset = async () => {
                 <input
                   v-model="rememberMe"
                   type="checkbox"
-                  class="rounded border-gray-300 text-primary focus:ring-primary"
+                  class="rounded border-brand-dark/20 text-brand-green focus:ring-brand-green"
                 >
-                <span class="ml-2 text-sm text-gray-600">Remember me</span>
+                <span class="ml-2 text-sm text-brand-dark/60">Remember me</span>
               </label>
               <button
                 type="button"
-                class="text-sm text-primary hover:text-primary-dark"
+                class="text-sm text-brand-orange hover:text-secondary-dark"
                 @click="handleForgotPassword"
               >
                 Forgot password?
@@ -1003,16 +977,16 @@ const handlePasswordReset = async () => {
 
             <button
               type="submit"
-              class="w-full bg-primary text-white py-2 rounded-lg hover:bg-primary-dark transition-colors"
+              class="w-full bg-brand-dark text-brand-oatmeal py-2 rounded-lg hover:bg-brand-dark/90 transition-colors"
             >
               {{ isSignUp ? 'Create Account' : 'Sign In' }}
             </button>
           </form>
 
-          <p class="mt-4 text-center text-sm text-gray-600">
+          <p class="mt-4 text-center text-sm text-brand-dark/60">
             {{ isSignUp ? 'Already have an account?' : "Don't have an account?" }}
             <button
-              class="text-primary hover:text-primary-dark font-medium"
+              class="text-brand-orange hover:text-secondary-dark font-medium"
               @click="toggleAuthMode"
             >
               {{ isSignUp ? 'Sign in' : 'Sign up' }}
@@ -1028,13 +1002,13 @@ const handlePasswordReset = async () => {
     >
       <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 relative">
         <button
-          class="absolute top-4 right-4 text-gray-500 hover:text-gray-700"
+          class="absolute top-4 right-4 text-brand-dark/50 hover:text-brand-dark"
           @click="closeResetPasswordModal"
         >
           <X class="w-6 h-6" />
         </button>
 
-        <h2 class="text-2xl font-bold mb-6">
+        <h2 class="text-2xl font-bold text-brand-dark mb-6">
           Set New Password
         </h2>
 
@@ -1046,7 +1020,7 @@ const handlePasswordReset = async () => {
           <p>{{ resetPasswordError }}</p>
         </div>
 
-        <p class="text-gray-600 mb-6">
+        <p class="text-brand-dark/60 mb-6">
           Enter your new password below.
         </p>
 
@@ -1055,15 +1029,15 @@ const handlePasswordReset = async () => {
           @submit.prevent="handleNewPasswordSubmit"
         >
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">
+            <label class="block text-sm font-medium text-brand-dark mb-1">
               New Password
             </label>
             <div class="relative">
-              <Lock class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Lock class="w-5 h-5 text-brand-dark/30 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 v-model="resetPasswordForm.password"
                 type="password"
-                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                class="w-full pl-10 pr-4 py-2 border border-brand-dark/20 rounded-lg focus:ring-2 focus:ring-brand-green focus:border-brand-green"
                 placeholder="Enter new password"
                 required
               >
@@ -1071,15 +1045,15 @@ const handlePasswordReset = async () => {
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">
+            <label class="block text-sm font-medium text-brand-dark mb-1">
               Confirm New Password
             </label>
             <div class="relative">
-              <Lock class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Lock class="w-5 h-5 text-brand-dark/30 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 v-model="resetPasswordForm.confirmPassword"
                 type="password"
-                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                class="w-full pl-10 pr-4 py-2 border border-brand-dark/20 rounded-lg focus:ring-2 focus:ring-brand-green focus:border-brand-green"
                 placeholder="Confirm new password"
                 required
               >
@@ -1089,7 +1063,7 @@ const handlePasswordReset = async () => {
           <button
             type="submit"
             :disabled="isResettingPassword"
-            class="w-full bg-primary text-white py-2 rounded-lg hover:bg-primary-dark transition-colors disabled:opacity-50"
+            class="w-full bg-brand-dark text-brand-oatmeal py-2 rounded-lg hover:bg-brand-dark/90 transition-colors disabled:opacity-50"
           >
             {{ isResettingPassword ? 'Updating Password...' : 'Update Password' }}
           </button>

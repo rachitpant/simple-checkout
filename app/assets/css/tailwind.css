@@ -1,21 +1,27 @@
 @import "tailwindcss";
 @import "vue-multiselect/dist/vue-multiselect.css";
+@import url('https://rsms.me/inter/inter.css');
 
 @theme {
-    /* Custom colors */
-    --color-primary: #0F3A5D;
-    --color-primary-light: #1E5D8C;
-    --color-primary-dark: #092A44;
+    /* SavvyCal Brand Colors */
+    --color-primary: #1a5c3a;
+    --color-primary-light: #2d8a57;
+    --color-primary-dark: #0e3d26;
 
-    --color-secondary: #4CA2D5;
-    --color-secondary-light: #6FBCEB;
-    --color-secondary-superlight: #F5F8FB;
-    --btn-secondary: #F5F8FB;
-    --color-secondary-dark: #3788B8;
+    --color-secondary: #f54320;
+    --color-secondary-light: #ff6b4a;
+    --color-secondary-dark: #cc3518;
 
-    --color-accent: #F7F2E9;
-    --color-accent-light: #FFF9F0;
-    --color-accent-dark: #E9E0D2;
+    --color-accent: #fcf7ed;
+    --color-accent-light: #fef9f2;
+    --color-accent-dark: #f0e8d8;
+
+    --color-brand-oatmeal: #fcf7ed;
+    --color-brand-green: #1a5c3a;
+    --color-brand-green-light: #b9ff78;
+    --color-brand-orange: #f54320;
+    --color-brand-dark: #2c2118;
+    --color-brand-pink: #ffe3e3;
 
     --color-success: #34D399;
     --color-success-light: #6EE7B7;
@@ -41,14 +47,46 @@
     }
 }
 
+@font-face {
+    font-family: 'GT-Alpina-Condensed';
+    src: local('GT-Alpina-Condensed-Bold');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'GT-America-Standard';
+    src: local('GT-America-Standard');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'GT-America-Standard';
+    src: local('GT-America-Standard-Bold');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'GT-America-Condensed';
+    src: local('GT-America-Condensed');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
-    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    font-family: 'InterVariable', 'Inter', system-ui, -apple-system, sans-serif;
     line-height: 1.5;
     font-weight: 400;
 
     color-scheme: light;
-    color: #213547;
-    background-color: #F7F8F9;
+    color: #2c2118;
+    background-color: #fcf7ed;
 
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -61,28 +99,80 @@ input[type="radio"] {
     accent-color: var(--color-primary);
 }
 
+/* SavvyCal Typography */
+.font-display {
+    font-family: 'GT-Alpina-Condensed', Georgia, 'Times New Roman', serif;
+}
+
+.font-heading {
+    font-family: 'GT-America-Standard', 'InterVariable', 'Inter', system-ui, sans-serif;
+}
+
+.font-condensed {
+    font-family: 'GT-America-Condensed', 'InterVariable', 'Inter', system-ui, sans-serif;
+}
+
+/* Section category labels (like "Team Scheduling", "Payments") */
+.section-label {
+    font-family: 'GT-America-Condensed', 'InterVariable', 'Inter', system-ui, sans-serif;
+    font-size: 18px;
+    font-weight: 400;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    line-height: 28px;
+    background-image: url('/images/brand/squiggle-orange.svg');
+    background-size: 90px;
+    background-position: bottom;
+    background-repeat: repeat-x;
+    padding-bottom: 10px;
+    display: inline-block;
+}
+
+/* Large display headings (like "What's in the box?") */
+.display-heading {
+    font-family: 'GT-Alpina-Condensed', Georgia, 'Times New Roman', serif;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: normal;
+}
+
+/* Section headings (like "Suspiciously powerful team scheduling") */
+.section-heading {
+    font-family: 'GT-Alpina-Condensed', Georgia, 'Times New Roman', serif;
+    font-weight: 700;
+    line-height: 1.06;
+}
+
+/* Feature card headings */
+.feature-heading {
+    font-family: 'GT-America-Standard', 'InterVariable', 'Inter', system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 32px;
+}
+
 @utility btn {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2;
+    @apply px-4 py-2 rounded-lg font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2;
 }
 
 @utility btn-primary {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary text-white hover:bg-primary-light focus:ring-primary;
+    @apply px-6 py-3 rounded-lg font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-brand-dark text-brand-oatmeal hover:bg-brand-dark/90 focus:ring-brand-dark;
 }
 
 @utility btn-secondary {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-white text-primary border border-primary hover:bg-accent-light focus:ring-primary;
+    @apply px-6 py-3 rounded-lg font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-brand-orange text-white hover:bg-secondary-dark focus:ring-brand-orange;
 }
 
 @utility btn-success {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-success text-white hover:bg-success-dark focus:ring-success;
+    @apply px-4 py-2 rounded-lg font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-success text-white hover:bg-success-dark focus:ring-success;
 }
 
 @utility btn-warning {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-warning text-white hover:bg-warning-dark focus:ring-warning;
+    @apply px-4 py-2 rounded-lg font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-warning text-white hover:bg-warning-dark focus:ring-warning;
 }
 
 @utility btn-danger {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-danger text-white hover:bg-danger-dark focus:ring-danger;
+    @apply px-4 py-2 rounded-lg font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-danger text-white hover:bg-danger-dark focus:ring-danger;
 }
 
 @utility card {
@@ -90,11 +180,11 @@ input[type="radio"] {
 }
 
 @utility input {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary;
+    @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
 }
 
 @utility select {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary;
+    @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
 }
 
 @utility label {
