@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import type Stripe from 'stripe'
 import { Loader, CheckCircle, AlertTriangle, MapPin, Clock, NotebookPen } from 'lucide-vue-next'
-import type { PaymentIntent } from '@stripe/stripe-js'
 import { useCartStore } from '~/stores/cart'
 
 const route = useRoute()
@@ -18,8 +18,10 @@ interface OrderStatusData {
   tipAmount: number
 }
 
+type LocalPaymentIntent = Stripe.PaymentIntent
+
 const loading = ref(true)
-const paymentIntent = ref<(PaymentIntent & { metadata?: Record<string, string> }) | null>(null)
+const paymentIntent = ref<LocalPaymentIntent | null>(null)
 const orderId = ref<string | null>(null)
 const orderData = ref<OrderStatusData | null>(null)
 const error = ref('')
@@ -99,11 +101,11 @@ onMounted(async () => {
     // Poll until webhook has written orderId into payment intent metadata
     const MAX_ATTEMPTS = 8
     const POLL_INTERVAL = 2000
-    let data: PaymentIntent & { metadata?: { [key: string]: string } } | null = null
+    let data: LocalPaymentIntent | null = null
 
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL))
-      data = await $fetch<PaymentIntent>(`/api/stripe/payment-intent/${paymentIntentId.value}`)
+      data = await $fetch<LocalPaymentIntent>(`/api/stripe/payment-intent/${paymentIntentId.value}`)
       if (data?.metadata?.orderId) break
     }
 
@@ -117,7 +119,7 @@ onMounted(async () => {
     if (data.metadata?.orderId) {
       orderId.value = data.metadata.orderId
       try {
-        orderData.value = await $fetch(`/api/orders/${data.metadata.orderId}`)
+        orderData.value = await $fetch<OrderStatusData>(`/api/orders/${data.metadata.orderId}` as string)
       }
       catch (orderErr) {
         console.warn('Could not fetch order details:', orderErr)

@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
         message: 'Payment Intent not found'
       })
     }
-    return paymentIntent
+    return paymentIntent as Stripe.PaymentIntent
   }
   catch (error) {
     if (error instanceof Stripe.errors.StripeError) {
