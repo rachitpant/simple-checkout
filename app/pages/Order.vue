@@ -438,24 +438,24 @@ const decrementCustomizeQty = () => {
       >
         <!-- Closed banner -->
         <div
-          :class="cart.isPreorder ? 'bg-blue-50 border-blue-500' : 'bg-red-50 border-red-600'"
+          :class="cart.isPreorder ? 'bg-primary/5 border-primary' : 'bg-red-50 border-red-600'"
           class="border-l-4 p-6 rounded-lg"
         >
           <div class="flex items-start justify-between">
             <div class="flex">
               <Clock
-                :class="cart.isPreorder ? 'text-blue-600' : 'text-red-600'"
+                :class="cart.isPreorder ? 'text-primary' : 'text-red-600'"
                 class="w-6 h-6 mt-0.5 flex-shrink-0"
               />
               <div class="ml-3">
                 <h3
-                  :class="cart.isPreorder ? 'text-blue-800' : 'text-red-800'"
+                  :class="cart.isPreorder ? 'text-primary-dark' : 'text-red-800'"
                   class="text-lg font-medium"
                 >
                   {{ cart.isPreorder ? `Preordering for ${cart.preorderShift?.label}` : 'Not Accepting Orders' }}
                 </h3>
                 <p
-                  :class="cart.isPreorder ? 'text-blue-700' : 'text-red-700'"
+                  :class="cart.isPreorder ? 'text-primary-dark' : 'text-red-700'"
                   class="mt-1"
                 >
                   {{ cart.isPreorder ? 'Browse the menu and add items for the upcoming shift.' : statusMessage }}
@@ -464,7 +464,7 @@ const decrementCustomizeQty = () => {
             </div>
             <button
               v-if="cart.isPreorder"
-              class="ml-4 text-blue-500 hover:text-blue-700 text-sm underline whitespace-nowrap"
+              class="ml-4 text-primary hover:text-primary-dark text-sm underline whitespace-nowrap"
               @click="disablePreorder"
             >
               Cancel preorder
@@ -506,7 +506,7 @@ const decrementCustomizeQty = () => {
             :class="[
               'px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors',
               activeCategory === category.id
-                ? 'bg-blue-600 text-white'
+                ? 'bg-primary text-white'
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
             ]"
             @click="scrollToCategory(category.id)"
@@ -526,8 +526,8 @@ const decrementCustomizeQty = () => {
             :class="[
               'px-3 py-1.5 rounded-full text-sm font-medium border whitespace-nowrap transition-colors',
               activeFilters.includes(filter.id)
-                ? 'bg-blue-600 text-white border-blue-600'
-                : 'bg-white text-gray-700 border-gray-300 hover:border-blue-400 hover:text-blue-600'
+                ? 'bg-primary text-white border-primary'
+                : 'bg-white text-gray-700 border-gray-300 hover:border-primary/60 hover:text-primary'
             ]"
             @click="toggleFilter(filter.id)"
           >
@@ -588,7 +588,7 @@ const decrementCustomizeQty = () => {
                   <h3 class="text-lg font-bold">
                     {{ item.name }}
                   </h3>
-                  <span class="text-lg font-bold text-blue-600">${{ item.price.toFixed(2) }}</span>
+                  <span class="text-lg font-bold text-primary">${{ item.price.toFixed(2) }}</span>
                 </div>
                 <p
                   v-if="item.description"
@@ -623,7 +623,7 @@ const decrementCustomizeQty = () => {
                 <!-- Special Instructions Toggle -->
                 <button
                   v-if="isAvailable(item) && (isStoreOpen || cart.isPreorder)"
-                  class="text-sm text-gray-500 hover:text-blue-600 flex items-center gap-1 mb-3"
+                  class="text-sm text-gray-500 hover:text-primary flex items-center gap-1 mb-3"
                   @click="toggleInstructions(item.id)"
                 >
                   <MessageSquare class="w-3.5 h-3.5" />
@@ -639,7 +639,7 @@ const decrementCustomizeQty = () => {
                     v-model="specialInstructions[item.id]"
                     placeholder="e.g., no onions, extra spicy..."
                     rows="2"
-                    class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                    class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary resize-none"
                   />
                 </div>
 
@@ -648,7 +648,7 @@ const decrementCustomizeQty = () => {
                   <div class="flex items-center gap-2">
                     <button
                       :disabled="getQuantity(item.id) <= 1 || !isAvailable(item) || (!isStoreOpen && !cart.isPreorder)"
-                      class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:border-blue-600 hover:text-blue-600"
+                      class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:border-primary hover:text-primary"
                       @click="decrementQuantity(item.id)"
                     >
                       <Minus class="w-4 h-4" />
@@ -662,7 +662,7 @@ const decrementCustomizeQty = () => {
                           ? 'opacity-50 cursor-not-allowed'
                           : getQuantity(item.id) >= getRoomForItem(item.id)
                             ? 'opacity-50 cursor-not-allowed'
-                            : 'hover:border-blue-600 hover:text-blue-600'
+                            : 'hover:border-primary hover:text-primary'
                       ]"
                       @click="getQuantity(item.id) >= getRoomForItem(item.id) ? showItemLimitError(item.id) : incrementQuantity(item.id)"
                     >
@@ -679,7 +679,7 @@ const decrementCustomizeQty = () => {
                           ? 'border-gray-200 text-gray-400 cursor-not-allowed'
                           : getRoomForItem(item.id) <= 0
                             ? 'border-gray-200 text-gray-400 cursor-not-allowed'
-                            : 'border-blue-600 text-blue-600 hover:bg-blue-50 active:scale-95'
+                            : 'border-primary text-primary hover:bg-primary/5 active:scale-95'
                       ]"
                       @click="getRoomForItem(item.id) <= 0 ? showItemLimitError(item.id) : openCustomizeModal(item)"
                     >
@@ -694,7 +694,7 @@ const decrementCustomizeQty = () => {
                           ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                           : getRoomForItem(item.id) <= 0
                             ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                            : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95'
+                            : 'bg-primary text-white hover:bg-primary-dark active:scale-95'
                       ]"
                       @click="getRoomForItem(item.id) <= 0 ? showItemLimitError(item.id) : addToCart(item, getQuantity(item.id))"
                     >
@@ -734,7 +734,7 @@ const decrementCustomizeQty = () => {
           No menu items match the selected filters.
         </p>
         <button
-          class="text-blue-600 hover:text-blue-700 font-medium"
+          class="text-primary hover:text-primary-dark font-medium"
           @click="clearFilters"
         >
           Clear filters
@@ -764,7 +764,7 @@ const decrementCustomizeQty = () => {
               <h3 class="text-xl font-bold">
                 {{ customizeItem.name }}
               </h3>
-              <p class="text-blue-600 font-medium">
+              <p class="text-primary font-medium">
                 ${{ customizeItem.price.toFixed(2) }}
               </p>
             </div>
@@ -781,7 +781,7 @@ const decrementCustomizeQty = () => {
             <span class="text-sm font-medium text-gray-700">Quantity:</span>
             <button
               :disabled="customizeQuantity <= 1"
-              class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors disabled:opacity-50 hover:border-blue-600 hover:text-blue-600"
+              class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors disabled:opacity-50 hover:border-primary hover:text-primary"
               @click="decrementCustomizeQty"
             >
               <Minus class="w-4 h-4" />
@@ -789,7 +789,7 @@ const decrementCustomizeQty = () => {
             <span class="w-8 text-center font-medium">{{ customizeQuantity }}</span>
             <button
               :disabled="customizeQuantity >= customizeMaxQty"
-              class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors disabled:opacity-50 hover:border-blue-600 hover:text-blue-600"
+              class="w-8 h-8 rounded-full flex items-center justify-center border transition-colors disabled:opacity-50 hover:border-primary hover:text-primary"
               @click="incrementCustomizeQty"
             >
               <Plus class="w-4 h-4" />
@@ -820,7 +820,7 @@ const decrementCustomizeQty = () => {
                   :key="choice.name"
                   class="flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-colors"
                   :class="customizeSelections[group.name]?.[choice.name]
-                    ? 'border-blue-500 bg-blue-50'
+                    ? 'border-primary bg-primary/5'
                     : 'border-gray-200 hover:border-gray-300'"
                   @click.prevent="toggleChoice(group, choice.name)"
                 >
@@ -830,7 +830,7 @@ const decrementCustomizeQty = () => {
                       type="radio"
                       :checked="customizeSelections[group.name]?.[choice.name]"
                       :name="`group-${group.name}`"
-                      class="h-4 w-4 text-blue-600"
+                      class="h-4 w-4 text-primary"
                       @click.stop
                       @change="toggleChoice(group, choice.name)"
                     >
@@ -838,7 +838,7 @@ const decrementCustomizeQty = () => {
                       v-else
                       type="checkbox"
                       :checked="customizeSelections[group.name]?.[choice.name]"
-                      class="h-4 w-4 rounded text-blue-600"
+                      class="h-4 w-4 rounded text-primary"
                       @click.stop
                       @change="toggleChoice(group, choice.name)"
                     >
@@ -871,7 +871,7 @@ const decrementCustomizeQty = () => {
               v-model="customizeInstructions"
               placeholder="e.g., no onions, extra spicy..."
               rows="2"
-              class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+              class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary resize-none"
             />
           </div>
 
@@ -895,7 +895,7 @@ const decrementCustomizeQty = () => {
                 'flex items-center gap-2 px-6 py-3 rounded-full font-medium transition-all duration-300',
                 !isCustomizeValid || customizeAdding
                   ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                  : 'bg-blue-600 text-white hover:bg-blue-700 active:scale-95'
+                  : 'bg-primary text-white hover:bg-primary-dark active:scale-95'
               ]"
               @click="addCustomizedToCart"
             >

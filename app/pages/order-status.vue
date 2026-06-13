@@ -154,7 +154,7 @@ definePageMeta({
         v-if="loading"
         class="text-center py-12"
       >
-        <Loader class="w-12 h-12 animate-spin mx-auto mb-4 text-blue-600" />
+        <Loader class="w-12 h-12 animate-spin mx-auto mb-4 text-primary" />
         <h1 class="text-2xl font-bold mb-2">
           Confirming Your Order
         </h1>
@@ -177,7 +177,7 @@ definePageMeta({
         </p>
         <NuxtLink
           to="/order"
-          class="bg-blue-600 text-white px-6 py-3 rounded-full font-medium hover:bg-blue-700 transition-colors"
+          class="bg-primary text-white px-6 py-3 rounded-full font-medium hover:bg-primary-dark transition-colors"
         >
           Return to Order Page
         </NuxtLink>
@@ -258,7 +258,7 @@ definePageMeta({
                   </div>
                   <p
                     v-if="item.specialInstructions"
-                    class="text-xs text-blue-600 mt-1 italic"
+                    class="text-xs text-primary mt-1 italic"
                   >
                     {{ item.specialInstructions }}
                   </p>
@@ -308,19 +308,19 @@ definePageMeta({
         </div>
 
         <!-- Pickup Information -->
-        <div class="bg-blue-50 rounded-2xl p-6 mb-8 border border-blue-200">
-          <h2 class="text-xl font-bold mb-4 text-blue-800">
+        <div class="bg-primary/5 rounded-2xl p-6 mb-8 border border-primary/20">
+          <h2 class="text-xl font-bold mb-4 text-primary-dark">
             Pickup Information
           </h2>
 
           <div class="space-y-4">
             <div class="flex items-start space-x-3">
-              <MapPin class="w-5 h-5 text-blue-600 mt-1" />
+              <MapPin class="w-5 h-5 text-primary mt-1" />
               <div>
-                <h3 class="font-medium text-blue-800">
+                <h3 class="font-medium text-primary-dark">
                   Pickup Location
                 </h3>
-                <p class="text-blue-700">
+                <p class="text-primary-dark">
                   Your Store Name<br>
                   Your Store Address<br>
                 </p>
@@ -328,12 +328,12 @@ definePageMeta({
             </div>
 
             <div class="flex items-start space-x-3">
-              <Clock class="w-5 h-5 text-blue-600 mt-1" />
+              <Clock class="w-5 h-5 text-primary mt-1" />
               <div>
-                <h3 class="font-medium text-blue-800">
+                <h3 class="font-medium text-primary-dark">
                   Pickup Time
                 </h3>
-                <p class="text-blue-700">
+                <p class="text-primary-dark">
                   <template v-if="paymentIntent?.metadata?.pickupTime">
                     {{ formatPickupTime(paymentIntent.metadata.pickupTime) }}
                   </template>
@@ -345,12 +345,12 @@ definePageMeta({
             </div>
 
             <div class="flex items-start space-x-3">
-              <NotebookPen class="w-5 h-5 text-blue-600 mt-1" />
+              <NotebookPen class="w-5 h-5 text-primary mt-1" />
               <div>
-                <h3 class="font-medium text-blue-800">
+                <h3 class="font-medium text-primary-dark">
                   Order Number
                 </h3>
-                <p class="text-blue-700">
+                <p class="text-primary-dark">
                   Your order number is # {{ orderId }}<br>
                   <span class="text-sm">This will help us pull up your order faster.</span>
                 </p>
@@ -363,7 +363,7 @@ definePageMeta({
         <div class="text-center">
           <NuxtLink
             to="/order"
-            class="bg-blue-600 text-white px-8 py-3 rounded-full font-medium hover:bg-blue-700 transition-colors"
+            class="bg-primary text-white px-8 py-3 rounded-full font-medium hover:bg-primary-dark transition-colors"
           >
             Continue Shopping
           </NuxtLink>

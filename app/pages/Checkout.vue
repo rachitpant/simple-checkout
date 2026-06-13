@@ -186,7 +186,7 @@ const initializeStripeElements = async () => {
       appearance: {
         theme: 'stripe',
         variables: {
-          colorPrimary: '#3B82F6',
+          colorPrimary: getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim() || '#000000',
           colorBackground: '#ffffff',
           colorText: '#1F2937',
           colorDanger: '#EF4444',
@@ -561,7 +561,7 @@ async function handleSubmit(event: any) {
                 </div>
                 <p
                   v-if="item.specialInstructions"
-                  class="text-xs text-blue-600 mt-1 italic"
+                  class="text-xs text-primary mt-1 italic"
                 >
                   {{ item.specialInstructions }}
                 </p>
@@ -608,12 +608,12 @@ async function handleSubmit(event: any) {
               v-model="cartStore.cartCouponCode"
               type="text"
               placeholder="Enter coupon code"
-              class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
               @keyup.enter="handleApplyCoupon"
             >
             <button
               :disabled="!cartStore.cartCouponCode || applyingCoupon"
-              class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed"
               @click="handleApplyCoupon"
             >
               {{ applyingCoupon ? 'Applying...' : 'Apply' }}
@@ -770,10 +770,10 @@ async function handleSubmit(event: any) {
       <!-- Preorder indicator -->
       <div
         v-if="cartStore.isPreorder && cartStore.preorderShift"
-        class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6 flex items-center gap-3"
+        class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-6 flex items-center gap-3"
       >
-        <Clock class="w-5 h-5 text-blue-600 flex-shrink-0" />
-        <p class="text-blue-800 text-sm font-medium">
+        <Clock class="w-5 h-5 text-primary flex-shrink-0" />
+        <p class="text-primary-dark text-sm font-medium">
           Preordering for {{ cartStore.preorderShift.label }}
         </p>
       </div>
@@ -781,7 +781,7 @@ async function handleSubmit(event: any) {
       <!-- Pickup Time Selection -->
       <div class="bg-gray-50 rounded-2xl p-6 mb-8">
         <div class="flex items-center gap-2 mb-4">
-          <Clock class="w-5 h-5 text-blue-600" />
+          <Clock class="w-5 h-5 text-primary" />
           <h2 class="text-xl font-bold">
             Pickup Time
           </h2>
@@ -791,7 +791,7 @@ async function handleSubmit(event: any) {
           v-if="loadingSlots"
           class="flex items-center justify-center py-4"
         >
-          <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600" />
+          <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-primary" />
           <span class="ml-2 text-gray-500">Loading available times...</span>
         </div>
 
@@ -812,8 +812,8 @@ async function handleSubmit(event: any) {
             :class="[
               'py-2 px-3 rounded-lg text-sm font-medium transition-all border',
               cartStore.pickupTime === slot.time
-                ? 'bg-blue-600 text-white border-blue-600'
-                : 'bg-white text-gray-700 border-gray-200 hover:border-blue-300 hover:bg-blue-50'
+                ? 'bg-primary text-white border-primary'
+                : 'bg-white text-gray-700 border-gray-200 hover:border-primary/40 hover:bg-primary/5'
             ]"
             @click="selectPickupTime(slot.time)"
           >
@@ -892,7 +892,7 @@ async function handleSubmit(event: any) {
                   v-model="name"
                   type="text"
                   :disabled="contactFormSubmitted"
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
                   placeholder="John Doe"
                   required
                 >
@@ -905,11 +905,11 @@ async function handleSubmit(event: any) {
                   v-model="email"
                   type="email"
                   :class="[
-                    'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500',
+                    'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary',
                     email && !isValidEmail(email) ? 'border-red-300' : 'border-gray-300'
                   ]"
                   :disabled="contactFormSubmitted"
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
                   placeholder="your@email.com"
                   required
                   @focus="emailInputFocused = true"
@@ -932,7 +932,7 @@ async function handleSubmit(event: any) {
                   v-maska="'(###) ###-####'"
                   type="tel"
                   :disabled="contactFormSubmitted"
-                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
                   placeholder="(123) 456-7890"
                   required
                 >
@@ -940,7 +940,7 @@ async function handleSubmit(event: any) {
 
               <button
                 v-if="!contactFormSubmitted"
-                class="w-full bg-blue-600 text-white py-4 rounded-full font-bold text-lg hover:bg-blue-700 transition-colors"
+                class="w-full bg-primary text-white py-4 rounded-full font-bold text-lg hover:bg-primary-dark transition-colors"
                 @click="handleContactSubmit"
               >
                 Continue to Payment
@@ -970,7 +970,7 @@ async function handleSubmit(event: any) {
             v-if="contactFormSubmitted"
             id="submit-card-payment-button"
             :disabled="processing"
-            class="w-full bg-blue-600 text-white py-4 rounded-full font-bold text-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            class="w-full bg-primary text-white py-4 rounded-full font-bold text-lg hover:bg-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             @click="handleSubmit"
           >
             {{ processing ? 'Processing...' : `Pay $${totalAmount}` }}

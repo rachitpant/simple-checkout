@@ -83,7 +83,7 @@ useOrderUpdates((data) => {
     <div class="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
       <div class="flex flex-col flex-grow bg-white border-r border-gray-200 pt-5 pb-4 overflow-y-auto">
         <div class="flex items-center flex-shrink-0 px-4">
-          <span class="text-2xl font-bold text-blue-600">Your Store</span>
+          <span class="text-2xl font-bold text-primary">Your Store</span>
         </div>
         <div class="mt-8 flex-1 flex flex-col">
           <nav class="flex-1 px-3 space-y-1">
@@ -139,7 +139,7 @@ useOrderUpdates((data) => {
       <div class="relative flex-1 flex flex-col w-full bg-white">
         <div class="flex-1 h-0 pt-5 pb-4 overflow-y-auto">
           <div class="flex items-center flex-shrink-0 px-4">
-            <span class="text-2xl font-bold text-blue-600">Your Store</span>
+            <span class="text-2xl font-bold text-primary">Your Store</span>
           </div>
           <nav class="mt-5 flex-1 px-2 space-y-1">
             <NavItem to="/admin" icon="home" @click="toggleMobileMenu">Dashboard</NavItem>
