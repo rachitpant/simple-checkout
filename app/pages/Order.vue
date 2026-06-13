@@ -402,7 +402,7 @@ const decrementCustomizeQty = () => {
 </script>
 
 <template>
-  <div class="pt-40 pb-20">
+  <div class="pt-6 pb-20">
     <div class="max-w-7xl mx-auto px-4">
       <div class="text-center mb-12">
         <h1 class="text-5xl font-bold mb-6">
@@ -449,13 +449,13 @@ const decrementCustomizeQty = () => {
               />
               <div class="ml-3">
                 <h3
-                  :class="cart.isPreorder ? 'text-primary-dark' : 'text-red-800'"
+                  :class="cart.isPreorder ? 'text-zeal-dark' : 'text-red-800'"
                   class="text-lg font-medium"
                 >
                   {{ cart.isPreorder ? `Preordering for ${cart.preorderShift?.label}` : 'Not Accepting Orders' }}
                 </h3>
                 <p
-                  :class="cart.isPreorder ? 'text-primary-dark' : 'text-red-700'"
+                  :class="cart.isPreorder ? 'text-zeal-dark' : 'text-red-700'"
                   class="mt-1"
                 >
                   {{ cart.isPreorder ? 'Browse the menu and add items for the upcoming shift.' : statusMessage }}
@@ -464,7 +464,7 @@ const decrementCustomizeQty = () => {
             </div>
             <button
               v-if="cart.isPreorder"
-              class="ml-4 text-primary hover:text-primary-dark text-sm underline whitespace-nowrap"
+              class="ml-4 text-primary hover:text-zeal-dark text-sm underline whitespace-nowrap"
               @click="disablePreorder"
             >
               Cancel preorder
@@ -497,7 +497,7 @@ const decrementCustomizeQty = () => {
       <!-- Category Navigation + Filter Pills (sticky) -->
       <div
         v-if="categorizedMenu.length > 1 || availableFilters.length > 0"
-        class="sticky top-20 z-40 bg-white/95 backdrop-blur-sm border-b border-gray-200 mb-8 -mx-4 px-4"
+        class="sticky top-20 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200 mb-8 -mx-4 px-4"
       >
         <div class="flex overflow-x-auto gap-1 py-3 scrollbar-hide items-center">
           <button
@@ -527,7 +527,7 @@ const decrementCustomizeQty = () => {
               'px-3 py-1.5 rounded-full text-sm font-medium border whitespace-nowrap transition-colors',
               activeFilters.includes(filter.id)
                 ? 'bg-primary text-white border-primary'
-                : 'bg-white text-gray-700 border-gray-300 hover:border-primary/60 hover:text-primary'
+                : 'bg-white text-gray-700 border-gray-300 hover:border-primary/50 hover:text-primary'
             ]"
             @click="toggleFilter(filter.id)"
           >
@@ -734,7 +734,7 @@ const decrementCustomizeQty = () => {
           No menu items match the selected filters.
         </p>
         <button
-          class="text-primary hover:text-primary-dark font-medium"
+          class="text-primary hover:text-zeal-dark font-medium"
           @click="clearFilters"
         >
           Clear filters

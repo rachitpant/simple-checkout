@@ -19,10 +19,10 @@ const tabs = {
 </script>
 
 <template>
-  <div class="min-h-screen bg-white">
+  <div class="min-h-screen bg-zeal-gray">
     <!-- Use the default layout -->
     <NuxtLayout name="default">
-      <div class="max-w-3xl mx-auto pt-40 pb-20">
+      <div class="max-w-3xl mx-auto pt-6 pb-20">
         <div class="bg-white shadow rounded-lg">
           <!-- Tabs -->
           <div class="border-b border-gray-200">

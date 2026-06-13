@@ -496,7 +496,7 @@ async function handleSubmit(event: any) {
 </script>
 
 <template>
-  <div class="pt-40 pb-20">
+  <div class="pt-6 pb-20">
     <div class="max-w-3xl mx-auto px-4">
       <h1 class="text-4xl font-bold mb-8">
         Checkout
@@ -774,7 +774,7 @@ async function handleSubmit(event: any) {
         class="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-6 flex items-center gap-3"
       >
         <Clock class="w-5 h-5 text-primary flex-shrink-0" />
-        <p class="text-primary-dark text-sm font-medium">
+        <p class="text-zeal-dark text-sm font-medium">
           Preordering for {{ cartStore.preorderShift.label }}
         </p>
       </div>
@@ -814,7 +814,7 @@ async function handleSubmit(event: any) {
               'py-2 px-3 rounded-lg text-sm font-medium transition-all border',
               cartStore.pickupTime === slot.time
                 ? 'bg-primary text-white border-primary'
-                : 'bg-white text-gray-700 border-gray-200 hover:border-primary/40 hover:bg-primary/5'
+                : 'bg-white text-gray-700 border-gray-200 hover:border-primary/30 hover:bg-primary/5'
             ]"
             @click="selectPickupTime(slot.time)"
           >
