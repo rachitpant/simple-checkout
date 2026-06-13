@@ -497,7 +497,7 @@ const decrementCustomizeQty = () => {
       <!-- Category Navigation + Filter Pills (sticky) -->
       <div
         v-if="categorizedMenu.length > 1 || availableFilters.length > 0"
-        class="sticky top-20 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200 mb-8 -mx-4 px-4"
+        class="sticky top-20 z-40 bg-white/95 backdrop-blur-sm border-b border-gray-200 mb-8 -mx-4 px-4"
       >
         <div class="flex overflow-x-auto gap-1 py-3 scrollbar-hide items-center">
           <button
