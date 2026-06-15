@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ShoppingCart, X, Plus, Minus, Trash2, Mail, Lock, AlertCircle, ChevronDown, LogOut, Settings, ClipboardList } from 'lucide-vue-next'
 import { ref, computed, onMounted } from 'vue'
+import { navLinks, footerImages } from '~/data/dishora'
 import { useRouter, useRoute } from 'vue-router'
 import { type CartItem, ItemUnavailableError } from '~~/types'
 import { showSuccessToast, showErrorToast, showInfoToast, showWarningToast } from '~/utils/toast'
@@ -422,208 +423,113 @@ const handlePasswordReset = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-white">
+  <div class="min-h-screen bg-cream">
     <!-- Navigation -->
-    <nav class="fixed top-0 left-0 right-0 z-50 h-40">
-      <!-- Gradient background -->
-      <div class="absolute inset-0 h-38 bg-gradient-to-b from-white via-white/98 via-white/97 via-white/96 via-white/95 via-white/90 via-white/80 via-white/60 via-white/40 via-white/20 to-transparent" />
-
-      <!-- Navigation content -->
-      <!-- Navigation content -->
-      <div class="relative max-w-7xl mx-auto px-4 flex items-start justify-between pt-4">
-        <!-- Logo -->
-        <div class="flex items-center">
-          <NuxtLink
-            to="/"
-            class="text-3xl font-bold text-primary hover:text-primary-dark transition-colors"
-          >
-            Your Store
+    <header class="fixed top-0 left-0 right-0 z-[1000] bg-primary">
+      <div class="max-w-[1400px] mx-auto px-6 h-[84px] flex items-center justify-between">
+        <!-- Left Nav Links -->
+        <nav class="hidden md:flex items-center gap-8">
+          <NuxtLink v-for="link in navLinks" :key="link.href" :to="link.href" class="text-accent text-xl hover:text-white transition-colors">
+            {{ link.label }}
           </NuxtLink>
-        </div>
+        </nav>
 
-        <!-- Navigation Links -->
-        <button class="hidden md:flex bg-white/10 backdrop-blur-md text-white px-8 py-4 rounded-full text-xl border-2 border-white/30 hover:bg-white/20 transition-all">
-          <div class="flex-1 flex justify-center space-x-12">
-            <NuxtLink
-              to="/order"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >Order</NuxtLink>
-            <NuxtLink
-              to="/features"
-              class="text-primary hover:text-primary font-medium transition-colors text-2xl"
-            >Features</NuxtLink>
-            <NuxtLink
-              to="/about"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >About</NuxtLink>
-          </div>
-        </button>
+        <!-- Center Logo -->
+        <NuxtLink to="/" class="absolute left-1/2 -translate-x-1/2">
+          <img src="/images/logo.avif" alt="Dishora" class="h-8 md:h-10 w-auto" />
+        </NuxtLink>
 
-        <!-- Social Media Icons -->
+        <!-- Right: CTA + Cart + Auth -->
+        <div class="flex items-center gap-4 ml-auto">
+          <NuxtLink to="/order" class="hidden md:flex items-center gap-2 bg-accent text-primary px-6 py-2.5 rounded-full text-lg hover:bg-accent-dark transition-all">
+            <span>ORDER NOW</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="14" viewBox="0 0 19 16" fill="none"><path d="M18.4209 8.67476L11.6709 15.4248C11.4596 15.6361 11.1729 15.7548 10.8741 15.7548C10.5752 15.7548 10.2885 15.6361 10.0772 15.4248C9.86584 15.2134 9.74711 14.9268 9.74711 14.6279C9.74711 14.329 9.86584 14.0424 10.0772 13.831L14.9062 9.00383H1.125C0.826631 9.00383 0.540483 8.8853 0.329505 8.67432C0.118526 8.46334 0 8.17719 0 7.87883C0 7.58046 0.118526 7.29431 0.329505 7.08333C0.540483 6.87236 0.826631 6.75383 1.125 6.75383H14.9062L10.0772 1.92476C9.86584 1.71338 9.74711 1.42672 9.74711 1.12783C9.74711 0.828935 9.86584 0.542269 10.0772 0.330883C10.2885 0.119497 10.5752 0.000782013 10.8741 0.000782013C11.1729 0.000782013 11.4596 0.119497 11.6709 0.330883L18.4209 7.08088C18.5258 7.18545 18.6091 7.30954 18.6662 7.44594C18.7233 7.58234 18.7528 7.72856 18.7528 7.87611C18.7528 8.02366 18.7233 8.16989 18.6662 8.30629C18.6091 8.44268 18.5258 8.56677 18.4209 8.67134V8.67476Z" fill="currentColor"/></svg>
+          </NuxtLink>
 
-        <!-- Cart and Sign In -->
-        <div class="flex items-center space-x-4 pt-4">
-          <!-- Hide cart icon on checkout page -->
-          <button
-            v-if="!isCheckoutPage"
-            class="text-gray-700 hover:text-primary relative"
-            @click="toggleCart"
-          >
+          <button v-if="!isCheckoutPage" class="text-accent hover:text-white relative transition-colors" @click="toggleCart">
             <ShoppingCart class="w-6 h-6" />
-            <span
-              v-if="cartStore.cart?.length > 0"
-              class="absolute -top-2 -right-2 bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
-            >
+            <span v-if="cartStore.cart?.length > 0" class="absolute -top-2 -right-2 bg-accent text-primary text-xs rounded-full w-5 h-5 flex items-center justify-center">
               {{ cartStore.getQuantityInCart() }}
             </span>
           </button>
+
           <ClientOnly>
-            <div
-              v-if="!loggedIn"
-              class="relative"
-            >
-              <button
-                class="bg-primary text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors"
-                @click="openAuthModal"
-              >
-                Sign In
-              </button>
+            <div v-if="!loggedIn" class="relative">
+              <button @click="openAuthModal" class="bg-accent text-primary px-4 py-2 rounded-full text-sm hover:bg-accent-dark transition-colors">Sign In</button>
             </div>
-
-            <div
-              v-else-if="user"
-              ref="profileMenuRef"
-              class="relative profile-menu"
-            >
-              <button
-                class="flex items-center space-x-2 focus:outline-none"
-                @click.stop="toggleUserMenu"
-              >
-                <img
-                  :src="user.picture"
-                  :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')"
-                  class="w-10 h-10 rounded-full object-cover border-4 border-primary"
-                >
-                <ChevronDown
-                  class="w-4 h-4 text-gray-600"
-                  :class="{ 'transform rotate-180': isUserMenuOpen }"
-                />
+            <div v-else-if="user" class="relative profile-menu" ref="profileMenuRef">
+              <button @click.stop="toggleUserMenu" class="flex items-center space-x-2 focus:outline-none">
+                <img :src="user.picture" :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')" class="w-10 h-10 rounded-full object-cover border-4 border-accent" />
+                <ChevronDown class="w-4 h-4 text-accent" :class="{ 'transform rotate-180': isUserMenuOpen }" />
               </button>
-
-              <!-- Dropdown Menu -->
-              <div
-                v-if="isUserMenuOpen"
-                class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 ring-1 ring-black ring-opacity-5"
-              >
-                <div class="px-4 py-2 text-sm text-gray-700 border-b border-gray-100">
-                  <p class="font-medium">
-                    {{ user.name }}
-                  </p>
-                  <p class="text-gray-500 text-xs">
-                    {{ user.email }}
-                  </p>
+              <div v-if="isUserMenuOpen" class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 ring-1 ring-black ring-opacity-5">
+                <div class="px-4 py-2 text-sm text-primary-800 border-b border-primary-100">
+                  <p>{{ user.name }}</p>
+                  <p class="text-primary-300 text-xs">{{ user.email }}</p>
                 </div>
-                <button
-                  v-if="!isCheckoutPage"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                  @click="navigateTo('/account/orders'); isUserMenuOpen = false"
-                >
-                  <ClipboardList class="w-4 h-4 mr-2" />
-                  My Orders
+                <button v-if="!isCheckoutPage" @click="navigateTo('/account/orders'); isUserMenuOpen = false" class="w-full flex items-center px-4 py-2 text-sm text-primary-800 hover:bg-primary-50">
+                  <ClipboardList class="w-4 h-4 mr-2" /> My Orders
                 </button>
-                <button
-                  v-if="!isCheckoutPage && (user.isSuperAdmin || user.isSubAdmin || user.isCpa)"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                  @click="navigateTo('/admin')"
-                >
-                  <Settings class="w-4 h-4 mr-2" />
-                  Admin
+                <button v-if="!isCheckoutPage && (user.isSuperAdmin || user.isSubAdmin || user.isCpa)" @click="navigateTo('/admin')" class="w-full flex items-center px-4 py-2 text-sm text-primary-800 hover:bg-primary-50">
+                  <Settings class="w-4 h-4 mr-2" /> Admin
                 </button>
-                <button
-                  v-if="!isCheckoutPage"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700"
-                  @click="handleLogout"
-                >
-                  <LogOut class="w-4 h-4 mr-2" />
-                  Sign out
+                <button v-if="!isCheckoutPage" @click="handleLogout" class="w-full flex items-center px-4 py-2 text-sm text-primary-800">
+                  <LogOut class="w-4 h-4 mr-2" /> Sign out
                 </button>
               </div>
             </div>
           </ClientOnly>
         </div>
       </div>
-    </nav>
-
-    <!-- Gradient Overlay -->
-    <div class="fixed top-0 left-0 right-0 h-32 bg-gradient-to-b from-white to-transparent pointer-events-none" />
+    </header>
 
     <!-- Page Content -->
     <slot />
 
     <!-- Footer -->
-    <footer class="bg-gray-900 text-white py-16">
-      <div class="max-w-7xl mx-auto px-4">
-        <div class="grid md:grid-cols-4 gap-12">
-          <div class="col-span-2">
-            <h3 class="text-3xl font-bold mb-6">
-              Your Store Name
-            </h3>
-            <p class="text-gray-400 mb-4">
-              Premium products from our family business. Your tagline or description goes here.
-            </p>
-            <div class="flex space-x-4">
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Facebook</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Instagram</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Twitter</a>
+    <footer class="bg-primary-800">
+      <div class="max-w-[1400px] mx-auto px-6 pt-20 pb-16">
+        <div class="flex flex-col md:flex-row justify-between gap-12">
+          <div>
+            <h4 class="text-accent text-lg mb-4">Contact</h4>
+            <a href="mailto:hello@Dishora.com" class="text-accent-100 hover:text-white transition-colors text-lg">hello@Dishora.com</a>
+          </div>
+          <div>
+            <h4 class="text-accent text-lg mb-4">Navigations</h4>
+            <div class="flex flex-wrap gap-6">
+              <NuxtLink to="/" class="text-accent-100 hover:text-white transition-colors text-lg">HOME</NuxtLink>
+              <NuxtLink to="/order" class="text-accent-100 hover:text-white transition-colors text-lg">ORDER</NuxtLink>
+              <NuxtLink to="/about" class="text-accent-100 hover:text-white transition-colors text-lg">ABOUT US</NuxtLink>
             </div>
           </div>
           <div>
-            <h3 class="text-xl font-bold mb-6">
-              Quick Links
-            </h3>
-            <ul class="space-y-4">
-              <li>
-                <NuxtLink
-                  to="/about"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >About Us</NuxtLink>
-              </li>
-              <li>
-                <NuxtLink
-                  to="/order"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Our Products</NuxtLink>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Contact</a>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h3 class="text-xl font-bold mb-6">
-              Contact
-            </h3>
-            <ul class="space-y-4 text-gray-400">
-              <li>Your City, State</li>
-              <li>contact@yourstore.com</li>
-              <li>(555) 123-4567</li>
-            </ul>
+            <h4 class="text-accent text-lg mb-4">Social Media</h4>
+            <div class="flex gap-4">
+              <a href="https://www.facebook.com" target="_blank" class="w-10 h-10 rounded-full border border-accent/30 flex items-center justify-center text-accent hover:bg-accent hover:text-primary transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+              </a>
+              <a href="https://www.instagram.com" target="_blank" class="w-10 h-10 rounded-full border border-accent/30 flex items-center justify-center text-accent hover:bg-accent hover:text-primary transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+              </a>
+              <a href="https://x.com" target="_blank" class="w-10 h-10 rounded-full border border-accent/30 flex items-center justify-center text-accent hover:bg-accent hover:text-primary transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              </a>
+            </div>
           </div>
         </div>
-        <div class="mt-12 pt-8 border-t border-gray-800 text-center text-gray-400">
-          <p>&copy; 2025 Your Store Name. All rights reserved.</p>
+        <div class="mt-12 pt-8 border-t border-primary-700 flex flex-col md:flex-row justify-between items-center gap-4">
+          <p class="text-accent-100/60 text-sm">2026 &copy; <NuxtLink to="/" class="text-accent-100 hover:text-white">Dishora</NuxtLink>.</p>
+        </div>
+      </div>
+      <div class="text-center py-12">
+        <h2 class="text-accent text-4xl md:text-6xl mb-4">FOLLOW@DISHORA</h2>
+        <p class="text-accent-100/70 text-lg max-w-lg mx-auto">Craving more delicious recipes? Follow @DISHORA for tasty tips and fresh inspiration.</p>
+      </div>
+      <div class="overflow-hidden">
+        <div class="flex animate-marquee">
+          <div v-for="(img, i) in [...footerImages, ...footerImages, ...footerImages]" :key="i" class="flex-shrink-0 w-60 h-48">
+            <img :src="img" alt="Dishora food" class="w-full h-full object-cover" />
+          </div>
         </div>
       </div>
     </footer>
