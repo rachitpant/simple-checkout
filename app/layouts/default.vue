@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ShoppingCart, X, Plus, Minus, Trash2, Mail, Lock, AlertCircle, ChevronDown, LogOut, Settings, ClipboardList } from 'lucide-vue-next'
+import { ShoppingCart, X, Plus, Minus, Trash2, Mail, Lock, AlertCircle, ChevronDown, LogOut, Settings, ClipboardList, Menu } from 'lucide-vue-next'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { type CartItem, ItemUnavailableError } from '~~/types'
 import { showSuccessToast, showErrorToast, showInfoToast, showWarningToast } from '~/utils/toast'
 import { cartItemKey, getOptionsSurcharge } from '~/utils/optionUtils'
+import { navLinks, footerData } from '~/data/jucier'
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -15,6 +16,7 @@ const isCheckoutPage = computed(() => route.path === '/checkout')
 const { loggedIn, user, clear, fetch: refreshSession } = useUserSession()
 const isUserMenuOpen = ref(false)
 const profileMenuRef = ref(null)
+const isMobileMenuOpen = ref(false)
 
 // Sync sign-in/sign-out status when switching back to this tab
 if (import.meta.client) {
@@ -422,208 +424,130 @@ const handlePasswordReset = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-white">
+  <div class="min-h-screen bg-cream">
     <!-- Navigation -->
-    <nav class="fixed top-0 left-0 right-0 z-50 h-40">
-      <!-- Gradient background -->
-      <div class="absolute inset-0 h-38 bg-gradient-to-b from-white via-white/98 via-white/97 via-white/96 via-white/95 via-white/90 via-white/80 via-white/60 via-white/40 via-white/20 to-transparent" />
+    <header class="fixed top-0 left-0 right-0 z-50 bg-primary-700">
+      <div class="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-[72px] md:h-[88px]">
+          <!-- Logo -->
+          <BrandLogo variant="light" size="md" />
 
-      <!-- Navigation content -->
-      <!-- Navigation content -->
-      <div class="relative max-w-7xl mx-auto px-4 flex items-start justify-between pt-4">
-        <!-- Logo -->
-        <div class="flex items-center">
-          <NuxtLink
-            to="/"
-            class="text-3xl font-bold text-primary hover:text-primary-dark transition-colors"
-          >
-            Your Store
-          </NuxtLink>
-        </div>
+          <!-- Desktop Nav -->
+          <nav class="hidden md:flex items-center gap-8">
+            <NuxtLink v-for="link in navLinks" :key="link.href" :to="link.href" class="text-white/90 hover:text-white transition-colors font-heading-medium text-[17px]">
+              {{ link.label }}
+            </NuxtLink>
+          </nav>
 
-        <!-- Navigation Links -->
-        <button class="hidden md:flex bg-white/10 backdrop-blur-md text-white px-8 py-4 rounded-full text-xl border-2 border-white/30 hover:bg-white/20 transition-all">
-          <div class="flex-1 flex justify-center space-x-12">
-            <NuxtLink
-              to="/order"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >Order</NuxtLink>
-            <NuxtLink
-              to="/features"
-              class="text-primary hover:text-primary font-medium transition-colors text-2xl"
-            >Features</NuxtLink>
-            <NuxtLink
-              to="/about"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >About</NuxtLink>
-          </div>
-        </button>
+          <!-- Cart and Auth -->
+          <div class="flex items-center gap-4">
+            <button v-if="!isCheckoutPage" class="text-white/90 hover:text-white relative flex items-center gap-2 px-4 py-2 rounded-full border border-white/30" @click="toggleCart">
+              <span class="font-heading-medium text-sm hidden sm:inline">Cart</span>
+              <ShoppingCart class="w-5 h-5" />
+              <span v-if="cartStore.cart?.length > 0" class="absolute -top-2 -right-2 bg-black text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-heading-medium">
+                {{ cartStore.getQuantityInCart() }}
+              </span>
+            </button>
 
-        <!-- Social Media Icons -->
-
-        <!-- Cart and Sign In -->
-        <div class="flex items-center space-x-4 pt-4">
-          <!-- Hide cart icon on checkout page -->
-          <button
-            v-if="!isCheckoutPage"
-            class="text-gray-700 hover:text-primary relative"
-            @click="toggleCart"
-          >
-            <ShoppingCart class="w-6 h-6" />
-            <span
-              v-if="cartStore.cart?.length > 0"
-              class="absolute -top-2 -right-2 bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
-            >
-              {{ cartStore.getQuantityInCart() }}
-            </span>
-          </button>
-          <ClientOnly>
-            <div
-              v-if="!loggedIn"
-              class="relative"
-            >
-              <button
-                class="bg-primary text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors"
-                @click="openAuthModal"
-              >
-                Sign In
-              </button>
-            </div>
-
-            <div
-              v-else-if="user"
-              ref="profileMenuRef"
-              class="relative profile-menu"
-            >
-              <button
-                class="flex items-center space-x-2 focus:outline-none"
-                @click.stop="toggleUserMenu"
-              >
-                <img
-                  :src="user.picture"
-                  :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')"
-                  class="w-10 h-10 rounded-full object-cover border-4 border-primary"
-                >
-                <ChevronDown
-                  class="w-4 h-4 text-gray-600"
-                  :class="{ 'transform rotate-180': isUserMenuOpen }"
-                />
-              </button>
-
-              <!-- Dropdown Menu -->
-              <div
-                v-if="isUserMenuOpen"
-                class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 ring-1 ring-black ring-opacity-5"
-              >
-                <div class="px-4 py-2 text-sm text-gray-700 border-b border-gray-100">
-                  <p class="font-medium">
-                    {{ user.name }}
-                  </p>
-                  <p class="text-gray-500 text-xs">
-                    {{ user.email }}
-                  </p>
-                </div>
-                <button
-                  v-if="!isCheckoutPage"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                  @click="navigateTo('/account/orders'); isUserMenuOpen = false"
-                >
-                  <ClipboardList class="w-4 h-4 mr-2" />
-                  My Orders
-                </button>
-                <button
-                  v-if="!isCheckoutPage && (user.isSuperAdmin || user.isSubAdmin || user.isCpa)"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                  @click="navigateTo('/admin')"
-                >
-                  <Settings class="w-4 h-4 mr-2" />
-                  Admin
-                </button>
-                <button
-                  v-if="!isCheckoutPage"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700"
-                  @click="handleLogout"
-                >
-                  <LogOut class="w-4 h-4 mr-2" />
-                  Sign out
-                </button>
+            <ClientOnly>
+              <div v-if="!loggedIn" class="relative">
+                <button class="bg-white text-primary-700 px-4 py-2 rounded-full text-sm font-heading-medium hover:bg-cream transition-colors" @click="openAuthModal">Sign In</button>
               </div>
-            </div>
-          </ClientOnly>
+              <div v-else-if="user" ref="profileMenuRef" class="relative profile-menu">
+                <button class="flex items-center space-x-2 focus:outline-none" @click.stop="toggleUserMenu">
+                  <img :src="user.picture" :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')" class="w-9 h-9 rounded-full object-cover border-2 border-white/50" />
+                  <ChevronDown class="w-4 h-4 text-white/80" :class="{ 'transform rotate-180': isUserMenuOpen }" />
+                </button>
+                <div v-if="isUserMenuOpen" class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 ring-1 ring-black ring-opacity-5">
+                  <div class="px-4 py-2 text-sm text-gray-700 border-b border-gray-100">
+                    <p class="font-medium">{{ user.name }}</p>
+                    <p class="text-gray-500 text-xs">{{ user.email }}</p>
+                  </div>
+                  <button v-if="!isCheckoutPage" @click="navigateTo('/account/orders'); isUserMenuOpen = false" class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                    <ClipboardList class="w-4 h-4 mr-2" /> My Orders
+                  </button>
+                  <button v-if="!isCheckoutPage && (user.isSuperAdmin || user.isSubAdmin || user.isCpa)" @click="navigateTo('/admin')" class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                    <Settings class="w-4 h-4 mr-2" /> Admin
+                  </button>
+                  <button v-if="!isCheckoutPage" @click="handleLogout" class="w-full flex items-center px-4 py-2 text-sm text-gray-700">
+                    <LogOut class="w-4 h-4 mr-2" /> Sign out
+                  </button>
+                </div>
+              </div>
+            </ClientOnly>
+
+            <!-- Mobile Menu Button -->
+            <button class="md:hidden text-white" @click="isMobileMenuOpen = !isMobileMenuOpen">
+              <Menu v-if="!isMobileMenuOpen" class="w-6 h-6" />
+              <X v-else class="w-6 h-6" />
+            </button>
+          </div>
         </div>
       </div>
-    </nav>
 
-    <!-- Gradient Overlay -->
-    <div class="fixed top-0 left-0 right-0 h-32 bg-gradient-to-b from-white to-transparent pointer-events-none" />
+      <!-- Mobile Menu -->
+      <div v-if="isMobileMenuOpen" class="md:hidden bg-primary-800">
+        <nav class="px-4 py-4 space-y-2">
+          <NuxtLink v-for="link in navLinks" :key="link.href" :to="link.href" class="block py-2 text-white/90 hover:text-white font-heading-medium text-lg" @click="isMobileMenuOpen = false">
+            {{ link.label }}
+          </NuxtLink>
+        </nav>
+      </div>
+    </header>
 
     <!-- Page Content -->
-    <slot />
+    <main>
+      <slot />
+    </main>
 
     <!-- Footer -->
-    <footer class="bg-gray-900 text-white py-16">
-      <div class="max-w-7xl mx-auto px-4">
-        <div class="grid md:grid-cols-4 gap-12">
-          <div class="col-span-2">
-            <h3 class="text-3xl font-bold mb-6">
-              Your Store Name
-            </h3>
-            <p class="text-gray-400 mb-4">
-              Premium products from our family business. Your tagline or description goes here.
-            </p>
-            <div class="flex space-x-4">
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Facebook</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Instagram</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Twitter</a>
+    <footer class="bg-cream border-t border-cream-dark">
+      <!-- Top links row -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 border-b border-cream-dark">
+        <div class="flex flex-wrap gap-6 justify-center md:justify-start">
+          <NuxtLink v-for="link in footerData.links" :key="link.href" :to="link.href" class="text-black font-heading-medium text-sm hover:text-primary-700 transition-colors">
+            {{ link.label }}
+          </NuxtLink>
+        </div>
+      </div>
+
+      <!-- Main footer content -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div class="grid md:grid-cols-3 gap-8">
+          <!-- Contact -->
+          <div>
+            <h4 class="font-heading text-lg text-black mb-4">Contact</h4>
+            <div class="space-y-2 text-sm text-gray-600">
+              <p>Address: {{ footerData.contact.address.join(', ') }}</p>
+              <p>Phone: <a :href="'tel:' + footerData.contact.phone" class="text-primary-700 hover:underline">{{ footerData.contact.phone }}</a></p>
+              <p>Email: <a :href="'mailto:' + footerData.contact.email" class="text-primary-700 hover:underline">{{ footerData.contact.email }}</a></p>
             </div>
           </div>
-          <div>
-            <h3 class="text-xl font-bold mb-6">
-              Quick Links
-            </h3>
-            <ul class="space-y-4">
-              <li>
-                <NuxtLink
-                  to="/about"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >About Us</NuxtLink>
-              </li>
-              <li>
-                <NuxtLink
-                  to="/order"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Our Products</NuxtLink>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Contact</a>
-              </li>
-            </ul>
+
+          <!-- Logo and Social -->
+          <div class="flex flex-col items-center">
+            <BrandLogo variant="dark" size="lg" />
+            <div class="flex gap-4 mt-4">
+              <a v-for="social in footerData.social" :key="social.label" :href="social.href" class="text-sm text-gray-600 hover:text-primary-700 transition-colors">
+                {{ social.label }}
+              </a>
+            </div>
           </div>
-          <div>
-            <h3 class="text-xl font-bold mb-6">
-              Contact
-            </h3>
-            <ul class="space-y-4 text-gray-400">
-              <li>Your City, State</li>
-              <li>contact@yourstore.com</li>
-              <li>(555) 123-4567</li>
-            </ul>
+
+          <!-- Hours -->
+          <div class="text-right">
+            <h4 class="font-heading text-lg text-black mb-4">{{ footerData.hours.title }}</h4>
+            <div class="space-y-1 text-sm text-gray-600">
+              <p v-for="line in footerData.hours.schedule" :key="line">{{ line }}</p>
+            </div>
           </div>
         </div>
-        <div class="mt-12 pt-8 border-t border-gray-800 text-center text-gray-400">
-          <p>&copy; 2025 Your Store Name. All rights reserved.</p>
+      </div>
+
+      <!-- Copyright -->
+      <div class="border-t border-cream-dark py-4">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-gray-500">
+          <p>&copy; {{ new Date().getFullYear() }} Jucier. All rights reserved.</p>
         </div>
       </div>
     </footer>

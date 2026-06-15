@@ -1,275 +1,172 @@
 <script setup lang="ts">
-import { Milk, Star, Award, Leaf } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
+import { Leaf, Heart, Zap, Droplets, Sun, Shield, ArrowRight } from 'lucide-vue-next';
+import { naturalFeatures, marqueeItems, shopCtaSection } from '~/data/jucier';
 
-const graphRef = ref<HTMLElement | null>(null)
 useHead({
-  title: 'Features - Your Store Name',
+  title: 'Features - Jucier',
   meta: [
-    { name: 'description', content: 'Discover what makes our products special. Quality, sustainability, and excellence.' }
-  ]
-})
+    { name: 'description', content: 'Discover what makes Jucier juices special. 100% natural, vegan certified, zero additives.' },
+  ],
+});
 
-onMounted(() => {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('animate-graph')
-        }
-      })
-    },
-    { threshold: 0.2 }
-  )
+const detailedFeatures = [
+  {
+    icon: Leaf,
+    title: '100% Natural Ingredients',
+    description: 'Every can is filled with real fruit juice. No concentrates, no artificial colors, no hidden chemicals. Just pure, natural goodness.',
+    bg: 'bg-lime',
+  },
+  {
+    icon: Heart,
+    title: 'Vegan Certified',
+    description: 'Our entire range is officially vegan certified. We use no animal-derived ingredients at any stage of production.',
+    bg: 'bg-pink',
+  },
+  {
+    icon: Droplets,
+    title: 'Lightly Carbonated',
+    description: 'A gentle fizz that lifts the flavor without overwhelming the natural fruit taste. Refreshing and light.',
+    bg: 'bg-sky',
+  },
+  {
+    icon: Sun,
+    title: 'Zero Added Sugar',
+    description: 'We rely on the natural sweetness of real fruits. No sugar, no artificial sweeteners, no compromises.',
+    bg: 'bg-lemon',
+  },
+  {
+    icon: Shield,
+    title: 'No Preservatives',
+    description: 'Our cold-pressed process and sealed cans keep juices fresh without any preservatives or additives.',
+    bg: 'bg-lavender',
+  },
+  {
+    icon: Zap,
+    title: 'Low Calorie',
+    description: 'All the flavor with a fraction of the calories. A guilt-free refreshment for every occasion.',
+    bg: 'bg-peach',
+  },
+];
 
-  if (graphRef.value) {
-    observer.observe(graphRef.value)
-  }
-})
+const stats = [
+  { value: '100%', label: 'Natural Ingredients' },
+  { value: '0', label: 'Artificial Additives' },
+  { value: '12+', label: 'Fruit Flavors' },
+  { value: '50K+', label: 'Happy Customers' },
+];
+
+const { heroLoaded, heroContentLoaded, sectionClass } = useScrollReveal()
 </script>
 
 <template>
-  <div class="pt-40 pb-20">
-    <div class="max-w-7xl mx-auto px-4">
-      <!-- Hero Section -->
-      <div class="text-center mb-16">
-        <h1 class="text-5xl font-bold mb-6">
-          What Makes Us Different
+  <div>
+    <!-- Hero Section -->
+    <section class="pt-24 pb-16 bg-primary-700 transition-all duration-700 ease-out" :class="heroLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.97]'">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h1 class="text-4xl md:text-6xl lg:text-7xl font-heading text-white mb-6 leading-tight transition-all duration-700 ease-out" :class="heroContentLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'" style="transition-delay: 200ms">
+          What Makes Jucier<br/>Different
         </h1>
-        <p class="text-xl text-gray-600 max-w-3xl mx-auto">
-          We're committed to quality, sustainability, and excellence. Here's what sets our products apart from the competition.
+        <p class="text-xl text-white/80 max-w-2xl mx-auto mb-8 transition-all duration-700 ease-out" :class="heroContentLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'" style="transition-delay: 400ms">
+          We're committed to bringing you the freshest, most natural juice experience. No shortcuts, no compromises.
         </p>
+        <NuxtLink to="/order" class="bg-white text-primary-700 px-8 py-4 rounded-full font-heading-medium text-lg hover:bg-cream transition-all inline-flex items-center gap-2 duration-700 ease-out" :class="heroContentLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'" style="transition-delay: 600ms">
+          Shop Now
+          <ArrowRight class="w-5 h-5" />
+        </NuxtLink>
       </div>
+    </section>
 
-      <!-- Key Features -->
-      <div class="grid md:grid-cols-3 gap-8 mb-20">
-        <div class="bg-blue-50 p-8 rounded-3xl">
-          <Milk class="w-12 h-12 text-blue-600 mb-6" />
-          <h3 class="text-2xl font-bold mb-4">
-            Premium Quality
-          </h3>
-          <ul class="space-y-4">
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-blue-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Carefully sourced ingredients</span>
-            </li>
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-blue-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Quality tested products</span>
-            </li>
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-blue-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Premium experience guaranteed</span>
-            </li>
-          </ul>
-        </div>
-
-        <div class="bg-green-50 p-8 rounded-3xl">
-          <Leaf class="w-12 h-12 text-green-600 mb-6" />
-          <h3 class="text-2xl font-bold mb-4">
-            Sustainable Practices
-          </h3>
-          <ul class="space-y-4">
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-green-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Eco-friendly packaging</span>
-            </li>
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-green-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Responsible sourcing</span>
-            </li>
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-green-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Community focused operations</span>
-            </li>
-          </ul>
-        </div>
-
-        <div class="bg-yellow-50 p-8 rounded-3xl">
-          <Award class="w-12 h-12 text-yellow-600 mb-6" />
-          <h3 class="text-2xl font-bold mb-4">
-            Award Winning
-          </h3>
-          <ul class="space-y-4">
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-yellow-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Industry recognized excellence</span>
-            </li>
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-yellow-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Years of expertise</span>
-            </li>
-            <li class="flex items-start">
-              <Star class="w-5 h-5 text-yellow-600 mr-2 mt-1 flex-shrink-0" />
-              <span>Customer satisfaction guaranteed</span>
-            </li>
-          </ul>
+    <!-- Stats -->
+    <section class="py-12 bg-black section-animate" :class="sectionClass(0)" data-section="0">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+          <div v-for="(stat, index) in stats" :key="stat.label" class="text-center section-animate" :class="sectionClass(20 + index)" :data-section="20 + index" :style="{ transitionDelay: `${index * 100}ms` }">
+            <p class="text-4xl md:text-5xl font-heading text-primary-500 mb-2">{{ stat.value }}</p>
+            <p class="text-sm text-gray-400">{{ stat.label }}</p>
+          </div>
         </div>
       </div>
+    </section>
 
-      <!-- Comparison Graph -->
-      <div class="mb-20 bg-gray-50 rounded-3xl">
-        <h2 class="text-3xl font-bold mb-8 pt-8 text-center">
-          Why Choose Us
-        </h2>
-        <div class="mx-auto">
+    <!-- Detailed Features Grid -->
+    <section class="section-padding bg-cream section-animate" :class="sectionClass(1)" data-section="1">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12">
+          <h2 class="text-3xl md:text-5xl font-heading text-black mb-4">Pure goodness in every can</h2>
+          <p class="text-gray-600 text-lg max-w-2xl mx-auto">
+            Every detail matters when it comes to crafting the perfect juice. Here's what goes into every Jucier can.
+          </p>
+        </div>
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           <div
-            ref="graphRef"
-            class="relative bg-white p-8 rounded-b-2xl shadow-lg group"
+            v-for="(feature, index) in detailedFeatures"
+            :key="feature.title"
+            class="bg-white rounded-2xl p-8 shadow-card hover:shadow-lg transition-all duration-300 hover:-translate-y-1 section-animate"
+            :class="sectionClass(10 + index)"
+            :data-section="10 + index"
+            :style="{ transitionDelay: `${index * 150}ms` }"
           >
-            <div class="grid md:grid-cols-2 gap-8">
-              <!-- Bar Graph -->
-              <div class="space-y-6">
-                <div class="relative h-64 flex items-end">
-                  <!-- Grid Lines -->
-                  <div class="absolute inset-0 flex flex-col justify-between">
-                    <div class="border-b border-gray-200" />
-                    <div class="border-b border-gray-200" />
-                    <div class="border-b border-gray-200" />
-                    <div class="border-b border-gray-200" />
-                    <div class="border-b border-gray-200" />
-                  </div>
+            <div :class="feature.bg" class="w-16 h-16 rounded-full flex items-center justify-center mb-6">
+              <component :is="feature.icon" class="w-8 h-8 text-black" />
+            </div>
+            <h3 class="font-heading text-xl text-black mb-3">{{ feature.title }}</h3>
+            <p class="text-gray-600 text-sm leading-relaxed">{{ feature.description }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
-                  <!-- Bars -->
-                  <div class="flex justify-around w-full relative z-10 items-end">
-                    <div class="w-24 flex flex-col items-center">
-                      <div class="h-20 w-full relative">
-                        <div
-                          class="absolute bottom-0 left-0 right-0 bg-[#003366] transform origin-bottom scale-y-0 transition-transform duration-1000 animate-graph-bar"
-                          style="height: 100%;"
-                        >
-                          <div class="bg-white text-[#003366] font-bold py-2 px-4 rounded-lg shadow absolute -top-12 left-1/2 -translate-x-1/2">
-                            2X BETTER
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+    <!-- Marquee -->
+    <section class="bg-primary-700 py-4 overflow-hidden section-animate" :class="sectionClass(2)" data-section="2">
+      <div class="marquee-track whitespace-nowrap">
+        <template v-for="i in 4" :key="i">
+          <span
+            v-for="item in marqueeItems"
+            :key="item + i"
+            class="inline-flex items-center gap-4 mx-6 text-white font-heading-medium text-lg"
+          >
+            {{ item }}
+            <span class="w-2 h-2 bg-lemon rounded-full"></span>
+          </span>
+        </template>
+      </div>
+    </section>
 
-                    <div class="w-24 flex flex-col items-center">
-                      <div class="h-60 w-full relative">
-                        <div
-                          class="absolute bottom-0 left-0 right-0 bg-blue-400 transform origin-bottom scale-y-0 transition-transform duration-1000 delay-300 animate-graph-bar"
-                          style="height: 100%;"
-                        >
-                          <div class="bg-white text-blue-400 font-bold py-2 px-4 rounded-lg shadow absolute -top-12 left-1/2 -translate-x-1/2">
-                            5X BETTER
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+    <!-- CTA Section -->
+    <section class="relative py-20 bg-black overflow-hidden section-animate" :class="sectionClass(3)" data-section="3">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid lg:grid-cols-2 gap-12 items-center">
+          <div>
+            <h2 class="text-3xl md:text-5xl font-heading text-white mb-6 leading-tight">
+              {{ shopCtaSection.title }}
+            </h2>
+            <div class="space-y-3 mb-8">
+              <div
+                v-for="feature in shopCtaSection.features"
+                :key="feature"
+                class="flex items-center gap-3"
+              >
+                <div class="w-6 h-6 bg-lime rounded-full flex items-center justify-center">
+                  <span class="text-xs text-black font-bold">✓</span>
                 </div>
-                <div class="flex justify-around w-full relative z-10 items-end">
-                  <span class="mt-2 font-bold text-gray-700">QUALITY</span>
-                  <span class="mt-2 font-bold text-gray-700">VALUE</span>
-                </div>
+                <span class="text-white/80">{{ feature }}</span>
               </div>
-
-              <!-- Benefits List -->
-              <div class="flex flex-col justify-center mt-8 md:mt-0">
-                <h3 class="text-2xl font-bold mb-6">
-                  BENEFITS
-                </h3>
-                <ul class="space-y-4 cursive">
-                  <li class="text-blue-400 text-xl">
-                    PREMIUM QUALITY
-                  </li>
-                  <li class="text-blue-400 text-xl">
-                    GREAT VALUE
-                  </li>
-                  <li class="text-blue-400 text-xl">
-                    LOCAL SUPPORT
-                  </li>
-                  <li class="text-blue-400 text-xl">
-                    SUSTAINABILITY
-                  </li>
-                </ul>
-                <div class="mt-8 text-sm text-gray-600">
-                  <p>* Based on customer satisfaction surveys.</p>
-                  <p class="mt-2">
-                    Our commitment to quality and sustainability sets us apart.
-                  </p>
-                </div>
-              </div>
+            </div>
+            <NuxtLink to="/order" class="btn-outline border-white text-white hover:bg-white hover:text-black inline-flex items-center gap-2">
+              {{ shopCtaSection.cta }}
+              <ArrowRight class="w-5 h-5" />
+            </NuxtLink>
+          </div>
+          <div class="flex justify-center gap-4">
+            <div class="w-48 h-64 bg-lime rounded-2xl flex items-center justify-center rotate-[-5deg]">
+              <span class="font-heading text-xl text-black/40">Orange</span>
+            </div>
+            <div class="w-48 h-64 bg-lemon rounded-2xl flex items-center justify-center rotate-[5deg]">
+              <span class="font-heading text-xl text-black/40">Peach</span>
             </div>
           </div>
         </div>
       </div>
-
-      <!-- Detailed Sections -->
-      <div class="space-y-20">
-        <div class="grid md:grid-cols-2 gap-12 items-center">
-          <div class="bg-gray-200 rounded-3xl h-64 flex items-center justify-center">
-            <span class="text-gray-500 text-lg">Product Image Placeholder</span>
-          </div>
-          <div>
-            <h2 class="text-3xl font-bold mb-6">
-              Premium Quality
-            </h2>
-            <p class="text-lg text-gray-700 mb-6">
-              We source only the finest materials and ingredients for our products. Our commitment to quality means you get the best experience every time.
-            </p>
-            <p class="text-lg text-gray-700">
-              Every product goes through rigorous quality checks to ensure it meets our high standards before reaching you.
-            </p>
-          </div>
-        </div>
-
-        <div class="grid md:grid-cols-2 gap-12 items-center">
-          <div>
-            <h2 class="text-3xl font-bold mb-6">
-              Our Process
-            </h2>
-            <p class="text-lg text-gray-700 mb-6">
-              We believe in doing things the right way. Our process is designed to maximize quality while minimizing environmental impact.
-            </p>
-            <p class="text-lg text-gray-700">
-              From sourcing to delivery, every step is carefully managed to ensure you receive the best possible product.
-            </p>
-          </div>
-          <div class="bg-gray-200 rounded-3xl h-64 flex items-center justify-center">
-            <span class="text-gray-500 text-lg">Process Image Placeholder</span>
-          </div>
-        </div>
-
-        <div class="grid md:grid-cols-2 gap-12 items-center">
-          <div class="bg-gray-200 rounded-3xl h-64 flex items-center justify-center">
-            <span class="text-gray-500 text-lg">Sustainability Image Placeholder</span>
-          </div>
-          <div>
-            <h2 class="text-3xl font-bold mb-6">
-              Sustainable Practices
-            </h2>
-            <p class="text-lg text-gray-700 mb-6">
-              We're committed to sustainability in everything we do. From eco-friendly packaging to responsible sourcing, we take our environmental responsibility seriously.
-            </p>
-            <p class="text-lg text-gray-700">
-              By choosing our products, you're supporting sustainable business practices and helping build a better future.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+    </section>
   </div>
 </template>
-
-<style scoped>
-@font-face {
-  font-family: 'Pacifico';
-  src: url('/assets/fonts/Pacifico/Pacifico-Regular.ttf') format('truetype');
-  font-weight: normal;
-  font-style: normal;
-}
-
-.cursive {
-  font-family: 'Pacifico', cursive;
-}
-
-.animate-graph-bar {
-  @apply scale-y-0;
-}
-
-.animate-graph .animate-graph-bar {
-  @apply scale-y-100;
-}
-</style>
