@@ -1,21 +1,30 @@
 @import "tailwindcss";
-@import "vue-multiselect/dist/vue-multiselect.css";
 
 @theme {
-    /* Custom colors */
-    --color-primary: #0F3A5D;
-    --color-primary-light: #1E5D8C;
-    --color-primary-dark: #092A44;
+    /* Forkly Brand Colors */
+    --color-primary: #C94430;
+    --color-primary-light: #D9614F;
+    --color-primary-dark: #A83829;
 
-    --color-secondary: #4CA2D5;
-    --color-secondary-light: #6FBCEB;
-    --color-secondary-superlight: #F5F8FB;
-    --btn-secondary: #F5F8FB;
-    --color-secondary-dark: #3788B8;
+    --color-secondary: #FFD752;
+    --color-secondary-light: #FFDB66;
+    --color-secondary-dark: #E6BF3A;
 
-    --color-accent: #F7F2E9;
-    --color-accent-light: #FFF9F0;
-    --color-accent-dark: #E9E0D2;
+    --color-accent: #FFF9E0;
+    --color-accent-light: #FFFDF5;
+    --color-accent-dark: #F5EED0;
+
+    --color-cream: #FFF9E0;
+    --color-salmon: #EFC3BC;
+    --color-peach: #FFD199;
+    --color-green-light: #D9EFA1;
+    --color-pink-light: #FFE3E3;
+    --color-pink-soft: #FFDEDE;
+    --color-red-soft: #FF8989;
+
+    --color-dark: #070707;
+    --color-dark-muted: #1F282D;
+    --color-gray-text: #42505A;
 
     --color-success: #34D399;
     --color-success-light: #6EE7B7;
@@ -29,26 +38,62 @@
     --color-danger-light: #FCA5A5;
     --color-danger-dark: #EF4444;
 
-    /* Custom shadows */
-    --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    /* Shadows */
+    --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.08);
+    --shadow-card-hover: 0 8px 30px rgba(0, 0, 0, 0.12);
 
-    /* Custom animations */
-    --animate-fade-in: fadeIn 1s ease-in;
+    /* Animations */
+    --animate-fade-in: fadeIn 0.6s ease-out;
+    --animate-marquee: marquee 30s linear infinite;
+    --animate-marquee-reverse: marquee-reverse 30s linear infinite;
+    --animate-float: float 4s ease-in-out infinite;
+    --animate-float-reverse: float-reverse 5s ease-in-out infinite;
+    --animate-about-bob: about-bob 3s ease-in-out infinite alternate;
+    --animate-about-bob-delayed: about-bob 3s ease-in-out 0.5s infinite alternate;
 
     @keyframes fadeIn {
-        0% { opacity: 0; }
-        100% { opacity: 1; }
+        0% { opacity: 0; transform: translateY(20px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes marquee {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(-50%); }
+    }
+
+    @keyframes marquee-reverse {
+        0% { transform: translateX(-50%); }
+        100% { transform: translateX(0); }
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translateY(0) translateX(0); }
+        25% { transform: translateY(-8px) translateX(4px); }
+        50% { transform: translateY(-4px) translateX(-3px); }
+        75% { transform: translateY(-10px) translateX(2px); }
+    }
+
+    @keyframes float-reverse {
+        0%, 100% { transform: translateY(0) translateX(0); }
+        25% { transform: translateY(6px) translateX(-4px); }
+        50% { transform: translateY(3px) translateX(5px); }
+        75% { transform: translateY(8px) translateX(-2px); }
+    }
+
+    @keyframes about-bob {
+        0% { transform: translateY(0); }
+        100% { transform: translateY(8px); }
     }
 }
 
 :root {
-    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    font-family: 'Rubik', system-ui, sans-serif;
     line-height: 1.5;
     font-weight: 400;
 
     color-scheme: light;
-    color: #213547;
-    background-color: #F7F8F9;
+    color: #070707;
+    background-color: #FFF9E0;
 
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -56,21 +101,16 @@
     -moz-osx-font-smoothing: grayscale;
 }
 
-input[type="checkbox"],
-input[type="radio"] {
-    accent-color: var(--color-primary);
-}
-
 @utility btn {
     @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2;
 }
 
 @utility btn-primary {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary text-white hover:bg-primary-light focus:ring-primary;
+    @apply px-[26px] py-[15px] rounded text-base font-semibold uppercase tracking-[-0.01em] transition-all duration-300 focus:outline-none bg-dark text-cream hover:bg-primary hover:text-cream;
 }
 
 @utility btn-secondary {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-white text-primary border border-primary hover:bg-accent-light focus:ring-primary;
+    @apply px-6 py-3.5 rounded font-semibold text-sm uppercase tracking-tight transition-all duration-300 focus:outline-none bg-cream text-dark border border-dark/10 hover:bg-accent-dark;
 }
 
 @utility btn-success {
@@ -86,19 +126,19 @@ input[type="radio"] {
 }
 
 @utility card {
-    @apply bg-white p-6 rounded-lg shadow-card;
+    @apply bg-white p-6 rounded-2xl shadow-card;
 }
 
 @utility input {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary;
+    @apply w-full px-4 py-3 border border-dark/10 rounded-lg bg-cream/50 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
 }
 
 @utility select {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary;
+    @apply w-full px-4 py-3 border border-dark/10 rounded-lg bg-cream/50 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
 }
 
 @utility label {
-    @apply block text-sm font-medium text-gray-700 mb-1;
+    @apply block text-sm font-semibold text-dark uppercase mb-1;
 }
 
 @utility badge {
@@ -121,19 +161,37 @@ input[type="radio"] {
     @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary-light text-secondary-dark;
 }
 
-/* Override vue-multiselect default green tag color to use primary */
-.multiselect__tag {
-    background: var(--color-primary) !important;
+/* Marquee animation for scrolling text */
+.marquee-track {
+    display: flex;
+    animation: marquee 30s linear infinite;
 }
-.multiselect__tag-icon::after {
-    color: white !important;
+
+.marquee-track-reverse {
+    display: flex;
+    animation: marquee-reverse 30s linear infinite;
 }
-.multiselect__tag-icon:hover {
-    background: var(--color-primary-dark) !important;
+
+/* Testimonial card with asymmetric dark borders */
+.testimonial-card {
+    background: #FFF9E0;
+    border-top: 1px solid #070707;
+    border-left: 1px solid #070707;
+    border-right: 6px solid #070707;
+    border-bottom: 6px solid #070707;
+    border-radius: 16px;
+    padding: 40px;
 }
-.multiselect__option--highlight {
-    background: var(--color-primary) !important;
-}
-.multiselect__option--highlight::after {
-    background: var(--color-primary) !important;
+
+/* Section label styling */
+.section-label {
+    display: inline-block;
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #C94430;
+    border: 1.5px solid #C94430;
+    border-radius: 4px;
+    padding: 4px 12px;
 }

@@ -422,130 +422,52 @@ const handlePasswordReset = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-white">
+  <div class="min-h-screen bg-cream">
     <!-- Navigation -->
-    <nav class="fixed top-0 left-0 right-0 z-50 h-40">
-      <!-- Gradient background -->
-      <div class="absolute inset-0 h-38 bg-gradient-to-b from-white via-white/98 via-white/97 via-white/96 via-white/95 via-white/90 via-white/80 via-white/60 via-white/40 via-white/20 to-transparent" />
-
-      <!-- Navigation content -->
-      <!-- Navigation content -->
-      <div class="relative max-w-7xl mx-auto px-4 flex items-start justify-between pt-4">
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-cream border-b border-dark/5">
+      <div class="max-w-7xl mx-auto px-6 flex items-center justify-between h-20">
         <!-- Logo -->
-        <div class="flex items-center">
-          <NuxtLink
-            to="/"
-            class="text-3xl font-bold text-primary hover:text-primary-dark transition-colors"
-          >
-            Your Store
-          </NuxtLink>
+        <NuxtLink to="/" class="flex-shrink-0">
+          <img src="/images/forkly/logo.svg" alt="Forkly" class="h-8" />
+        </NuxtLink>
+
+        <!-- Center Nav Links -->
+        <div class="hidden md:flex items-center space-x-10">
+          <NuxtLink to="/order" class="text-dark text-lg font-normal hover:text-primary transition-colors">Order Online</NuxtLink>
+          <NuxtLink to="/about" class="text-dark text-lg font-normal hover:text-primary transition-colors">About</NuxtLink>
         </div>
 
-        <!-- Navigation Links -->
-        <button class="hidden md:flex bg-white/10 backdrop-blur-md text-white px-8 py-4 rounded-full text-xl border-2 border-white/30 hover:bg-white/20 transition-all">
-          <div class="flex-1 flex justify-center space-x-12">
-            <NuxtLink
-              to="/order"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >Order</NuxtLink>
-            <NuxtLink
-              to="/features"
-              class="text-primary hover:text-primary font-medium transition-colors text-2xl"
-            >Features</NuxtLink>
-            <NuxtLink
-              to="/about"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >About</NuxtLink>
-          </div>
-        </button>
-
-        <!-- Social Media Icons -->
-
-        <!-- Cart and Sign In -->
-        <div class="flex items-center space-x-4 pt-4">
-          <!-- Hide cart icon on checkout page -->
-          <button
-            v-if="!isCheckoutPage"
-            class="text-gray-700 hover:text-primary relative"
-            @click="toggleCart"
-          >
+        <!-- Right Side: Cart + Auth -->
+        <div class="flex items-center space-x-5">
+          <button v-if="!isCheckoutPage" class="text-dark hover:text-primary relative transition-colors" @click="toggleCart">
             <ShoppingCart class="w-6 h-6" />
-            <span
-              v-if="cartStore.cart?.length > 0"
-              class="absolute -top-2 -right-2 bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
-            >
+            <span v-if="cartStore.cart?.length > 0" class="absolute -top-2 -right-2 bg-primary text-cream text-xs rounded-full w-5 h-5 flex items-center justify-center font-semibold">
               {{ cartStore.getQuantityInCart() }}
             </span>
           </button>
+
           <ClientOnly>
-            <div
-              v-if="!loggedIn"
-              class="relative"
-            >
-              <button
-                class="bg-primary text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors"
-                @click="openAuthModal"
-              >
-                Sign In
-              </button>
+            <div v-if="!loggedIn">
+              <BtnStriped @click="openAuthModal">Get Started</BtnStriped>
             </div>
-
-            <div
-              v-else-if="user"
-              ref="profileMenuRef"
-              class="relative profile-menu"
-            >
-              <button
-                class="flex items-center space-x-2 focus:outline-none"
-                @click.stop="toggleUserMenu"
-              >
-                <img
-                  :src="user.picture"
-                  :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')"
-                  class="w-10 h-10 rounded-full object-cover border-4 border-primary"
-                >
-                <ChevronDown
-                  class="w-4 h-4 text-gray-600"
-                  :class="{ 'transform rotate-180': isUserMenuOpen }"
-                />
+            <div v-else-if="user" class="relative profile-menu" ref="profileMenuRef">
+              <button @click.stop="toggleUserMenu" class="flex items-center space-x-2 focus:outline-none">
+                <img :src="user.picture" :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')" class="w-10 h-10 rounded-full object-cover border-3 border-primary" />
+                <ChevronDown class="w-4 h-4 text-dark" :class="{ 'transform rotate-180': isUserMenuOpen }" />
               </button>
-
-              <!-- Dropdown Menu -->
-              <div
-                v-if="isUserMenuOpen"
-                class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 ring-1 ring-black ring-opacity-5"
-              >
-                <div class="px-4 py-2 text-sm text-gray-700 border-b border-gray-100">
-                  <p class="font-medium">
-                    {{ user.name }}
-                  </p>
-                  <p class="text-gray-500 text-xs">
-                    {{ user.email }}
-                  </p>
+              <div v-if="isUserMenuOpen" class="absolute right-0 mt-2 w-48 bg-cream rounded-xl shadow-lg py-1 ring-1 ring-dark/10">
+                <div class="px-4 py-2 text-sm text-dark border-b border-dark/10">
+                  <p class="font-medium">{{ user.name }}</p>
+                  <p class="text-gray-text text-xs">{{ user.email }}</p>
                 </div>
-                <button
-                  v-if="!isCheckoutPage"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                  @click="navigateTo('/account/orders'); isUserMenuOpen = false"
-                >
-                  <ClipboardList class="w-4 h-4 mr-2" />
-                  My Orders
+                <button v-if="!isCheckoutPage" @click="navigateTo('/account/orders'); isUserMenuOpen = false" class="w-full flex items-center px-4 py-2 text-sm text-dark hover:bg-accent-dark">
+                  <ClipboardList class="w-4 h-4 mr-2" /> My Orders
                 </button>
-                <button
-                  v-if="!isCheckoutPage && (user.isSuperAdmin || user.isSubAdmin || user.isCpa)"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                  @click="navigateTo('/admin')"
-                >
-                  <Settings class="w-4 h-4 mr-2" />
-                  Admin
+                <button v-if="!isCheckoutPage && (user.isSuperAdmin || user.isSubAdmin || user.isCpa)" @click="navigateTo('/admin')" class="w-full flex items-center px-4 py-2 text-sm text-dark hover:bg-accent-dark">
+                  <Settings class="w-4 h-4 mr-2" /> Admin
                 </button>
-                <button
-                  v-if="!isCheckoutPage"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700"
-                  @click="handleLogout"
-                >
-                  <LogOut class="w-4 h-4 mr-2" />
-                  Sign out
+                <button v-if="!isCheckoutPage" @click="handleLogout" class="w-full flex items-center px-4 py-2 text-sm text-dark hover:bg-accent-dark">
+                  <LogOut class="w-4 h-4 mr-2" /> Sign out
                 </button>
               </div>
             </div>
@@ -554,77 +476,87 @@ const handlePasswordReset = async () => {
       </div>
     </nav>
 
-    <!-- Gradient Overlay -->
-    <div class="fixed top-0 left-0 right-0 h-32 bg-gradient-to-b from-white to-transparent pointer-events-none" />
+    <!-- Spacer for fixed nav -->
+    <div class="h-20"></div>
 
     <!-- Page Content -->
     <slot />
 
     <!-- Footer -->
-    <footer class="bg-gray-900 text-white py-16">
-      <div class="max-w-7xl mx-auto px-4">
-        <div class="grid md:grid-cols-4 gap-12">
-          <div class="col-span-2">
-            <h3 class="text-3xl font-bold mb-6">
-              Your Store Name
-            </h3>
-            <p class="text-gray-400 mb-4">
-              Premium products from our family business. Your tagline or description goes here.
-            </p>
-            <div class="flex space-x-4">
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Facebook</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Instagram</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Twitter</a>
+    <footer class="bg-dark text-cream relative overflow-hidden">
+      <!-- Dot pattern decorations -->
+      <div class="absolute top-40 right-0 grid grid-cols-5 gap-4 opacity-20 pointer-events-none">
+        <span v-for="i in 25" :key="'dot-r-' + i" class="w-1.5 h-1.5 rounded-full bg-primary" />
+      </div>
+      <div class="absolute bottom-60 left-0 grid grid-cols-5 gap-4 opacity-20 pointer-events-none">
+        <span v-for="i in 25" :key="'dot-l-' + i" class="w-1.5 h-1.5 rounded-full bg-primary" />
+      </div>
+
+      <!-- Footer Logo -->
+      <div class="flex justify-center pt-20 pb-12">
+        <div class="relative">
+          <img src="/images/forkly/footer-logo-shape.svg" alt="" class="absolute inset-0 w-full h-full" />
+          <img src="/images/forkly/footer-logo.svg" alt="Forkly" class="h-[68px] relative z-10" />
+        </div>
+      </div>
+
+      <!-- Dashed Separator -->
+      <div class="max-w-[1423px] mx-auto px-6">
+        <div class="border-t border-dashed border-primary" />
+      </div>
+
+      <!-- Main Footer Content -->
+      <div class="max-w-[1423px] mx-auto px-6 py-16">
+        <div class="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-12 lg:gap-24">
+          <div>
+            <h2 class="text-[64px] md:text-[88px] font-semibold uppercase leading-[0.95] text-cream mb-8">Tell Us How You Feel</h2>
+            <div class="text-cream/50 text-lg space-y-2">
+              <p>1234 Lawrence Street, Montreal, QC H12</p>
+              <p>(888) 456 7890 &middot; hello@forkly.com</p>
             </div>
           </div>
-          <div>
-            <h3 class="text-xl font-bold mb-6">
-              Quick Links
-            </h3>
-            <ul class="space-y-4">
-              <li>
-                <NuxtLink
-                  to="/about"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >About Us</NuxtLink>
-              </li>
-              <li>
-                <NuxtLink
-                  to="/order"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Our Products</NuxtLink>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Contact</a>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h3 class="text-xl font-bold mb-6">
-              Contact
-            </h3>
-            <ul class="space-y-4 text-gray-400">
-              <li>Your City, State</li>
-              <li>contact@yourstore.com</li>
-              <li>(555) 123-4567</li>
-            </ul>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-12 lg:gap-16">
+            <div>
+              <h3 class="text-[22px] font-semibold text-cream mb-6">Pages</h3>
+              <ul class="space-y-4">
+                <li><NuxtLink to="/" class="text-[#8e8e8e] hover:text-cream transition-colors text-lg">Home</NuxtLink></li>
+                <li><NuxtLink to="/about" class="text-[#8e8e8e] hover:text-cream transition-colors text-lg">About</NuxtLink></li>
+                <li><NuxtLink to="/order" class="text-[#8e8e8e] hover:text-cream transition-colors text-lg">Order Online</NuxtLink></li>
+              </ul>
+            </div>
+            <div>
+              <h3 class="text-[22px] font-semibold text-cream mb-6">Contact</h3>
+              <ul class="space-y-4">
+                <li><a href="tel:+18884567890" class="text-[#8e8e8e] hover:text-cream transition-colors text-lg">(888) 456 7890</a></li>
+                <li><a href="mailto:hello@forkly.com" class="text-[#8e8e8e] hover:text-cream transition-colors text-lg">hello@forkly.com</a></li>
+              </ul>
+            </div>
+            <div>
+              <h3 class="text-[22px] font-semibold text-cream mb-6">Follow Us</h3>
+              <ul class="space-y-4">
+                <li><a href="https://www.facebook.com/" class="text-[#8e8e8e] hover:text-cream transition-colors text-lg">Facebook</a></li>
+                <li><a href="https://www.instagram.com/" class="text-[#8e8e8e] hover:text-cream transition-colors text-lg">Instagram</a></li>
+                <li><a href="https://x.com/" class="text-[#8e8e8e] hover:text-cream transition-colors text-lg">Twitter</a></li>
+                <li><a href="https://www.linkedin.com/" class="text-[#8e8e8e] hover:text-cream transition-colors text-lg">LinkedIn</a></li>
+              </ul>
+            </div>
           </div>
         </div>
-        <div class="mt-12 pt-8 border-t border-gray-800 text-center text-gray-400">
-          <p>&copy; 2025 Your Store Name. All rights reserved.</p>
+      </div>
+
+      <!-- Good Food Marquee -->
+      <div class="relative overflow-hidden py-6">
+        <div class="marquee-track">
+          <img src="/images/forkly/good-food-marquee.svg" alt="Good Food" class="h-[200px] mx-4 opacity-[0.04]" />
+          <img src="/images/forkly/good-food-marquee.svg" alt="Good Food" class="h-[200px] mx-4 opacity-[0.04]" />
+          <img src="/images/forkly/good-food-marquee.svg" alt="Good Food" class="h-[200px] mx-4 opacity-[0.04]" />
+          <img src="/images/forkly/good-food-marquee.svg" alt="Good Food" class="h-[200px] mx-4 opacity-[0.04]" />
         </div>
+      </div>
+
+      <!-- Copyright -->
+      <div class="py-6">
+        <p class="text-center text-cream/40 text-lg">&copy; {{ new Date().getFullYear() }} Forkly. All rights reserved.</p>
       </div>
     </footer>
 

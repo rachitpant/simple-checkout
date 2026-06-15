@@ -1,180 +1,243 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { ChevronLeft, ChevronRight, X } from 'lucide-vue-next'
-import type { Image } from '~~/types'
+import {
+  brandName,
+  aboutCards,
+  stats,
+} from '~/data/forkly'
 
 useHead({
-  title: 'About Us - Your Store Name',
+  title: `About Us - ${brandName}`,
   meta: [
-    { name: 'description', content: 'Learn about our family business and our commitment to quality.' }
-  ]
+    { name: 'description', content: 'Learn about Forkly — our journey, our values, and why thousands of customers trust us for fresh, healthy meals.' },
+  ],
 })
 
-const showGallery = ref(false)
-const currentImageIndex = ref(0)
-const images = ref<Image[]>([])
-
-onMounted(async () => {
-  const { data } = await useFetch<Image[]>('/api/images/list-images', {
-    key: 'gallery-images',
-    server: true,
-    query: { prefix: 'gallery' }
-  })
-  if (data.value) {
-    images.value = data.value
-  }
-})
-
-const currentImage = computed(() => images.value[currentImageIndex.value] || null)
-
-const nextImage = () => {
-  currentImageIndex.value = (currentImageIndex.value + 1) % images.value.length
-}
-
-const previousImage = () => {
-  currentImageIndex.value = currentImageIndex.value === 0
-    ? images.value.length - 1
-    : currentImageIndex.value - 1
-}
-
-const closeGallery = () => {
-  showGallery.value = false
-}
+const { heroLoaded, heroContentLoaded, sectionClass } = useScrollReveal()
 </script>
 
 <template>
-  <div class="pt-40 pb-20">
-    <div class="max-w-7xl mx-auto px-4">
-      <!-- Hero Section -->
-      <div class="text-center mb-16">
-        <h1 class="text-5xl font-bold mb-6">
-          About Us
-        </h1>
-        <p class="text-2xl text-gray-600">
-          Our family, our passion.
+  <!-- 1. Hero Section -->
+  <section
+    class="bg-cream pt-40 pb-20 relative overflow-hidden transition-all duration-700 ease-out"
+    :class="heroLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.97]'"
+  >
+    <div class="max-w-7xl mx-auto px-6">
+      <!-- Top label -->
+      <h1
+        class="text-primary text-[48px] font-semibold uppercase mb-4 transition-all duration-700 ease-out"
+        :class="heroContentLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+        style="transition-delay: 200ms"
+      >About Us</h1>
+
+      <!-- Main headline -->
+      <h2
+        class="text-[72px] font-semibold uppercase leading-[1] text-dark mb-12 max-w-5xl transition-all duration-700 ease-out"
+        :class="heroContentLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+        style="transition-delay: 400ms"
+      >
+        STAY FIT<span class="text-primary">_</span> EAT HEALTHY AND OUR LOW-CARBS PRODUCTS
+      </h2>
+
+      <!-- Hero Images Row -->
+      <div
+        class="grid md:grid-cols-2 gap-8 items-start mb-16 transition-all duration-700 ease-out"
+        :class="heroContentLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+        style="transition-delay: 600ms"
+      >
+        <!-- Left: Two stacked/side-by-side images -->
+        <div class="flex gap-4 items-end">
+          <img
+            src="/images/forkly/hero-1.png"
+            alt="Healthy meal"
+            class="w-1/2 rounded-2xl object-cover"
+          />
+          <img
+            src="/images/forkly/hero-3.png"
+            alt="Fresh ingredients"
+            class="w-1/2 rounded-2xl object-cover h-64"
+          />
+        </div>
+
+        <!-- Right: Large hero image -->
+        <div>
+          <img
+            src="/images/forkly/hero-2.png"
+            alt="Woman enjoying healthy food"
+            class="w-full rounded-2xl object-cover"
+          />
+        </div>
+      </div>
+
+      <!-- Description paragraph -->
+      <div
+        class="max-w-3xl transition-all duration-700 ease-out"
+        :class="heroContentLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'"
+        style="transition-delay: 800ms"
+      >
+        <p class="text-dark/70 text-lg leading-relaxed">
+          Since starting in 2025, Forkly has been on a mission to make healthy eating simple, delicious, and accessible for everyone. What began as a small kitchen experiment has grown into a brand trusted by hundreds of customers. With over 400 meals delivered on time and a 99% satisfaction rate, we take pride in every dish that leaves our kitchen. From crispy salads and hearty soups to protein-packed mains and guilt-free desserts, our menu is built to fuel your lifestyle without compromising on flavor.
         </p>
       </div>
 
-      <!-- Main Content -->
-      <div class="grid md:grid-cols-2 gap-12 items-center mb-20">
+      <!-- Decorative shape -->
+      <div class="flex items-center gap-4 mt-8">
+        <img src="/images/forkly/shape-2.svg" alt="" class="w-10 h-10 pointer-events-none" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Why Choose Us Section -->
+  <section class="section-animate bg-primary py-24 relative overflow-hidden" :class="sectionClass(0)" data-section="0">
+    <!-- Decorative shapes -->
+    <img
+      src="/images/forkly/about-shape-one.png"
+      alt=""
+      class="absolute top-0 left-0 w-48 pointer-events-none opacity-40"
+    />
+    <img
+      src="/images/forkly/about-shape-two.png"
+      alt=""
+      class="absolute bottom-0 right-0 w-48 pointer-events-none opacity-40"
+    />
+
+    <div class="max-w-7xl mx-auto px-6 relative z-10">
+      <div class="grid md:grid-cols-2 gap-16 items-start">
+        <!-- Left Column: Text -->
         <div>
-          <p class="text-xl text-gray-700 mb-8 leading-relaxed">
-            We are a family-owned and operated business with decades of experience. Our founders started with a simple dream: to provide the highest quality products to our community. That dream has become a reality, and we continue to serve our customers with the same dedication and passion.
+          <h2 class="text-[48px] font-semibold uppercase leading-tight text-cream mb-8">
+            THE BEST REASON TO CHOOSE US
+          </h2>
+          <p class="text-cream/80 text-lg leading-relaxed mb-10">
+            At Forkly, we believe food should do more than fill your stomach -- it should fuel your ambitions. Our low-carb, protein-rich meals are crafted by passionate chefs using fresh, locally sourced ingredients. Every bite is a step toward a healthier, happier you.
           </p>
-          <button
-            v-if="images.length > 0"
-            class="text-blue-600 font-medium hover:text-blue-700 transition-colors flex items-center"
-            @click="showGallery = true"
+          <NuxtLink
+            to="/order"
+            class="inline-block px-6 py-3.5 rounded font-semibold text-sm uppercase tracking-tight transition-all duration-300 text-cream border border-cream hover:bg-cream hover:text-primary"
           >
-            View More Pictures
-            <ChevronRight class="w-5 h-5 ml-1" />
-          </button>
+            Get Started
+          </NuxtLink>
         </div>
-        <div class="flex justify-center">
-          <div class="w-3/5 bg-gray-200 rounded-3xl h-64 flex items-center justify-center">
-            <span class="text-gray-500 text-lg">Team Photo Placeholder</span>
-          </div>
-        </div>
-      </div>
 
-      <!-- Timeline -->
-      <div class="mb-20">
-        <h2 class="text-3xl font-bold text-center mb-12">
-          Our Journey
-        </h2>
-        <div class="space-y-12">
-          <div class="flex">
-            <div class="w-32 flex-shrink-0 text-right pr-8">
-              <span class="text-blue-600 font-bold">Year 1</span>
-            </div>
-            <div class="flex-grow border-l-2 border-blue-100 pl-8 pb-12">
-              <h3 class="text-xl font-bold mb-2">
-                The Beginning
-              </h3>
-              <p class="text-gray-600">
-                Our founders started with a vision to create something special for the community.
-              </p>
-            </div>
-          </div>
-          <div class="flex">
-            <div class="w-32 flex-shrink-0 text-right pr-8">
-              <span class="text-blue-600 font-bold">Year 5</span>
-            </div>
-            <div class="flex-grow border-l-2 border-blue-100 pl-8 pb-12">
-              <h3 class="text-xl font-bold mb-2">
-                Growth
-              </h3>
-              <p class="text-gray-600">
-                We expanded our operations and began reaching more customers in the region.
-              </p>
-            </div>
-          </div>
-          <div class="flex">
-            <div class="w-32 flex-shrink-0 text-right pr-8">
-              <span class="text-blue-600 font-bold">Today</span>
-            </div>
-            <div class="flex-grow border-l-2 border-blue-100 pl-8">
-              <h3 class="text-xl font-bold mb-2">
-                Going Strong
-              </h3>
-              <p class="text-gray-600">
-                We continue to serve our community with premium products and exceptional service.
-              </p>
-            </div>
+        <!-- Right Column: 2x2 Cards Grid -->
+        <div class="grid grid-cols-2 gap-6">
+          <div
+            v-for="(card, idx) in aboutCards"
+            :key="card.title"
+            class="section-animate bg-cream rounded-2xl p-6"
+            :class="sectionClass(10 + idx)"
+            :data-section="10 + idx"
+            :style="{ transitionDelay: `${idx * 150}ms` }"
+          >
+            <img
+              :src="card.icon"
+              :alt="card.title"
+              class="w-12 h-12 mb-4"
+            />
+            <h3 class="text-dark font-bold text-lg mb-2">{{ card.title }}</h3>
+            <p class="text-dark/60 text-sm leading-relaxed">{{ card.description }}</p>
           </div>
         </div>
       </div>
     </div>
+  </section>
 
-    <!-- Photo Gallery Modal -->
-    <div
-      v-if="showGallery && currentImage"
-      class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center"
-    >
-      <div class="relative max-w-4xl w-full mx-4">
-        <!-- Close Button -->
-        <button
-          class="absolute -top-12 right-0 text-white hover:text-gray-300 transition-colors"
-          @click="closeGallery"
-        >
-          <X class="w-8 h-8" />
-        </button>
+  <!-- 3. Our Company's Story Section -->
+  <section class="section-animate bg-cream py-24" :class="sectionClass(1)" data-section="1">
+    <div class="max-w-7xl mx-auto px-6">
+      <h2 class="text-[48px] font-semibold uppercase text-dark mb-4">OUR COMPANY'S STORY</h2>
+      <h3 class="text-[72px] font-semibold uppercase leading-[1] text-dark mb-12">
+        2025<span class="text-primary">@</span>
+      </h3>
 
-        <!-- Image Container -->
-        <div class="relative bg-black rounded-lg overflow-hidden">
+      <div class="grid md:grid-cols-2 gap-16 items-start">
+        <!-- Left: Story text -->
+        <div class="space-y-6">
+          <p class="text-dark/70 text-lg leading-relaxed">
+            Forkly was born out of a simple frustration: finding food that was both healthy and genuinely delicious. In 2025, our founders set out to create a menu that would prove low-carb meals could be full of flavor, variety, and satisfaction. What started as a weekend meal prep project quickly turned into something bigger -- friends told friends, orders started pouring in, and a brand was born.
+          </p>
+          <p class="text-dark/70 text-lg leading-relaxed">
+            Today, Forkly serves hundreds of customers every week with a rotating menu of soups, salads, mains, sides, and desserts. We source locally whenever possible, keep our ingredients fresh, and treat every order like it is going to someone we know. Because often, it is. Our goal has not changed: make eating well the easiest part of your day.
+          </p>
+        </div>
+
+        <!-- Right: Story image -->
+        <div>
           <img
-            :src="currentImage.url"
-            :alt="currentImage.caption"
-            class="w-full h-[600px] object-cover"
-          >
+            src="/images/forkly/story.png"
+            alt="Forkly's story"
+            class="w-full rounded-2xl object-cover"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
 
-          <!-- Navigation Buttons -->
-          <button
-            class="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/75 text-white p-2 rounded-full transition-colors"
-            @click="previousImage"
+  <!-- 4. Stats Section -->
+  <section class="section-animate bg-cream py-16" :class="sectionClass(2, 'scale-95')" data-section="2">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="bg-secondary rounded-2xl py-12 px-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+          <div
+            v-for="(stat, idx) in stats"
+            :key="stat.label"
+            class="section-animate"
+            :class="sectionClass(20 + idx)"
+            :data-section="20 + idx"
+            :style="{ transitionDelay: `${idx * 200}ms` }"
           >
-            <ChevronLeft class="w-8 h-8" />
-          </button>
-          <button
-            class="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/75 text-white p-2 rounded-full transition-colors"
-            @click="nextImage"
-          >
-            <ChevronRight class="w-8 h-8" />
-          </button>
-
-          <!-- Caption -->
-          <div class="absolute bottom-0 left-0 right-0 bg-black/75 text-white p-4">
-            <p class="text-center">
-              {{ currentImage.caption }}
-            </p>
-          </div>
-
-          <!-- Image Counter -->
-          <div class="absolute top-4 right-4 bg-black/75 text-white px-3 py-1 rounded-full text-sm">
-            {{ currentImageIndex + 1 }} / {{ images.length }}
+            <p class="text-dark text-[64px] font-bold leading-none mb-2">{{ stat.value }}</p>
+            <p class="text-dark-muted text-lg">{{ stat.label }}</p>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  </section>
+
+  <!-- 5. Newsletter Section -->
+  <section class="section-animate bg-cream py-24" :class="sectionClass(3, 'scale-95')" data-section="3">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="flex flex-col md:flex-row items-center gap-12">
+        <!-- Left Image -->
+        <div class="flex-shrink-0 -rotate-3">
+          <img
+            src="/images/forkly/cta-1.png"
+            alt="food"
+            class="w-64 rounded-2xl object-cover"
+          />
+        </div>
+
+        <!-- Center Content -->
+        <div class="flex-1 text-center">
+          <h2 class="text-[48px] font-bold uppercase text-dark leading-tight mb-6">
+            SUBSCRIBE TO OUR NEWSLETTER
+          </h2>
+          <p class="text-dark/60 leading-relaxed max-w-xl mx-auto mb-8">
+            Welcome to Forkly -- where flavor meets healthy living. We serve fresh, low-carb meals designed for every lifestyle, from comforting soups and crisp salads to wood-oven pizzas and party favorites.
+          </p>
+          <form class="flex max-w-md mx-auto" @submit.prevent>
+            <input
+              type="email"
+              placeholder="Enter Your Email"
+              class="flex-1 px-5 py-3.5 border border-dark/10 rounded-l-lg bg-cream focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
+            />
+            <button
+              type="submit"
+              class="bg-primary text-cream px-6 py-3.5 rounded-r-lg font-semibold text-sm uppercase tracking-tight hover:bg-primary-dark transition-colors whitespace-nowrap"
+            >
+              See All Food
+            </button>
+          </form>
+        </div>
+
+        <!-- Right Image -->
+        <div class="flex-shrink-0 rotate-3">
+          <img
+            src="/images/forkly/cta-2.png"
+            alt="food"
+            class="w-64 rounded-2xl object-cover"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
 </template>
