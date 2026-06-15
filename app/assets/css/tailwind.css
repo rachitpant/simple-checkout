@@ -1,21 +1,19 @@
 @import "tailwindcss";
-@import "vue-multiselect/dist/vue-multiselect.css";
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@200;300;400;500;600;700&family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap');
 
 @theme {
-    /* Custom colors */
-    --color-primary: #0F3A5D;
-    --color-primary-light: #1E5D8C;
-    --color-primary-dark: #092A44;
+    /* Bistora Brand Colors */
+    --color-primary: #cd0808;
+    --color-primary-light: #e02020;
+    --color-primary-dark: #9b0606;
 
-    --color-secondary: #4CA2D5;
-    --color-secondary-light: #6FBCEB;
-    --color-secondary-superlight: #F5F8FB;
-    --btn-secondary: #F5F8FB;
-    --color-secondary-dark: #3788B8;
+    --color-secondary: #4b1007;
+    --color-secondary-light: #6b2010;
+    --color-secondary-dark: #350b05;
 
-    --color-accent: #F7F2E9;
-    --color-accent-light: #FFF9F0;
-    --color-accent-dark: #E9E0D2;
+    --color-accent: #fff5f0;
+    --color-accent-light: #fffaf7;
+    --color-accent-dark: #ffdede;
 
     --color-success: #34D399;
     --color-success-light: #6EE7B7;
@@ -34,21 +32,31 @@
 
     /* Custom animations */
     --animate-fade-in: fadeIn 1s ease-in;
+    --animate-marquee: marquee 20s linear infinite;
+    --animate-marquee-reverse: marquee-reverse 20s linear infinite;
 
     @keyframes fadeIn {
         0% { opacity: 0; }
         100% { opacity: 1; }
     }
+    @keyframes marquee {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(-50%); }
+    }
+    @keyframes marquee-reverse {
+        0% { transform: translateX(-50%); }
+        100% { transform: translateX(0); }
+    }
 }
 
 :root {
-    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    font-family: 'Oswald', Arial, sans-serif;
     line-height: 1.5;
     font-weight: 400;
 
     color-scheme: light;
-    color: #213547;
-    background-color: #F7F8F9;
+    color: #4b1007;
+    background-color: #fff5f0;
 
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -56,9 +64,9 @@
     -moz-osx-font-smoothing: grayscale;
 }
 
-input[type="checkbox"],
-input[type="radio"] {
-    accent-color: var(--color-primary);
+/* Body text uses PT Sans */
+.font-body {
+    font-family: 'PT Sans', Arial, sans-serif;
 }
 
 @utility btn {
@@ -66,11 +74,11 @@ input[type="radio"] {
 }
 
 @utility btn-primary {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary text-white hover:bg-primary-light focus:ring-primary;
+    @apply px-6 py-3 rounded-lg font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-primary text-white hover:bg-primary-dark focus:ring-primary;
 }
 
 @utility btn-secondary {
-    @apply px-4 py-2 rounded-md font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-white text-primary border border-primary hover:bg-accent-light focus:ring-primary;
+    @apply px-6 py-3 rounded-lg font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 bg-white text-secondary border border-secondary hover:bg-accent focus:ring-primary;
 }
 
 @utility btn-success {
@@ -90,11 +98,11 @@ input[type="radio"] {
 }
 
 @utility input {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary;
+    @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
 }
 
 @utility select {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary;
+    @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
 }
 
 @utility label {
@@ -121,19 +129,115 @@ input[type="radio"] {
     @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary-light text-secondary-dark;
 }
 
-/* Override vue-multiselect default green tag color to use primary */
-.multiselect__tag {
-    background: var(--color-primary) !important;
+/* Bistora specific styles */
+
+/* Marquee animation */
+.marquee-track {
+    display: flex;
+    animation: marquee 20s linear infinite;
 }
-.multiselect__tag-icon::after {
-    color: white !important;
+
+.marquee-track-reverse {
+    display: flex;
+    animation: marquee-reverse 20s linear infinite;
 }
-.multiselect__tag-icon:hover {
-    background: var(--color-primary-dark) !important;
+
+/* Slanted marquee wrapper - matches bistora.webflow.io */
+.marquee-slant-wrapper {
+    position: relative;
+    z-index: 1;
+    padding: 2rem 0;
 }
-.multiselect__option--highlight {
-    background: var(--color-primary) !important;
+
+.marquee-slant {
+    left: -5%;
+    width: 110%;
+    transform: rotate(-2deg);
+    overflow: hidden;
+    position: relative;
 }
-.multiselect__option--highlight::after {
-    background: var(--color-primary) !important;
+
+.marquee-slant-reverse {
+    left: -5%;
+    width: 110%;
+    transform: rotate(2deg);
+    overflow: hidden;
+    position: relative;
+}
+
+/* Flower-shaped avatar clip path for testimonials */
+.clip-flower {
+    clip-path: polygon(50% 0%, 65% 10%, 80% 2%, 85% 18%, 100% 22%, 95% 38%, 100% 50%, 95% 62%, 100% 78%, 85% 82%, 80% 98%, 65% 90%, 50% 100%, 35% 90%, 20% 98%, 15% 82%, 0% 78%, 5% 62%, 0% 50%, 5% 38%, 0% 22%, 15% 18%, 20% 2%, 35% 10%);
+}
+
+/* Testimonial cards scrolling */
+.testimonial-scroll {
+    display: flex;
+    gap: 1.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+.testimonial-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+/* Bistora button with arrow */
+.bistora-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 14px 28px;
+    background: #cd0808;
+    color: white;
+    border-radius: 8px;
+    font-family: 'Oswald', Arial, sans-serif;
+    font-size: 18px;
+    font-weight: 400;
+    text-transform: uppercase;
+    transition: all 0.3s ease;
+    border: 2px solid #cd0808;
+}
+.bistora-btn:hover {
+    background: #9b0606;
+    border-color: #9b0606;
+}
+
+.bistora-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 14px 28px;
+    background: transparent;
+    color: #4b1007;
+    border-radius: 8px;
+    font-family: 'Oswald', Arial, sans-serif;
+    font-size: 18px;
+    font-weight: 400;
+    text-transform: uppercase;
+    transition: all 0.3s ease;
+    border: 2px solid #4b1007;
+}
+.bistora-btn-outline:hover {
+    background: #4b1007;
+    color: white;
+}
+
+/* Tab/filter buttons */
+.bistora-tab {
+    padding: 8px 20px;
+    border: 1px solid #4b1007;
+    border-radius: 8px;
+    font-size: 16px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    color: #4b1007;
+    background: transparent;
+}
+.bistora-tab.active, .bistora-tab:hover {
+    background: #cd0808;
+    color: white;
+    border-color: #cd0808;
 }
