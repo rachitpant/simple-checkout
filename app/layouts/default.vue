@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ShoppingCart, X, Plus, Minus, Trash2, Mail, Lock, AlertCircle, ChevronDown, LogOut, Settings, ClipboardList } from 'lucide-vue-next'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { type CartItem, ItemUnavailableError } from '~~/types'
 import { showSuccessToast, showErrorToast, showInfoToast, showWarningToast } from '~/utils/toast'
@@ -15,6 +15,11 @@ const isCheckoutPage = computed(() => route.path === '/checkout')
 const { loggedIn, user, clear, fetch: refreshSession } = useUserSession()
 const isUserMenuOpen = ref(false)
 const profileMenuRef = ref(null)
+const isNavScrolled = ref(false)
+
+const handleScroll = () => { isNavScrolled.value = window.scrollY > 50 }
+onMounted(() => window.addEventListener('scroll', handleScroll))
+onBeforeUnmount(() => window.removeEventListener('scroll', handleScroll))
 
 // Sync sign-in/sign-out status when switching back to this tab
 if (import.meta.client) {
@@ -422,130 +427,69 @@ const handlePasswordReset = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-white">
+  <div class="min-h-screen bg-accent">
     <!-- Navigation -->
-    <nav class="fixed top-0 left-0 right-0 z-50 h-40">
-      <!-- Gradient background -->
-      <div class="absolute inset-0 h-38 bg-gradient-to-b from-white via-white/98 via-white/97 via-white/96 via-white/95 via-white/90 via-white/80 via-white/60 via-white/40 via-white/20 to-transparent" />
-
-      <!-- Navigation content -->
-      <!-- Navigation content -->
-      <div class="relative max-w-7xl mx-auto px-4 flex items-start justify-between pt-4">
+    <nav
+      class="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
+      :class="isNavScrolled ? 'bg-black' : 'bg-transparent'"
+    >
+      <div class="px-[30px] py-4 flex items-center justify-between">
         <!-- Logo -->
         <div class="flex items-center">
-          <NuxtLink
-            to="/"
-            class="text-3xl font-bold text-primary hover:text-primary-dark transition-colors"
-          >
-            Your Store
+          <BrandLogo />
+        </div>
+
+        <!-- Navigation Links (Desktop) -->
+        <div class="hidden md:flex items-center space-x-1">
+          <NuxtLink to="/about" class="text-accent-light hover:text-gold px-5 py-5 text-base transition-colors">About</NuxtLink>
+          <NuxtLink to="/order" class="ml-4 bg-gold text-primary-800 px-7 py-2.5 text-base hover:bg-gold-dark transition-all inline-flex items-center">
+            Order now
+            <svg class="w-4 h-4 ml-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </NuxtLink>
         </div>
 
-        <!-- Navigation Links -->
-        <button class="hidden md:flex bg-white/10 backdrop-blur-md text-white px-8 py-4 rounded-full text-xl border-2 border-white/30 hover:bg-white/20 transition-all">
-          <div class="flex-1 flex justify-center space-x-12">
-            <NuxtLink
-              to="/order"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >Order</NuxtLink>
-            <NuxtLink
-              to="/features"
-              class="text-primary hover:text-primary font-medium transition-colors text-2xl"
-            >Features</NuxtLink>
-            <NuxtLink
-              to="/about"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >About</NuxtLink>
-          </div>
-        </button>
-
-        <!-- Social Media Icons -->
-
         <!-- Cart and Sign In -->
-        <div class="flex items-center space-x-4 pt-4">
-          <!-- Hide cart icon on checkout page -->
+        <div class="flex items-center space-x-4">
           <button
             v-if="!isCheckoutPage"
-            class="text-gray-700 hover:text-primary relative"
+            class="text-accent-light hover:text-gold relative"
             @click="toggleCart"
           >
-            <ShoppingCart class="w-6 h-6" />
+            <ShoppingCart class="w-5 h-5" />
             <span
               v-if="cartStore.cart?.length > 0"
-              class="absolute -top-2 -right-2 bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
+              class="absolute -top-2 -right-2 bg-gold text-primary-800 text-xs rounded-full w-5 h-5 flex items-center justify-center font-medium"
             >
               {{ cartStore.getQuantityInCart() }}
             </span>
           </button>
           <ClientOnly>
-            <div
-              v-if="!loggedIn"
-              class="relative"
-            >
-              <button
-                class="bg-primary text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors"
-                @click="openAuthModal"
-              >
+            <div v-if="!loggedIn" class="relative">
+              <button @click="openAuthModal" class="bg-gold text-primary-800 px-4 py-2 text-sm font-medium hover:bg-gold-dark transition-colors">
                 Sign In
               </button>
             </div>
 
-            <div
-              v-else-if="user"
-              ref="profileMenuRef"
-              class="relative profile-menu"
-            >
-              <button
-                class="flex items-center space-x-2 focus:outline-none"
-                @click.stop="toggleUserMenu"
-              >
-                <img
-                  :src="user.picture"
-                  :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')"
-                  class="w-10 h-10 rounded-full object-cover border-4 border-primary"
-                >
-                <ChevronDown
-                  class="w-4 h-4 text-gray-600"
-                  :class="{ 'transform rotate-180': isUserMenuOpen }"
-                />
+            <div v-else-if="user" class="relative profile-menu" ref="profileMenuRef">
+              <button @click.stop="toggleUserMenu" class="flex items-center space-x-2 focus:outline-none">
+                <img :src="user.picture" :alt="user.name.split(' ').slice(0, 2).map(word => word.charAt(0).toUpperCase()).join('')" class="w-10 h-10 rounded-full object-cover border-2 border-gold" />
+                <ChevronDown class="w-4 h-4 text-accent-light" :class="{ 'transform rotate-180': isUserMenuOpen }" />
               </button>
 
               <!-- Dropdown Menu -->
-              <div
-                v-if="isUserMenuOpen"
-                class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 ring-1 ring-black ring-opacity-5"
-              >
+              <div v-if="isUserMenuOpen" class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg py-1 ring-1 ring-black ring-opacity-5">
                 <div class="px-4 py-2 text-sm text-gray-700 border-b border-gray-100">
-                  <p class="font-medium">
-                    {{ user.name }}
-                  </p>
-                  <p class="text-gray-500 text-xs">
-                    {{ user.email }}
-                  </p>
+                  <p class="font-medium">{{ user.name }}</p>
+                  <p class="text-gray-500 text-xs">{{ user.email }}</p>
                 </div>
-                <button
-                  v-if="!isCheckoutPage"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                  @click="navigateTo('/account/orders'); isUserMenuOpen = false"
-                >
-                  <ClipboardList class="w-4 h-4 mr-2" />
-                  My Orders
+                <button v-if="!isCheckoutPage" @click="navigateTo('/account/orders'); isUserMenuOpen = false" class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                  <ClipboardList class="w-4 h-4 mr-2" /> My Orders
                 </button>
-                <button
-                  v-if="!isCheckoutPage && (user.isSuperAdmin || user.isSubAdmin || user.isCpa)"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                  @click="navigateTo('/admin')"
-                >
-                  <Settings class="w-4 h-4 mr-2" />
-                  Admin
+                <button v-if="!isCheckoutPage && (user.isSuperAdmin || user.isSubAdmin || user.isCpa)" @click="navigateTo('/admin')" class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                  <Settings class="w-4 h-4 mr-2" /> Admin
                 </button>
-                <button
-                  v-if="!isCheckoutPage"
-                  class="w-full flex items-center px-4 py-2 text-sm text-gray-700"
-                  @click="handleLogout"
-                >
-                  <LogOut class="w-4 h-4 mr-2" />
-                  Sign out
+                <button v-if="!isCheckoutPage" @click="handleLogout" class="w-full flex items-center px-4 py-2 text-sm text-gray-700">
+                  <LogOut class="w-4 h-4 mr-2" /> Sign out
                 </button>
               </div>
             </div>
@@ -554,76 +498,61 @@ const handlePasswordReset = async () => {
       </div>
     </nav>
 
-    <!-- Gradient Overlay -->
-    <div class="fixed top-0 left-0 right-0 h-32 bg-gradient-to-b from-white to-transparent pointer-events-none" />
-
     <!-- Page Content -->
     <slot />
 
     <!-- Footer -->
-    <footer class="bg-gray-900 text-white py-16">
-      <div class="max-w-7xl mx-auto px-4">
-        <div class="grid md:grid-cols-4 gap-12">
-          <div class="col-span-2">
-            <h3 class="text-3xl font-bold mb-6">
-              Your Store Name
-            </h3>
-            <p class="text-gray-400 mb-4">
-              Premium products from our family business. Your tagline or description goes here.
-            </p>
-            <div class="flex space-x-4">
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Facebook</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Instagram</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Twitter</a>
+    <footer class="bg-primary-800 text-accent-light">
+      <!-- Top footer with newsletter + links -->
+      <div class="max-w-7xl mx-auto px-4 md:px-8 py-16">
+        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-12">
+          <!-- Newsletter -->
+          <div class="md:col-span-1">
+            <h2 class="font-display text-3xl md:text-4xl uppercase tracking-tight leading-tight mb-4">Join Our Exclusive Guest Circle</h2>
+            <p class="text-accent-light/70 text-sm mb-6">Receive special offers, travel inspiration, and event invitations directly to your inbox.</p>
+            <div class="flex flex-col gap-3">
+              <input type="email" placeholder="Your email address" class="bg-transparent border border-accent-light/30 px-4 py-3 text-sm text-accent-light placeholder:text-accent-light/50 focus:outline-none focus:border-gold" />
+              <button class="bg-gold text-primary-800 px-6 py-3 text-sm font-medium hover:bg-gold-dark transition-colors">Submit</button>
             </div>
           </div>
+          <!-- Quick Links -->
           <div>
-            <h3 class="text-xl font-bold mb-6">
-              Quick Links
-            </h3>
-            <ul class="space-y-4">
-              <li>
-                <NuxtLink
-                  to="/about"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >About Us</NuxtLink>
-              </li>
-              <li>
-                <NuxtLink
-                  to="/order"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Our Products</NuxtLink>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Contact</a>
-              </li>
+            <h3 class="text-sm uppercase tracking-widest mb-6 text-gold">Quick Links</h3>
+            <ul class="space-y-3">
+              <li><NuxtLink to="/about" class="text-accent-light/70 hover:text-gold transition-colors text-sm">About Us</NuxtLink></li>
+              <li><NuxtLink to="/order" class="text-accent-light/70 hover:text-gold transition-colors text-sm">Order</NuxtLink></li>
+              <li><a href="#" class="text-accent-light/70 hover:text-gold transition-colors text-sm">Privacy Policy</a></li>
             </ul>
           </div>
+          <!-- Explore -->
           <div>
-            <h3 class="text-xl font-bold mb-6">
-              Contact
-            </h3>
-            <ul class="space-y-4 text-gray-400">
-              <li>Your City, State</li>
-              <li>contact@yourstore.com</li>
-              <li>(555) 123-4567</li>
+            <h3 class="text-sm uppercase tracking-widest mb-6 text-gold">Explore</h3>
+            <ul class="space-y-3">
+              <li><NuxtLink to="/order" class="text-accent-light/70 hover:text-gold transition-colors text-sm">Restaurants</NuxtLink></li>
+              <li><a href="#" class="text-accent-light/70 hover:text-gold transition-colors text-sm">Changelog</a></li>
+              <li><a href="#" class="text-accent-light/70 hover:text-gold transition-colors text-sm">License</a></li>
+            </ul>
+          </div>
+          <!-- Contact -->
+          <div>
+            <h3 class="text-sm uppercase tracking-widest mb-6 text-gold">Contact</h3>
+            <ul class="space-y-3 text-accent-light/70 text-sm">
+              <li>1 Grand Boulevard, Vancouver, BC V6B 1A1</li>
+              <li><a href="tel:+16045550177" class="hover:text-gold transition-colors">+1 (604) 555-0177</a></li>
+              <li><a href="mailto:reservations@graandline.com" class="hover:text-gold transition-colors">reservations@graandline.com</a></li>
             </ul>
           </div>
         </div>
-        <div class="mt-12 pt-8 border-t border-gray-800 text-center text-gray-400">
-          <p>&copy; 2025 Your Store Name. All rights reserved.</p>
+      </div>
+      <!-- Bottom bar -->
+      <div class="border-t border-accent-light/10">
+        <div class="max-w-7xl mx-auto px-4 md:px-8 py-6 flex flex-col md:flex-row justify-between items-center text-sm text-accent-light/50">
+          <p>&copy; 2026 Graandline. All Rights Reserved.</p>
+          <div class="flex space-x-4 mt-2 md:mt-0">
+            <a href="#" class="hover:text-gold transition-colors">Privacy Policy</a>
+            <span>|</span>
+            <a href="#" class="hover:text-gold transition-colors">Terms &amp; Conditions</a>
+          </div>
         </div>
       </div>
     </footer>
