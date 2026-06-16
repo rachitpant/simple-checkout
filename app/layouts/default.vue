@@ -422,57 +422,52 @@ const handlePasswordReset = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-white">
+  <div class="min-h-screen bg-accent">
     <!-- Navigation -->
-    <nav class="fixed top-0 left-0 right-0 z-50 h-40">
-      <!-- Gradient background -->
-      <div class="absolute inset-0 h-38 bg-gradient-to-b from-white via-white/98 via-white/97 via-white/96 via-white/95 via-white/90 via-white/80 via-white/60 via-white/40 via-white/20 to-transparent" />
-
-      <!-- Navigation content -->
-      <!-- Navigation content -->
-      <div class="relative max-w-7xl mx-auto px-4 flex items-start justify-between pt-4">
-        <!-- Logo -->
-        <div class="flex items-center">
+    <header class="fixed top-0 left-0 right-0 z-50" style="background: #4c2e2d; border-bottom: 1px solid rgba(255,255,255,0.12);">
+      <nav class="max-w-7xl mx-auto px-10 h-16 flex items-center justify-between">
+        <!-- Left nav links -->
+        <div class="hidden md:flex items-center gap-8">
           <NuxtLink
-            to="/"
-            class="text-3xl font-bold text-primary hover:text-primary-dark transition-colors"
-          >
-            Your Store
-          </NuxtLink>
+            to="/about"
+            class="text-white/90 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+          >Our Story</NuxtLink>
+          <NuxtLink
+            to="/order"
+            class="text-white/90 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+          >Menu</NuxtLink>
+          <NuxtLink
+            to="/features"
+            class="text-white/90 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+          >Baker's</NuxtLink>
         </div>
 
-        <!-- Navigation Links -->
-        <button class="hidden md:flex bg-white/10 backdrop-blur-md text-white px-8 py-4 rounded-full text-xl border-2 border-white/30 hover:bg-white/20 transition-all">
-          <div class="flex-1 flex justify-center space-x-12">
-            <NuxtLink
-              to="/order"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >Order</NuxtLink>
-            <NuxtLink
-              to="/features"
-              class="text-primary hover:text-primary font-medium transition-colors text-2xl"
-            >Features</NuxtLink>
-            <NuxtLink
-              to="/about"
-              class="text-primary hover:text-primary font-bold transition-colors text-2xl"
-            >About</NuxtLink>
-          </div>
-        </button>
+        <!-- Logo center -->
+        <NuxtLink to="/" class="mx-auto">
+          <img src="/images/bakzy/logo-white.svg" alt="Bakzy" style="width: 106px; height: 34px;" />
+        </NuxtLink>
 
-        <!-- Social Media Icons -->
+        <!-- Right nav links + actions -->
+        <div class="hidden md:flex items-center gap-8">
+          <NuxtLink
+            to="/"
+            class="text-white/90 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+          >Gallery</NuxtLink>
+          <NuxtLink
+            to="/"
+            class="text-white/90 hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+          >Blogs</NuxtLink>
 
-        <!-- Cart and Sign In -->
-        <div class="flex items-center space-x-4 pt-4">
-          <!-- Hide cart icon on checkout page -->
+          <!-- Cart and Sign In -->
           <button
             v-if="!isCheckoutPage"
-            class="text-gray-700 hover:text-primary relative"
+            class="text-white/80 hover:text-white relative"
             @click="toggleCart"
           >
-            <ShoppingCart class="w-6 h-6" />
+            <ShoppingCart class="w-5 h-5" />
             <span
               v-if="cartStore.cart?.length > 0"
-              class="absolute -top-2 -right-2 bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
+              class="absolute -top-2 -right-2 bg-secondary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
             >
               {{ cartStore.getQuantityInCart() }}
             </span>
@@ -483,7 +478,7 @@ const handlePasswordReset = async () => {
               class="relative"
             >
               <button
-                class="bg-primary text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors"
+                class="border border-white/40 text-white px-4 py-1.5 rounded-md text-xs font-medium uppercase tracking-wider hover:bg-white/10 transition-colors"
                 @click="openAuthModal"
               >
                 Sign In
@@ -551,80 +546,92 @@ const handlePasswordReset = async () => {
             </div>
           </ClientOnly>
         </div>
-      </div>
-    </nav>
-
-    <!-- Gradient Overlay -->
-    <div class="fixed top-0 left-0 right-0 h-32 bg-gradient-to-b from-white to-transparent pointer-events-none" />
+      </nav>
+    </header>
 
     <!-- Page Content -->
-    <slot />
+    <div class="pt-16">
+      <slot />
+    </div>
 
     <!-- Footer -->
-    <footer class="bg-gray-900 text-white py-16">
-      <div class="max-w-7xl mx-auto px-4">
-        <div class="grid md:grid-cols-4 gap-12">
-          <div class="col-span-2">
-            <h3 class="text-3xl font-bold mb-6">
-              Your Store Name
-            </h3>
-            <p class="text-gray-400 mb-4">
-              Premium products from our family business. Your tagline or description goes here.
-            </p>
-            <div class="flex space-x-4">
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Facebook</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Instagram</a>
-              <a
-                href="#"
-                class="text-gray-400 hover:text-white transition-colors"
-              >Twitter</a>
+    <footer class="bg-primary pt-16 pb-0 overflow-hidden">
+      <div class="max-w-7xl mx-auto px-10">
+        <div class="grid md:grid-cols-4 gap-10 pb-12">
+          <!-- Newsletter + Social -->
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: #dbb6b4;">Delights In Your Inbox</p>
+            <p class="text-sm mb-6" style="color: #dbb6b4;">Freshly baked updates, special deals, and sweet stories in your inbox.</p>
+            <div class="flex items-center gap-2 mb-6">
+              <input
+                type="email"
+                placeholder="Your email address"
+                class="flex-1 bg-transparent border rounded-md px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none"
+                style="border-color: rgba(219,182,180,0.4);"
+              >
+              <button class="w-9 h-9 rounded-full bg-secondary flex items-center justify-center flex-shrink-0 hover:bg-secondary-dark transition-colors">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+            <div class="flex gap-4">
+              <a href="#" class="w-8 h-8 rounded-full flex items-center justify-center" style="background: rgba(255,255,255,0.1);">
+                <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.253 5.622 5.91-5.622z" /></svg>
+              </a>
+              <a href="#" class="w-8 h-8 rounded-full flex items-center justify-center" style="background: rgba(255,255,255,0.1);">
+                <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" /></svg>
+              </a>
+              <a href="#" class="w-8 h-8 rounded-full flex items-center justify-center" style="background: rgba(255,255,255,0.1);">
+                <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" /></svg>
+              </a>
             </div>
           </div>
+
+          <!-- Pages -->
           <div>
-            <h3 class="text-xl font-bold mb-6">
-              Quick Links
-            </h3>
-            <ul class="space-y-4">
-              <li>
-                <NuxtLink
-                  to="/about"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >About Us</NuxtLink>
-              </li>
-              <li>
-                <NuxtLink
-                  to="/order"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Our Products</NuxtLink>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  class="text-gray-400 hover:text-white transition-colors"
-                >Contact</a>
-              </li>
+            <p class="text-xs font-semibold uppercase tracking-widest mb-6" style="color: #dbb6b4;">Pages</p>
+            <ul class="space-y-3">
+              <li><NuxtLink to="/about" class="text-sm hover:text-white transition-colors" style="color: #dbb6b4;">Our Story</NuxtLink></li>
+              <li><NuxtLink to="/order" class="text-sm hover:text-white transition-colors" style="color: #dbb6b4;">Our Menu</NuxtLink></li>
+              <li><NuxtLink to="/" class="text-sm hover:text-white transition-colors" style="color: #dbb6b4;">Reservation</NuxtLink></li>
+              <li><NuxtLink to="/features" class="text-sm hover:text-white transition-colors" style="color: #dbb6b4;">Gallery</NuxtLink></li>
+              <li><NuxtLink to="/" class="text-sm hover:text-white transition-colors" style="color: #dbb6b4;">Our Chef's</NuxtLink></li>
             </ul>
           </div>
+
+          <!-- Resources -->
           <div>
-            <h3 class="text-xl font-bold mb-6">
-              Contact
-            </h3>
-            <ul class="space-y-4 text-gray-400">
-              <li>Your City, State</li>
-              <li>contact@yourstore.com</li>
-              <li>(555) 123-4567</li>
+            <p class="text-xs font-semibold uppercase tracking-widest mb-6" style="color: #dbb6b4;">Resources</p>
+            <ul class="space-y-3">
+              <li><a href="#" class="text-sm hover:text-white transition-colors" style="color: #dbb6b4;">Contact us</a></li>
+              <li><a href="#" class="text-sm hover:text-white transition-colors" style="color: #dbb6b4;">Privacy Policy</a></li>
+              <li><a href="#" class="text-sm hover:text-white transition-colors" style="color: #dbb6b4;">Reservation Policy</a></li>
+              <li><a href="#" class="text-sm hover:text-white transition-colors" style="color: #dbb6b4;">Terms & Conditions</a></li>
+            </ul>
+          </div>
+
+          <!-- About -->
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-widest mb-6" style="color: #dbb6b4;">About Bakzy</p>
+            <ul class="space-y-2 text-sm" style="color: #dbb6b4;">
+              <li>Washington Ave. Manchester,</li>
+              <li>Kentucky 39495</li>
+              <li class="mt-4">info@example.com</li>
+              <li>+(123) 456-7890</li>
             </ul>
           </div>
         </div>
-        <div class="mt-12 pt-8 border-t border-gray-800 text-center text-gray-400">
-          <p>&copy; 2025 Your Store Name. All rights reserved.</p>
-        </div>
+      </div>
+
+      <!-- Large wordmark SVG -->
+      <div class="pt-4" style="border-top: 1px solid rgba(219,182,180,0.15);">
+        <img src="/images/bakzy/ft-bakzy.svg" alt="Bakzy" class="w-full" style="max-width: 520px; margin: 0 40px;" />
+      </div>
+
+      <div class="px-10 py-4 flex justify-between text-xs" style="color: #dbb6b4; border-top: 1px solid rgba(219,182,180,0.15);">
+        <span>© 2025 Bakzy.</span>
+        <span>Designed by Nixar. Powered by Webflow.</span>
       </div>
     </footer>
 

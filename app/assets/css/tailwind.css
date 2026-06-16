@@ -3,19 +3,19 @@
 
 @theme {
     /* Custom colors */
-    --color-primary: #0F3A5D;
-    --color-primary-light: #1E5D8C;
-    --color-primary-dark: #092A44;
+    --color-primary: #4c2e2d;
+    --color-primary-light: #7a5554;
+    --color-primary-dark: #2e1b1a;
 
-    --color-secondary: #4CA2D5;
-    --color-secondary-light: #6FBCEB;
-    --color-secondary-superlight: #F5F8FB;
-    --btn-secondary: #F5F8FB;
-    --color-secondary-dark: #3788B8;
+    --color-secondary: #d59b4a;
+    --color-secondary-light: #e0b574;
+    --color-secondary-superlight: #f5e9d0;
+    --btn-secondary: #d59b4a;
+    --color-secondary-dark: #b07e33;
 
-    --color-accent: #F7F2E9;
-    --color-accent-light: #FFF9F0;
-    --color-accent-dark: #E9E0D2;
+    --color-accent: #e7e1d5;
+    --color-accent-light: #f0ece3;
+    --color-accent-dark: #d4cdc0;
 
     --color-success: #34D399;
     --color-success-light: #6EE7B7;
@@ -42,13 +42,13 @@
 }
 
 :root {
-    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+    font-family: Poppins, system-ui, sans-serif;
     line-height: 1.5;
     font-weight: 400;
 
     color-scheme: light;
-    color: #213547;
-    background-color: #F7F8F9;
+    color: #333333;
+    background-color: #e7e1d5;
 
     font-synthesis: none;
     text-rendering: optimizeLegibility;
