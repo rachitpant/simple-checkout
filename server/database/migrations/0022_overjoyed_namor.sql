@@ -1,1 +1,0 @@
-ALTER TABLE `orders` ADD `display_order_id` text;

@@ -1,1 +1,0 @@
-ALTER TABLE `products` ADD `short_name` text;

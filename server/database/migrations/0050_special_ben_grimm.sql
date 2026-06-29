@@ -1,1 +1,0 @@
-ALTER TABLE `orders` ADD `stripe_account_id` text;

@@ -1,1 +1,0 @@
-ALTER TABLE `users` ADD `notify_for_subscription` integer DEFAULT false NOT NULL;

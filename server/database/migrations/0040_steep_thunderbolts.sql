@@ -1,1 +1,0 @@
-ALTER TABLE `order_items` ADD `service_charge_tax_details` text;
