@@ -29,7 +29,7 @@
   "services": [
     {
       "binding": "EMAIL_WORKER",
-      "service": "ecommerce-email-worker"
+      "service": "growdaddy-email-worker"
     }
   ],
   "vars": {
