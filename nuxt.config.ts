@@ -51,11 +51,12 @@ export default defineNuxtConfig({
       headers: {
         'Cache-Control': 'no-cache, no-store, must-revalidate',
         'X-Content-Type-Options': 'nosniff',
-        'X-Frame-Options': 'DENY',
         'Referrer-Policy': 'strict-origin-when-cross-origin',
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
         'Content-Security-Policy': [
           'default-src \'self\'',
+          // Allow embedding only in the growdaddy admin (deploy preview iframe)
+          'frame-ancestors \'self\' https://growdaddy.app https://*.growdaddy.app https://local.growdaddy.app:3001',
           'script-src \'self\' \'unsafe-inline\' https://js.stripe.com https://connect-js.stripe.com ws://localhost:* http://localhost:*',
           'style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com',
           `frame-src https://js.stripe.com https://connect-js.stripe.com${process.env.NODE_ENV === 'development' ? ' \'self\'' : ''}`,
