@@ -292,7 +292,7 @@ definePageMeta({
               v-if="orderData?.tipAmount && orderData.tipAmount > 0"
               class="flex justify-between text-sm text-gray-600"
             >
-              <span>{{ orderData.serviceChargeAmount > 0 ? 'Tip' : tipLabel }}</span>
+              <span>Tip</span>
               <span>${{ orderData.tipAmount.toFixed(2) }}</span>
             </div>
             <div

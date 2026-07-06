@@ -446,8 +446,8 @@ const serviceChargePercentage = computed(() => {
             </div>
 
             <!-- Receipt label -->
-            <div>
-              <label class="label">Receipt Label</label>
+            <div v-if="hasMandatory">
+              <label class="label">Receipt Label (for mandatory tips)</label>
               <input
                 v-model="tipLabel"
                 type="text"
@@ -468,6 +468,7 @@ const serviceChargePercentage = computed(() => {
                 class="text-xs text-gray-500 mt-1"
               >
                 How the mandatory service charge line appears on the customer's receipt.
+                Voluntary tips are always labeled "Tip".
               </p>
             </div>
 
