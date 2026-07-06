@@ -695,7 +695,7 @@ async function handleSubmit(event: any) {
             class="mt-3"
           >
             <div class="flex justify-between text-gray-600 mb-2">
-              <span>{{ ['voluntary', 'mandatory'].includes(cartStore.tipConfig.mode) ? (cartStore.tipConfig.label || 'Tip') : 'Tip' }}</span>
+              <span>Tip</span>
               <span v-if="cartStore.tipAmount > 0">${{ cartStore.tipAmount.toFixed(2) }}</span>
               <span
                 v-else
