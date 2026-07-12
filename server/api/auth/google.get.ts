@@ -45,7 +45,7 @@ export default defineOAuthGoogleEventHandler({
     })
     const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
     if (normalizedUser.emailVerified || finalUser?.emailVerified) {
-      normalizedUser.stripeCustomerId = await getStripeCustomer(user.email, settings?.stripeAccountId ?? undefined)
+      normalizedUser.stripeCustomerId = await getStripeCustomer(event, user.email, settings?.stripeAccountId ?? undefined)
       normalizedUser.isSuperAdmin = finalUser?.isSuperAdmin || false
       normalizedUser.isSubAdmin = finalUser?.isSubAdmin || false
       normalizedUser.isCpa = finalUser?.isCpa || false

@@ -73,7 +73,7 @@ export default defineEventHandler(async (event) => {
   // Set user session
   const normalizedUser = await loadUserWithPermissions(updatedUser)
   const pwSettings = await useDB().select().from(restaurantSettings).limit(1).then(r => r[0])
-  normalizedUser.stripeCustomerId = await getStripeCustomer(normalizedUser.email, pwSettings?.stripeAccountId ?? undefined)
+  normalizedUser.stripeCustomerId = await getStripeCustomer(event, normalizedUser.email, pwSettings?.stripeAccountId ?? undefined)
   // Set user session
   await setUserSession(event, { user: normalizedUser })
 

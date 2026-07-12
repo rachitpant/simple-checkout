@@ -30,7 +30,7 @@ export default defineOAuthFacebookEventHandler({
       }).returning()
     // facebook's email is always verified, so no need to check it.
     const fbSettings = await useDB().select().from(restaurantSettings).limit(1).then(r => r[0])
-    normalizedUser.stripeCustomerId = await getStripeCustomer(user.email, fbSettings?.stripeAccountId ?? undefined)
+    normalizedUser.stripeCustomerId = await getStripeCustomer(event, user.email, fbSettings?.stripeAccountId ?? undefined)
     normalizedUser.isSuperAdmin = insertedOrUpdatedUser[0]?.isSuperAdmin ?? false
     normalizedUser.isSubAdmin = insertedOrUpdatedUser[0]?.isSubAdmin ?? false
     normalizedUser.isCpa = insertedOrUpdatedUser[0]?.isCpa ?? false

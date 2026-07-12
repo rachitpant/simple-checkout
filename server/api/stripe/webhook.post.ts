@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3'
 import { getRequestWebStream } from 'h3'
-import Stripe from 'stripe'
+import type Stripe from 'stripe'
 import { eq, and, isNull } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { useDB } from '~~/server/database'
@@ -8,11 +8,6 @@ import { orders, orderItems, menuItems, users, refunds, pendingCarts, restaurant
 import { sendOrderConfirmationEmail, formatSelectedOptions, formatPickupTime } from '~~/server/services/orderEmail'
 import { incrementCouponUsage } from '~~/server/utils/couponUtils'
 import type { PendingCartItem } from '~~/types'
-
-const config = useRuntimeConfig()
-const stripe = new Stripe(config.stripeSecretKey, {
-  apiVersion: '2025-06-30.basil'
-})
 
 /**
  * Read raw request body for Stripe webhook signature verification
@@ -48,7 +43,12 @@ async function getRawRequestBody(event: H3Event): Promise<string> {
 }
 
 export default defineEventHandler(async (event) => {
-  const webhookSecret = config.stripeWebhookSecret || event.context.cloudflare?.env?.STRIPE_WEBHOOK_SECRET
+  const stripe = await useStripe(event)
+  // Mode-aware: live secret is set by the go-live toggle (STRIPE_WEBHOOK_SECRET_LIVE)
+  const webhookSecret = getStripeWebhookSecret(event)
+  if (!webhookSecret) {
+    throw createError({ statusCode: 500, message: 'Stripe webhook secret not configured' })
+  }
 
   const sig = getHeader(event, 'stripe-signature')
   const rawBody = await getRawRequestBody(event)
@@ -91,7 +91,7 @@ export default defineEventHandler(async (event) => {
 
     case 'charge.updated': {
       const charge = stripeEvent.data.object as Stripe.Charge
-      await handleChargeUpdated(charge)
+      await handleChargeUpdated(event, charge)
       break
     }
 
@@ -113,6 +113,7 @@ export default defineEventHandler(async (event) => {
 })
 
 async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.PaymentIntent) {
+  const stripe = await useStripe(event)
   const db = useDB()
 
   try {
@@ -560,9 +561,10 @@ async function handleRefundUpdated(refund: Stripe.Refund) {
     .where(eq(refunds.refundReference, refund.id))
 }
 
-async function handleChargeUpdated(charge: Stripe.Charge) {
+async function handleChargeUpdated(event: H3Event, charge: Stripe.Charge) {
   if (!charge.id || !charge.balance_transaction) return
 
+  const stripe = await useStripe(event)
   const db = useDB()
   const settings = await db.select({ stripeAccountId: restaurantSettings.stripeAccountId }).from(restaurantSettings).limit(1).then(r => r[0])
   const stripeOptions = settings?.stripeAccountId ? { stripeAccount: settings.stripeAccountId } : {}

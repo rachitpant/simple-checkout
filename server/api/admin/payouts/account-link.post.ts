@@ -1,11 +1,9 @@
-import Stripe from 'stripe'
 import { requireAdminSession } from '~~/server/utils/auth'
 import { useDB } from '~~/server/database'
 import { restaurantSettings } from '~~/server/database/schema'
 
-const stripe = new Stripe(useRuntimeConfig().stripeSecretKey, { apiVersion: '2025-06-30.basil' })
-
 export default defineEventHandler(async (event) => {
+  const stripe = await useStripe(event)
   await requireAdminSession(event)
 
   const db = useDB()

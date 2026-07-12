@@ -1,17 +1,15 @@
-import Stripe from 'stripe'
+import type Stripe from 'stripe'
+import type { H3Event } from 'h3'
 import { eq } from 'drizzle-orm'
 import type { UserRow } from '~~/types'
 import { useDB } from '~~/server/database'
 import { users as userTable, restaurantSettings } from '~~/server/database/schema'
 
-const config = useRuntimeConfig()
-const stripe = new Stripe(config.stripeSecretKey, {
-  apiVersion: '2025-06-30.basil'
-})
-
 // stripeAccountId scopes the customer to a specific restaurant so saved cards
 // are siloed — customers won't see cards from a different restaurant on the platform.
-export async function getStripeCustomer(email: string, stripeAccountId?: string, name?: string, phone?: string): Promise<string> {
+// Takes the event so the Stripe key resolves at request time (Secrets Store binding).
+export async function getStripeCustomer(event: H3Event, email: string, stripeAccountId?: string, name?: string, phone?: string): Promise<string> {
+  const stripe = await useStripe(event)
   const lowercaseEmail = email.toLowerCase()
   const user: UserRow | null | undefined = await useDB().query.users.findFirst({
     where: (users, { eq }) => eq(users.email, lowercaseEmail)

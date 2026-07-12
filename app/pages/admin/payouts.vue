@@ -72,9 +72,9 @@ async function toggleAdvanced() {
 }
 
 async function initStripeConnect() {
-  const config = useRuntimeConfig()
+  const { publishableKey } = await useStripeConfig()
   const stripeConnect = await loadConnectAndInitialize({
-    publishableKey: config.public.stripePublishableKey,
+    publishableKey,
     fetchClientSecret: async () => {
       const res = await $fetch<{ clientSecret: string }>('/api/admin/payouts/account-session', { method: 'POST' })
       return res.clientSecret

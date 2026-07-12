@@ -313,9 +313,10 @@ onMounted(async () => {
     }
 
     // Load Stripe scoped to the connected account so the Payment Element can confirm PIs on that account
-    const stripeConfig = await $fetch<{ stripeAccountId: string | null }>('/api/stripe-config')
+    // (publishable key comes from the API — resolved from the Secrets Store by mode)
+    const stripeConfig = await useStripeConfig()
     const stripeLoadOptions = stripeConfig?.stripeAccountId ? { stripeAccount: stripeConfig.stripeAccountId } : {}
-    stripe.value = await loadStripe(config.public.stripePublishableKey as string, stripeLoadOptions)
+    stripe.value = await loadStripe(stripeConfig.publishableKey, stripeLoadOptions)
     // First ensure that cart items are available and update the cart if needed.
     cartStore.cartUpdated = false
     await menuStore.fetchInventory()

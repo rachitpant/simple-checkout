@@ -37,7 +37,7 @@ export default defineEventHandler(async (event) => {
 
   const normalizedUser = await loadUserWithPermissions(user)
   const loginSettings = await useDB().select().from(restaurantSettings).limit(1).then(r => r[0])
-  normalizedUser.stripeCustomerId = await getStripeCustomer(user.email, loginSettings?.stripeAccountId ?? undefined)
+  normalizedUser.stripeCustomerId = await getStripeCustomer(event, user.email, loginSettings?.stripeAccountId ?? undefined)
   await setUserSession(event, { user: normalizedUser })
   if (normalizedUser.isSuperAdmin || normalizedUser.isSubAdmin || normalizedUser.isCpa) {
     return sendRedirect(event, adminRedirectUrl(normalizedUser))

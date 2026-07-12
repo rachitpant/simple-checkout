@@ -1,13 +1,7 @@
-import Stripe from 'stripe'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
 import { restaurantSettings } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
-
-const config = useRuntimeConfig()
-const stripe = new Stripe(config.stripeSecretKey, {
-  apiVersion: '2025-06-30.basil'
-})
 
 // Validate request body
 const customerSchema = z.object({
@@ -15,6 +9,7 @@ const customerSchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
+  const stripe = await useStripe(event)
   await requireAdminSession(event)
   try {
     // Get request body

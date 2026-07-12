@@ -4,9 +4,6 @@ import { requireAdminSession } from '~~/server/utils/auth'
 import { useDB } from '~~/server/database'
 import { restaurantSettings } from '~~/server/database/schema'
 
-const config = useRuntimeConfig()
-const stripe = new Stripe(config.stripeSecretKey, { apiVersion: '2025-06-30.basil' })
-
 const schema = z.object({
   businessName: z.string().max(100).optional(),
   supportEmail: z.string().email().optional().or(z.literal('')),
@@ -16,6 +13,7 @@ const schema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
+  const stripe = await useStripe(event)
   await requireAdminSession(event)
 
   const db = useDB()

@@ -48,9 +48,7 @@ export default defineEventHandler(async (event) => {
   const stripeOptions = emailChangeSettings?.stripeAccountId ? { stripeAccount: emailChangeSettings.stripeAccountId } : {}
   if (user.stripeCustomerId) {
     try {
-      const Stripe = (await import('stripe')).default
-      const config = useRuntimeConfig()
-      const stripe = new Stripe(config.stripeSecretKey, { apiVersion: '2025-06-30.basil' })
+      const stripe = await useStripe(event)
       await stripe.customers.update(user.stripeCustomerId, { email: tokenPayload.newEmail }, stripeOptions)
     }
     catch (error) {
@@ -60,7 +58,7 @@ export default defineEventHandler(async (event) => {
 
   // Refresh session with new email
   try {
-    const stripeCustomerId = await getStripeCustomer(tokenPayload.newEmail, emailChangeSettings?.stripeAccountId ?? undefined)
+    const stripeCustomerId = await getStripeCustomer(event, tokenPayload.newEmail, emailChangeSettings?.stripeAccountId ?? undefined)
     await setUserSession(event, {
       user: {
         name: user.name,

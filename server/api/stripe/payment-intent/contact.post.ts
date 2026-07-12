@@ -1,12 +1,6 @@
-import Stripe from 'stripe'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
 import { restaurantSettings } from '~~/server/database/schema'
-
-const config = useRuntimeConfig()
-const stripe = new Stripe(config.stripeSecretKey, {
-  apiVersion: '2025-06-30.basil'
-})
 
 const CART_PAYMENT_INTENT_COOKIE_NAME = 'store_payment_intent'
 
@@ -17,6 +11,7 @@ const contactSchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
+  const stripe = await useStripe(event)
   const paymentIntentId = getCookie(event, CART_PAYMENT_INTENT_COOKIE_NAME)
   if (!paymentIntentId) {
     throw createError({ statusCode: 400, message: 'No active payment intent' })

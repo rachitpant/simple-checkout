@@ -1,5 +1,4 @@
 import { eq } from 'drizzle-orm'
-import Stripe from 'stripe'
 import { z } from 'zod'
 import { orders, refunds, restaurantSettings } from '~~/server/database/schema'
 import { useDB } from '~~/server/database'
@@ -7,17 +6,13 @@ import { requirePermission } from '~~/server/utils/auth'
 import { sendManualRefundEmail } from '~~/server/services/orderEmail'
 import { getStripeOptionsForOrder } from '~~/server/utils/stripeUtils'
 
-const config = useRuntimeConfig()
-const stripe = new Stripe(config.stripeSecretKey, {
-  apiVersion: '2025-06-30.basil'
-})
-
 const refundSchema = z.object({
   amount: z.number().positive(),
   reason: z.string().optional().default('Manual refund by admin')
 })
 
 export default defineEventHandler(async (event) => {
+  const stripe = await useStripe(event)
   await requirePermission(event, 'orderRefund')
   const db = useDB()
 

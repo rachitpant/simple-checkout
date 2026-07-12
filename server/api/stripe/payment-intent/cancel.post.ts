@@ -4,11 +4,6 @@ import { z } from 'zod'
 import { useDB } from '~~/server/database'
 import { pendingCarts, restaurantSettings } from '~~/server/database/schema'
 
-const config = useRuntimeConfig()
-const stripe = new Stripe(config.stripeSecretKey, {
-  apiVersion: '2025-06-30.basil'
-})
-
 const CART_PAYMENT_INTENT_COOKIE_NAME = 'store_payment_intent'
 
 // Validate request body
@@ -17,6 +12,7 @@ const cancelPaymentIntentSchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
+  const stripe = await useStripe(event)
   try {
     const body = await readBody(event)
     const { paymentIntentId: bodyPaymentIntentId } = cancelPaymentIntentSchema.parse(body)

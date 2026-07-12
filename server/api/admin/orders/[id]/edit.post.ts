@@ -1,4 +1,3 @@
-import Stripe from 'stripe'
 import { eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
@@ -6,9 +5,6 @@ import { orders, orderItems, refunds, coupons, restaurantSettings } from '~~/ser
 import { requirePermission } from '~~/server/utils/auth'
 import { sendOrderUpdatedEmail } from '~~/server/services/orderEmail'
 import { getStripeOptionsForOrder } from '~~/server/utils/stripeUtils'
-
-const config = useRuntimeConfig()
-const stripe = new Stripe(config.stripeSecretKey, { apiVersion: '2025-06-30.basil' })
 
 const editSchema = z.object({
   reason: z.enum(['kitchen', 'customer']),
@@ -34,6 +30,7 @@ function scaleJsonAmounts(json: string | null | undefined, ratio: number): strin
 }
 
 export default defineEventHandler(async (event) => {
+  const stripe = await useStripe(event)
   await requirePermission(event, 'orderEdit')
   const db = useDB()
 

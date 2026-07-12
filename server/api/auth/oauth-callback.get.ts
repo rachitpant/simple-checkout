@@ -112,7 +112,7 @@ export default defineEventHandler(async (event) => {
   if (normalizedUser.emailVerified || finalUser?.emailVerified) {
     // Email is verified - set up session and redirect
     const settings = await db.select().from(restaurantSettings).limit(1).then(r => r[0])
-    normalizedUser.stripeCustomerId = await getStripeCustomer(normalizedUser.email, settings?.stripeAccountId ?? undefined)
+    normalizedUser.stripeCustomerId = await getStripeCustomer(event, normalizedUser.email, settings?.stripeAccountId ?? undefined)
     normalizedUser.isSuperAdmin = finalUser?.isSuperAdmin || false
     normalizedUser.isSubAdmin = finalUser?.isSubAdmin || false
     normalizedUser.isCpa = finalUser?.isCpa || false

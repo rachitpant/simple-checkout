@@ -32,11 +32,24 @@
       "service": "growdaddy-email-worker"
     }
   ],
+  // Platform Stripe keys live in the ACCOUNT-LEVEL Secrets Store — one copy shared by
+  // every restaurant worker, read at runtime via server/utils/stripe.ts. Never stored
+  // per deployment. STRIPE_MODE (vars below) picks test vs live; flipping it is the
+  // whole go-live toggle. store_id is an identifier, not a secret.
+  "secrets_store_secrets": [
+    { "binding": "STRIPE_SK_TEST", "store_id": "4de35066019849a6900e49ff4ab74cce", "secret_name": "stripe_platform_sk_test" },
+    { "binding": "STRIPE_SK_LIVE", "store_id": "4de35066019849a6900e49ff4ab74cce", "secret_name": "stripe_platform_sk_live" },
+    { "binding": "STRIPE_PK_TEST", "store_id": "4de35066019849a6900e49ff4ab74cce", "secret_name": "stripe_platform_pk_test" },
+    { "binding": "STRIPE_PK_LIVE", "store_id": "4de35066019849a6900e49ff4ab74cce", "secret_name": "stripe_platform_pk_live" }
+  ],
   "vars": {
+    "STRIPE_MODE": "test",
     "NUXT_FROM_NAME": "Your Store Name",
     "NUXT_OAUTH_FACEBOOK_CLIENT_ID": "674243025200573",
     "NUXT_OAUTH_GOOGLE_CLIENT_ID": "105294312618-gq0q9kqpokh216on6bnr71o6b8o5m5am.apps.googleusercontent.com",
-    "NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY": "pk_test_51RLxyIFv07apa1wBWhsBmL4zhzkFmedFhKnI407Qwc6V5KYPJ19E5v92NbiifoQsDGsjZj1eWzhOeZFZqKo4cg3g00zajaiA9U",
+    // Stripe publishable key is intentionally NOT here — the growdaddy deployer injects it
+    // (interim) and it will move to the account-level Secrets Store (served via
+    // /api/stripe-config). Never hardcode Stripe keys in the template.
     "NUXT_PUBLIC_OAUTH_PROXY_URL": "https://auth.growdaddy.app",
     "NUXT_HUB_CLOUDFLARE_ACCOUNT_ID": "85206a702f2d97f5ac50b713fe38bbb4",
     "NUXT_HUB_CLOUDFLARE_BUCKET_ID": "your-store"
@@ -47,7 +60,6 @@
         "NUXT_FROM_NAME": "Your Store Name",
         "NUXT_OAUTH_FACEBOOK_CLIENT_ID": "674243025200573",
         "NUXT_OAUTH_GOOGLE_CLIENT_ID": "105294312618-gq0q9kqpokh216on6bnr71o6b8o5m5am.apps.googleusercontent.com",
-        "NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY": "pk_test_51RLxyIFv07apa1wBWhsBmL4zhzkFmedFhKnI407Qwc6V5KYPJ19E5v92NbiifoQsDGsjZj1eWzhOeZFZqKo4cg3g00zajaiA9U",
         "NUXT_PUBLIC_OAUTH_PROXY_URL": "https://auth.growdaddy.app",
         "NUXT_HUB_CLOUDFLARE_ACCOUNT_ID": "85206a702f2d97f5ac50b713fe38bbb4",
         "NUXT_HUB_CLOUDFLARE_BUCKET_ID": "your-store"

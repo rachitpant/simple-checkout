@@ -1,13 +1,7 @@
-import Stripe from 'stripe'
 import { z } from 'zod'
 import { requireAdminSession } from '~~/server/utils/auth'
 import { useDB } from '~~/server/database'
 import { restaurantSettings } from '~~/server/database/schema'
-
-const config = useRuntimeConfig()
-const stripe = new Stripe(config.stripeSecretKey, {
-  apiVersion: '2025-06-30.basil'
-})
 
 const createPayoutSchema = z.object({
   amount: z.number().positive(),
@@ -16,6 +10,7 @@ const createPayoutSchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
+  const stripe = await useStripe(event)
   await requireAdminSession(event)
 
   const db = useDB()

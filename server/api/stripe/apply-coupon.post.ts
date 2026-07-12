@@ -1,4 +1,3 @@
-import Stripe from 'stripe'
 import { eq } from 'drizzle-orm'
 import { calculateCouponDiscount } from '~~/server/utils/couponUtils'
 import { useDB } from '~~/server/database'
@@ -6,14 +5,10 @@ import { pendingCarts, restaurantSettings } from '~~/server/database/schema'
 import { getValidatedCartFromDb } from '~~/server/utils/cartUtils'
 import { validateTip } from '~~/server/utils/tipValidation'
 
-const config = useRuntimeConfig()
-const stripe = new Stripe(config.stripeSecretKey, {
-  apiVersion: '2025-06-30.basil'
-})
-
 const CART_PAYMENT_INTENT_COOKIE_NAME = 'store_payment_intent'
 
 export default defineEventHandler(async (event) => {
+  const stripe = await useStripe(event)
   const body = await readBody(event)
   const { couponCode } = body
 

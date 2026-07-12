@@ -4,11 +4,6 @@ import { requireAdminSession } from '~~/server/utils/auth'
 import { useDB } from '~~/server/database'
 import { restaurantSettings } from '~~/server/database/schema'
 
-const config = useRuntimeConfig()
-const stripe = new Stripe(config.stripeSecretKey, {
-  apiVersion: '2025-06-30.basil'
-})
-
 const scheduleSchema = z.object({
   interval: z.enum(['daily', 'weekly', 'monthly', 'manual']),
   weeklyAnchor: z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']).nullish(),
@@ -17,6 +12,7 @@ const scheduleSchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
+  const stripe = await useStripe(event)
   await requireAdminSession(event)
 
   const db = useDB()

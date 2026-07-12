@@ -36,9 +36,7 @@ export default defineEventHandler(async (event) => {
   // Update Stripe customer profile on connected account
   if (session.user.stripeCustomerId) {
     try {
-      const Stripe = (await import('stripe')).default
-      const config = useRuntimeConfig()
-      const stripe = new Stripe(config.stripeSecretKey, { apiVersion: '2025-06-30.basil' })
+      const stripe = await useStripe(event)
       const profileSettings = await db.select({ stripeAccountId: restaurantSettings.stripeAccountId }).from(restaurantSettings).limit(1).then(r => r[0])
       const stripeOptions = profileSettings?.stripeAccountId ? { stripeAccount: profileSettings.stripeAccountId } : {}
       await stripe.customers.update(session.user.stripeCustomerId, { name, phone: validated.phone || undefined }, stripeOptions)

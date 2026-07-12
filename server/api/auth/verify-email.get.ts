@@ -96,7 +96,7 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    normalizedUser.stripeCustomerId = await getStripeCustomer(verifiedUser.email, settings?.stripeAccountId ?? undefined)
+    normalizedUser.stripeCustomerId = await getStripeCustomer(event, verifiedUser.email, settings?.stripeAccountId ?? undefined)
 
     // Set user session using nuxt-auth-utils
     await setUserSession(event, { user: normalizedUser })

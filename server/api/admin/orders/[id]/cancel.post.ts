@@ -1,4 +1,3 @@
-import Stripe from 'stripe'
 import { eq } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
 import { orders, refunds, restaurantSettings } from '~~/server/database/schema'
@@ -6,12 +5,8 @@ import { requirePermission } from '~~/server/utils/auth'
 import { getStripeOptionsForOrder } from '~~/server/utils/stripeUtils'
 import { sendOrderCancelledEmail } from '~~/server/services/orderEmail'
 
-const config = useRuntimeConfig()
-const stripe = new Stripe(config.stripeSecretKey, {
-  apiVersion: '2025-06-30.basil'
-})
-
 export default defineEventHandler(async (event) => {
+  const stripe = await useStripe(event)
   await requirePermission(event, 'orderEdit')
   const db = useDB()
 
