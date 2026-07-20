@@ -40,6 +40,16 @@ export default defineEventHandler(async (event) => {
   if (!(await verifyPassword(posUser.hashedPin, pin))) {
     throw createError({ statusCode: 401, message: 'Wrong PIN' })
   }
+  // Web-linked admins: re-validate super-admin status so a web demotion
+  // (or the team page's cleanup missing somehow) revokes POS access at once.
+  if (posUser.webUserId) {
+    const webUser = await db.query.users.findFirst({
+      where: (u, { eq: eqOp }) => eqOp(u.id, posUser.webUserId!)
+    })
+    if (!webUser?.isSuperAdmin) {
+      throw createError({ statusCode: 401, message: 'This account is no longer an admin on this restaurant' })
+    }
+  }
   return {
     sessionToken: signPosSession(posUser.id, device.id),
     user: posUserDTO(posUser),

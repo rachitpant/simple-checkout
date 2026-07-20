@@ -1,6 +1,6 @@
-import { eq, or } from 'drizzle-orm'
+import { eq, isNotNull, or } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
-import { users, adminPermissions } from '~~/server/database/schema'
+import { users, adminPermissions, posUsers } from '~~/server/database/schema'
 import { requireSuperAdminSession } from '~~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
@@ -34,5 +34,13 @@ export default defineEventHandler(async (event) => {
     .where(or(eq(users.isSuperAdmin, true), eq(users.isSubAdmin, true), eq(users.isCpa, true)))
     .all()
 
-  return { data: members }
+  // Tag members who also have a POS admin account (web-linked pos_users row)
+  const posAdminRows = await db
+    .select({ webUserId: posUsers.webUserId })
+    .from(posUsers)
+    .where(isNotNull(posUsers.webUserId))
+    .all()
+  const posAdminIds = new Set(posAdminRows.map(r => r.webUserId))
+
+  return { data: members.map(m => ({ ...m, posAdmin: posAdminIds.has(m.id) })) }
 })

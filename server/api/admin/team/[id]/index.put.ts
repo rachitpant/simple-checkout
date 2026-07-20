@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
-import { users, adminPermissions } from '~~/server/database/schema'
+import { users, adminPermissions, posUsers } from '~~/server/database/schema'
 import { requireSuperAdminSession } from '~~/server/utils/auth'
 import { DEFAULT_SUB_ADMIN_PERMISSIONS } from '~~/types'
 
@@ -54,6 +54,12 @@ export default defineEventHandler(async (event) => {
       isCpa: role === 'cpa',
       updatedAt: now
     }).where(eq(users.id, targetId))
+
+    // Demoting a Full Admin deletes their POS admin account outright —
+    // POS access for demoted admins is removal, never a silent downgrade.
+    if (target.isSuperAdmin && role !== 'super_admin') {
+      await db.delete(posUsers).where(eq(posUsers.webUserId, targetId))
+    }
 
     if (role === 'sub_admin') {
       const perms = permissions ?? DEFAULT_SUB_ADMIN_PERMISSIONS

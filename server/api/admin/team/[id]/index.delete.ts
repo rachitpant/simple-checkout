@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
-import { users, adminPermissions, teamInvitations } from '~~/server/database/schema'
+import { users, adminPermissions, posUsers, teamInvitations } from '~~/server/database/schema'
 import { requireSuperAdminSession } from '~~/server/utils/auth'
 
 export default defineEventHandler(async (event) => {
@@ -36,6 +36,9 @@ export default defineEventHandler(async (event) => {
 
   // Clear permissions
   await db.delete(adminPermissions).where(eq(adminPermissions.userId, targetId))
+
+  // Removing a team member also removes their POS admin account entirely
+  await db.delete(posUsers).where(eq(posUsers.webUserId, targetId))
 
   await db.update(users).set({
     isSuperAdmin: false,

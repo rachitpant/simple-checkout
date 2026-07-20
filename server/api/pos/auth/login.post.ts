@@ -26,20 +26,27 @@ export default defineEventHandler(async (event) => {
 
   let posUser = await db.select().from(posUsers).where(eq(posUsers.username, uname)).get()
 
-  if (posUser) {
+  // A web-linked admin row carries no password (only a PIN); such users always
+  // authenticate against their web account — both the first time (row absent)
+  // and every re-login after (e.g. to reset a forgotten PIN).
+  const useWebCredentials = !posUser || (!!posUser.webUserId && !posUser.hashedPassword)
+
+  if (posUser && !useWebCredentials) {
     if (!posUser.isActive || !posUser.hashedPassword) throw invalidCredentialsError
     if (!(await verifyPassword(posUser.hashedPassword, password))) throw invalidCredentialsError
   }
   else {
-    // Super-admin bootstrap path: existing web credentials, superadmin only.
+    // Super-admin path: verify web credentials; must still be a super admin.
     const webUser = await db.query.users.findFirst({
       where: (u, { eq: eqOp }) => eqOp(u.email, uname)
     })
     if (!webUser?.hashedPassword || !webUser.isSuperAdmin) throw invalidCredentialsError
     if (!(await verifyPassword(webUser.hashedPassword, password))) throw invalidCredentialsError
 
-    posUser = await provisionSuperAdminPosUser(webUser)
+    posUser = posUser ?? await provisionSuperAdminPosUser(webUser)
   }
+
+  if (!posUser.isActive) throw invalidCredentialsError
 
   return {
     sessionToken: signPosSession(posUser.id, device.id),

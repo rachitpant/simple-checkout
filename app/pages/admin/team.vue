@@ -16,6 +16,7 @@ interface TeamMember {
   localAccountEmailVerified: boolean
   createdAt: number
   permissions: AdminPermissions | null
+  posAdmin?: boolean
 }
 
 const loading = ref(true)
@@ -110,6 +111,14 @@ function openEdit(m: TeamMember) {
 
 async function submitEdit() {
   if (!editingMember.value) return
+  // Demoting a Full Admin who uses the POS deletes their POS admin account
+  // outright (never a silent downgrade) — make sure that's understood.
+  if (editingMember.value.isSuperAdmin && editingMember.value.posAdmin && editRole.value !== 'super_admin') {
+    const ok = confirm(
+      `${editingMember.value.name} is a POS Admin User. Changing their role from Full Admin will DELETE their POS account and PIN — they will no longer be able to sign in on the restaurant iPad. Continue?`
+    )
+    if (!ok) return
+  }
   saving.value = true
   error.value = ''
   success.value = ''
@@ -144,7 +153,10 @@ async function resendInvite(m: TeamMember) {
 }
 
 async function removeMember(m: TeamMember) {
-  if (!confirm(`Remove ${m.name} (${m.email}) from the team?`)) return
+  const posWarning = m.posAdmin
+    ? `\n\n${m.name} is also a POS Admin User — removing them deletes their POS account and PIN, and they will no longer be able to sign in on the restaurant iPad.`
+    : ''
+  if (!confirm(`Remove ${m.name} (${m.email}) from the team?${posWarning}`)) return
   saving.value = true
   error.value = ''
   try {
@@ -310,6 +322,13 @@ onMounted(fetchMembers)
                 }"
               >
                 {{ ROLE_LABELS[roleOf(m)] }}
+              </span>
+              <span
+                v-if="m.posAdmin"
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800"
+                title="Has a POS admin account on the restaurant iPad"
+              >
+                POS Admin User
               </span>
               <span
                 v-if="!isVerified(m)"

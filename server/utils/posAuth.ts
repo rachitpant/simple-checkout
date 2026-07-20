@@ -119,7 +119,7 @@ export async function provisionSuperAdminPosUser(
   return await db.insert(posUsers).values({
     username: uname,
     displayName: webUser.firstName || webUser.name || 'Owner',
-    role: 'manager',
+    role: 'admin',
     permissions: managerPreset?.permissions ?? '{}',
     webUserId: webUser.id
   }).returning().get()

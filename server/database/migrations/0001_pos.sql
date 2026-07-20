@@ -13,7 +13,7 @@ CREATE TABLE `pos_users` (
 	`created_at` integer DEFAULT (cast(strftime('%s','now') as int)) NOT NULL,
 	`updated_at` integer DEFAULT (cast(strftime('%s','now') as int)) NOT NULL,
 	FOREIGN KEY (`web_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
-	CHECK (`role` IN ('server','cashier','manager'))
+	CHECK (`role` IN ('admin','server','cashier','manager'))
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `pos_users_username_unique` ON `pos_users` (`username`);
