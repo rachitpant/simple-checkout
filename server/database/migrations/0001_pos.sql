@@ -4,7 +4,6 @@ CREATE TABLE `pos_users` (
 	`username` text NOT NULL,
 	`display_name` text NOT NULL,
 	`role` text DEFAULT 'server' NOT NULL,
-	`hashed_password` text,
 	`hashed_pin` text,
 	`permissions` text DEFAULT '{}' NOT NULL,
 	`is_active` integer DEFAULT true NOT NULL,

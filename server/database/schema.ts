@@ -523,7 +523,6 @@ export const posUsers = sqliteTable('pos_users', {
   username: text('username').notNull().unique(),
   displayName: text('display_name').notNull(),
   role: text('role').notNull().default('server'), // 'admin' (web-linked super admin) | 'server' | 'cashier' | 'manager'
-  hashedPassword: text('hashed_password'),
   hashedPin: text('hashed_pin'),
   permissions: text('permissions').notNull().default('{}'), // JSON keys per build contract §4
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
