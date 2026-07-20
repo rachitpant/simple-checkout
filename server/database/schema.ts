@@ -512,3 +512,56 @@ export const pushSubscriptions = sqliteTable('push_subscriptions', {
     .default(sql`(cast(strftime('%s','now') as int))`)
 })
 
+
+// ── POS (GrowdaddyPOS iPad app) ─────────────────────────────────────────────
+// POS staff are separate from web users: only the web super admin signs into
+// the POS with web credentials (auto-provisioned below via webUserId link);
+// everyone else exists solely in pos_users. See growdaddy-pos/docs/BUILD_CONTRACT.md.
+
+export const posUsers = sqliteTable('pos_users', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  username: text('username').notNull().unique(),
+  displayName: text('display_name').notNull(),
+  role: text('role').notNull().default('server'), // 'server' | 'cashier' | 'manager'
+  hashedPassword: text('hashed_password'),
+  hashedPin: text('hashed_pin'),
+  permissions: text('permissions').notNull().default('{}'), // JSON keys per build contract §4
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+  webUserId: integer('web_user_id').references(() => users.id), // set for the super admin's row
+  createdByUserId: integer('created_by_user_id'),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+})
+
+export const posRolePresets = sqliteTable('pos_role_presets', {
+  role: text('role').primaryKey(),
+  permissions: text('permissions').notNull() // JSON, defaults for new users of this role
+})
+
+export const posDevices = sqliteTable('pos_devices', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  pairedByUserId: integer('paired_by_user_id'),
+  trainingMode: integer('training_mode', { mode: 'boolean' }).notNull().default(false),
+  lastSeenAt: integer('last_seen_at', { mode: 'timestamp' }),
+  revokedAt: integer('revoked_at', { mode: 'timestamp' }),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+})
+
+export const posPairingCodes = sqliteTable('pos_pairing_codes', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  codeHash: text('code_hash').notNull().unique(),
+  createdByUserId: integer('created_by_user_id'),
+  expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+  usedAt: integer('used_at', { mode: 'timestamp' }),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+})
