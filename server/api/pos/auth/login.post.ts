@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
-import { posRolePresets, posUsers, users } from '~~/server/database/schema'
-import { posUserDTO, requirePosDevice, signPosSession } from '~~/server/utils/posAuth'
+import { posUsers } from '~~/server/database/schema'
+import { posUserDTO, provisionSuperAdminPosUser, requirePosDevice, signPosSession } from '~~/server/utils/posAuth'
 
 const loginSchema = z.object({
   username: z.string().min(1),
@@ -38,15 +38,7 @@ export default defineEventHandler(async (event) => {
     if (!webUser?.hashedPassword || !webUser.isSuperAdmin) throw invalidCredentialsError
     if (!(await verifyPassword(webUser.hashedPassword, password))) throw invalidCredentialsError
 
-    const managerPreset = await db.select().from(posRolePresets)
-      .where(eq(posRolePresets.role, 'manager')).get()
-    posUser = await db.insert(posUsers).values({
-      username: uname,
-      displayName: webUser.firstName || webUser.name || 'Owner',
-      role: 'manager',
-      permissions: managerPreset?.permissions ?? '{}',
-      webUserId: webUser.id
-    }).returning().get()
+    posUser = await provisionSuperAdminPosUser(webUser)
   }
 
   return {

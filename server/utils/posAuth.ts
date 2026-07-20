@@ -2,7 +2,7 @@ import { createHmac, createHash, randomBytes } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 import { useDB } from '~~/server/database'
-import { posDevices, posUsers } from '~~/server/database/schema'
+import { posDevices, posRolePresets, posUsers } from '~~/server/database/schema'
 
 // Bearer <deviceToken> identifies the paired iPad; X-POS-User carries the
 // signed staff session. See growdaddy-pos/docs/BUILD_CONTRACT.md §1.
@@ -75,6 +75,54 @@ export async function requirePosUser(event: H3Event): Promise<{ device: PosDevic
     throw createError({ statusCode: 401, message: 'Sign in required' })
   }
   return { device, posUser }
+}
+
+/// Short-lived one-time token bridging OAuth (browser) back into the app.
+/// Signed with the same secret; distinct `k` tag so it can't be replayed
+/// as a session token.
+export function signPosExchangeToken(posUserId: number): string {
+  const payload = Buffer.from(JSON.stringify({
+    k: 'pos-oauth-exchange',
+    u: posUserId,
+    exp: Math.floor(Date.now() / 1000) + 120
+  })).toString('base64url')
+  const sig = createHmac('sha256', secret()).update(payload).digest('base64url')
+  return `${payload}.${sig}`
+}
+
+export function verifyPosExchangeToken(token: string): number | null {
+  const [payload, sig] = token.split('.')
+  if (!payload || !sig) return null
+  const expected = createHmac('sha256', secret()).update(payload).digest('base64url')
+  if (sig !== expected) return null
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString())
+    if (data.k !== 'pos-oauth-exchange' || typeof data.u !== 'number') return null
+    if (data.exp < Math.floor(Date.now() / 1000)) return null
+    return data.u
+  }
+  catch { return null }
+}
+
+/// The web SUPER ADMIN is also a POS user: first sign-in (password or
+/// Google) auto-provisions their linked pos_users row with the manager
+/// preset. Shared by /auth/login and the OAuth callback branch.
+export async function provisionSuperAdminPosUser(
+  webUser: { id: number, email: string, firstName?: string | null, name?: string | null }
+): Promise<PosUserRow> {
+  const db = useDB()
+  const uname = webUser.email.toLowerCase()
+  const existing = await db.select().from(posUsers).where(eq(posUsers.username, uname)).get()
+  if (existing) return existing
+  const managerPreset = await db.select().from(posRolePresets)
+    .where(eq(posRolePresets.role, 'manager')).get()
+  return await db.insert(posUsers).values({
+    username: uname,
+    displayName: webUser.firstName || webUser.name || 'Owner',
+    role: 'manager',
+    permissions: managerPreset?.permissions ?? '{}',
+    webUserId: webUser.id
+  }).returning().get()
 }
 
 export function posUserDTO(row: PosUserRow) {

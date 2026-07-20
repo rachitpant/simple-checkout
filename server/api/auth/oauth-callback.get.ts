@@ -11,6 +11,7 @@ import { sendVerifyUserEmail } from '~~/server/services/verifyUserEmail'
 import { generateVerificationToken, generateVerificationUrl } from '~~/server/utils/emailVerification'
 import type { User } from '#auth-utils'
 import { adminRedirectUrl, loadUserWithPermissions } from '~~/server/utils/auth'
+import { provisionSuperAdminPosUser, signPosExchangeToken } from '~~/server/utils/posAuth'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -107,6 +108,20 @@ export default defineEventHandler(async (event) => {
   })
 
   const redirectPath = typeof redirect === 'string' ? redirect : '/order'
+
+  // GrowdaddyPOS branch: the iPad starts OAuth with state=/pos. Only web
+  // SUPER ADMINS may enter the POS this way; on success we hand a short-lived
+  // one-time exchange token back to the app via its custom URL scheme.
+  if (redirectPath === '/pos') {
+    if (!(normalizedUser.emailVerified || finalUser?.emailVerified)) {
+      return sendRedirect(event, 'growdaddypos://oauth?error=email-unverified')
+    }
+    if (!finalUser?.isSuperAdmin) {
+      return sendRedirect(event, 'growdaddypos://oauth?error=not-superadmin')
+    }
+    const posUser = await provisionSuperAdminPosUser(finalUser)
+    return sendRedirect(event, `growdaddypos://oauth?token=${signPosExchangeToken(posUser.id)}`)
+  }
 
   // Handle email verification
   if (normalizedUser.emailVerified || finalUser?.emailVerified) {
