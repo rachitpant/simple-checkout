@@ -31,3 +31,6 @@ dist-ssr
 
 docs/live-docs/
 .playwright-mcp/
+
+# Local test-deployment config
+wrangler.test.jsonc
