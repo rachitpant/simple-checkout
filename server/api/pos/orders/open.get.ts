@@ -18,16 +18,18 @@ export default defineEventHandler(async (event) => {
     const pickup = o.pickupTime
       ? new Date(o.pickupTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
       : null
+    let tables: string[] = []
+    try { tables = o.tables ? JSON.parse(o.tables) : [] } catch { tables = [] }
     return {
       id: o.id,
       displayId: o.displayOrderId ?? `#${o.id}`,
       source: o.orderType === 'online'
         ? (pickup ? `Online · pickup ${pickup}` : 'Online')
-        : 'Onsite',
+        : (o.name || 'Onsite'),
       byName: null,
       status: o.status,
       total: o.orderTotal,
-      tables: [],
+      tables,
       guests: null,
       ageMinutes: Math.max(0, Math.round((now - new Date(o.createdAt).getTime()) / 60000)),
       isOnline: o.orderType === 'online'

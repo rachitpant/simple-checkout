@@ -169,6 +169,9 @@ export const orders = sqliteTable('orders', {
   name: text('name').notNull(),
   paymentIntentId: text('payment_intent_id').unique(),
   displayOrderId: text('display_order_id'),
+  tables: text('tables'), // POS dine-in: JSON array of table labels
+  guests: integer('guests'), // POS dine-in: guest count
+  paymentMethod: text('payment_method'), // POS tender: 'card' | 'cash'
   errorMessage: text('error_message'),
   adminDiscount: real('admin_discount').notNull().default(0),
   isEdited: integer('is_edited', { mode: 'boolean' }).notNull().default(false),
@@ -564,3 +567,35 @@ export const posPairingCodes = sqliteTable('pos_pairing_codes', {
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
 })
+
+// POS floor plan (build contract M03). Zones group floor items; items are
+// tables (label + seats + shape) or partitions (decorative walls). Occupancy
+// is derived at read time from open orders that carry a table label.
+export const posZones = sqliteTable('pos_zones', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+})
+
+export const posFloorItems = sqliteTable('pos_floor_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  zoneId: integer('zone_id').notNull().references(() => posZones.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull().default('table'), // 'table' | 'partition'
+  label: text('label'),
+  x: integer('x').notNull(),
+  y: integer('y').notNull(),
+  width: integer('width').notNull(),
+  height: integer('height').notNull(),
+  shape: text('shape').notNull().default('rect'), // 'rect' | 'round'
+  seats: integer('seats').notNull().default(4),
+  sortOrder: integer('sort_order').notNull().default(0)
+}, table => [
+  index('idx_pos_floor_items_zone').on(table.zoneId),
+  check('valid_floor_item', sql`${table.kind} IN ('table','partition') AND ${table.shape} IN ('rect','round')`)
+])
