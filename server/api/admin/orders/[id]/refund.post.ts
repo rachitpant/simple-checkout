@@ -5,6 +5,7 @@ import { useDB } from '~~/server/database'
 import { requirePermission } from '~~/server/utils/auth'
 import { sendManualRefundEmail } from '~~/server/services/orderEmail'
 import { getStripeOptionsForOrder } from '~~/server/utils/stripeUtils'
+import { logOrderEvent, webActor } from '~~/server/utils/orderAudit'
 
 const refundSchema = z.object({
   amount: z.number().positive(),
@@ -13,7 +14,8 @@ const refundSchema = z.object({
 
 export default defineEventHandler(async (event) => {
   const stripe = await useStripe(event)
-  await requirePermission(event, 'orderRefund')
+  const { user } = await requirePermission(event, 'orderRefund')
+  const actor = webActor(user)
   const db = useDB()
 
   try {
@@ -91,7 +93,12 @@ export default defineEventHandler(async (event) => {
           refundReference: stripeRefundId,
           source: 'manual',
           reason: finalReason,
+          actorId: actor.actorId,
+          actorName: actor.actorName,
           refundInitiatedOn: new Date()
+        })
+        await logOrderEvent(db, orderId, actor, 'refund_issued', {
+          detail: { amount: refund.amount / 100, source: 'manual', reason: finalReason, stripeRefundId }, amount: -(refund.amount / 100)
         })
 
         refundProcessed = true
@@ -127,6 +134,9 @@ export default defineEventHandler(async (event) => {
           updatedAt: new Date()
         })
         .where(eq(orders.id, orderId))
+      await logOrderEvent(db, orderId, actor, 'status_changed', {
+        detail: { from: order.status, to: newOrderStatus }
+      })
     }
 
     // Send refund notification email

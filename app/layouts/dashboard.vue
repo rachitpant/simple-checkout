@@ -89,6 +89,7 @@ useOrderUpdates((data) => {
           <nav class="flex-1 px-3 space-y-1">
             <NavItem to="/admin" icon="home">Dashboard</NavItem>
             <NavItem to="/admin/orders" icon="shopping-cart">Orders</NavItem>
+            <NavItem to="/admin/audit" icon="clock">Activity</NavItem>
             <NavItem v-if="canEditMenu" to="/admin/inventory" icon="cube">Menu</NavItem>
             <NavItem v-if="canViewCustomers" to="/admin/customers" icon="users">Customers</NavItem>
             <NavItem v-if="canManageCoupons" to="/admin/coupons" icon="ticket">Coupons</NavItem>

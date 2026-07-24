@@ -68,9 +68,18 @@ const refundReason = ref<string>('')
 const totalOrderRefunds = computed(() => refunds.value.reduce((sum, r) => sum + r.amount, 0))
 const hasRefunds = computed(() => refunds.value.length > 0)
 
+// The amount actually charged. orderTotal used to equal the original charge, but
+// a POS edit can reduce orderTotal below what was collected (amount_collected
+// snapshots the original charge). collectedTotal is that true charged amount;
+// fall back to orderTotal when nothing was collected (e.g. unpaid onsite).
+const chargedAmount = computed(() => {
+  const collected = order.value?.payment?.collectedTotal ?? 0
+  return collected > 0 ? collected : (order.value?.orderTotal ?? 0)
+})
+
 const remainingBalance = computed(() => {
   if (!order.value) return 0
-  return order.value.orderTotal - totalOrderRefunds.value
+  return chargedAmount.value - totalOrderRefunds.value
 })
 
 const fetchRefunds = async () => {
@@ -545,15 +554,63 @@ definePageMeta({ layout: 'dashboard' })
                   ${{ order.tipAmount.toFixed(2) }}
                 </td>
               </tr>
-              <!-- orderTotal = original Stripe charge, never overwritten -->
+              <!-- "Total" for a live order; "Originally Charged" once refunds
+                   exist — which must be the amount actually collected, not
+                   orderTotal (a POS edit can reduce orderTotal below the charge). -->
               <tr class="border-t-2 border-gray-300">
                 <td colspan="3" class="px-4 py-3 text-right font-semibold text-gray-900">
                   {{ hasRefunds ? 'Originally Charged:' : 'Total:' }}
                 </td>
                 <td class="px-4 py-3 font-semibold text-gray-900">
-                  ${{ order.orderTotal.toFixed(2) }}{{ order.orderTotal === 0.5 ? ' (min)' : '' }}
+                  ${{ (hasRefunds ? chargedAmount : order.orderTotal).toFixed(2) }}{{ order.orderTotal === 0.5 ? ' (min)' : '' }}
                 </td>
               </tr>
+              <!-- Payment breakdown — shows what was actually collected vs. the
+                   current total. A POS add-on to a paid online order leaves a
+                   balance due; a counter payment closes it out. Only rendered
+                   when the split is meaningful (add-on balance or counter pay). -->
+              <template v-if="order.payment?.hasAddOnBalance || order.payment?.hasRefundOwed || (order.payment?.posPayments?.length ?? 0) > 0">
+                <tr v-if="order.payment && order.payment.paidOnline > 0" class="bg-green-50">
+                  <td colspan="3" class="px-4 py-2 text-right text-sm text-gray-500">
+                    Paid online:
+                  </td>
+                  <td class="px-4 py-2 text-sm text-green-700">
+                    ${{ order.payment.paidOnline.toFixed(2) }}
+                  </td>
+                </tr>
+                <tr v-if="order.payment && order.payment.paidAtCounter > 0" class="bg-green-50">
+                  <td colspan="3" class="px-4 py-2 text-right text-sm text-gray-500">
+                    Paid at counter:
+                  </td>
+                  <td class="px-4 py-2 text-sm text-green-700">
+                    ${{ order.payment.paidAtCounter.toFixed(2) }}
+                  </td>
+                </tr>
+                <tr v-if="order.payment?.hasAddOnBalance" class="bg-amber-50 border-t border-amber-200">
+                  <td colspan="3" class="px-4 py-3 text-right font-semibold text-amber-800">
+                    Balance Due:
+                  </td>
+                  <td class="px-4 py-3 font-bold text-amber-800 text-base">
+                    ${{ order.payment.balanceDue.toFixed(2) }}
+                  </td>
+                </tr>
+                <tr v-else-if="order.payment?.hasRefundOwed" class="bg-red-50 border-t border-red-200">
+                  <td colspan="3" class="px-4 py-3 text-right font-semibold text-red-800">
+                    Refund due (over-collected):
+                  </td>
+                  <td class="px-4 py-3 font-bold text-red-700 text-base">
+                    -${{ order.payment.refundOwed.toFixed(2) }}
+                  </td>
+                </tr>
+                <tr v-else-if="order.payment?.fullyPaid" class="bg-green-50 border-t border-green-200">
+                  <td colspan="3" class="px-4 py-3 text-right font-semibold text-green-800">
+                    Paid in full
+                  </td>
+                  <td class="px-4 py-3 font-semibold text-green-800">
+                    ${{ order.payment.collectedTotal.toFixed(2) }}
+                  </td>
+                </tr>
+              </template>
               <!-- Refunds section — visually separated -->
               <template v-if="hasRefunds">
                 <tr class="bg-red-50">
@@ -566,10 +623,10 @@ definePageMeta({ layout: 'dashboard' })
                 </tr>
                 <tr class="bg-red-50 border-t border-red-200">
                   <td colspan="3" class="px-4 py-3 text-right font-semibold text-gray-900">
-                    Balance Amount:
+                    Net kept by restaurant:
                   </td>
                   <td class="px-4 py-3 font-bold text-gray-900 text-base">
-                    ${{ (order.orderTotal - totalOrderRefunds).toFixed(2) }}
+                    ${{ (chargedAmount - totalOrderRefunds).toFixed(2) }}
                   </td>
                 </tr>
               </template>

@@ -5,6 +5,7 @@ import { useDB } from '~~/server/database'
 import { orders, orderItems, menuItems } from '~~/server/database/schema'
 import { requirePosUser } from '~~/server/utils/posAuth'
 import { calculateTaxes } from '~~/server/utils/taxCalculation'
+import { logOrderEvent, posActor } from '~~/server/utils/orderAudit'
 
 // POS-created onsite orders. Placing an order = it's in the kitchen
 // (status 'preparing'); payment happens later at tender. Totals and tax are
@@ -32,7 +33,7 @@ const bodySchema = z.object({
 const round2 = (n: number) => Math.round(n * 100) / 100
 
 export default defineEventHandler(async (event) => {
-  await requirePosUser(event)
+  const { device, posUser } = await requirePosUser(event)
 
   const parsed = bodySchema.safeParse(await readBody(event))
   if (!parsed.success) {
@@ -102,6 +103,16 @@ export default defineEventHandler(async (event) => {
     }) as BatchItem<'sqlite'>
   })
   await db.batch(itemInserts as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]])
+
+  // Audit: the order enters the kitchen the moment it's placed on the POS.
+  await logOrderEvent(db, newOrder.id, posActor(device, posUser), 'placed', {
+    detail: {
+      service,
+      name,
+      items: items.map(l => ({ menuItemId: l.menuItemId, name: byId.get(l.menuItemId)!.name, qty: l.quantity, price: byId.get(l.menuItemId)!.price }))
+    },
+    amount: orderTotal
+  })
 
   return {
     id: newOrder.id,

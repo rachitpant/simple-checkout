@@ -1,17 +1,19 @@
 import { asc } from 'drizzle-orm'
 import { useDB } from '~~/server/database'
-import { posZones, posFloorItems } from '~~/server/database/schema'
+import { posZones, posFloorItems, posTableTypes } from '~~/server/database/schema'
 import { requirePosUser } from '~~/server/utils/posAuth'
 
-// Floor plan for the POS: zones each with their tables + partitions.
+// Floor plan for the POS: zones each with their tables + partitions, plus the
+// table-type library the Arrange palette draws from.
 // See growdaddy-pos/docs/BUILD_CONTRACT.md M03.
 export default defineEventHandler(async (event) => {
   await requirePosUser(event)
   const db = useDB()
 
-  const [zones, items] = await Promise.all([
+  const [zones, items, types] = await Promise.all([
     db.select().from(posZones).orderBy(asc(posZones.sortOrder)).all(),
-    db.select().from(posFloorItems).orderBy(asc(posFloorItems.sortOrder)).all()
+    db.select().from(posFloorItems).orderBy(asc(posFloorItems.sortOrder)).all(),
+    db.select().from(posTableTypes).orderBy(asc(posTableTypes.sortOrder)).all()
   ])
 
   const byZone = new Map<number, typeof items>()
@@ -34,6 +36,9 @@ export default defineEventHandler(async (event) => {
         shape: it.shape,
         seats: it.seats
       }))
+    })),
+    types: types.map(t => ({
+      id: t.id, name: t.name, width: t.width, height: t.height, shape: t.shape, seats: t.seats
     }))
   }
 })

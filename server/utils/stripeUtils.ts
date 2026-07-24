@@ -41,13 +41,13 @@ export async function getStripeCustomer(event: H3Event, email: string, stripeAcc
   return newCustomer.id
 }
 
-// Resolves stripeOptions for an order: uses order's saved stripeAccountId if present,
-// falls back to current restaurantSettings (handles account switches).
+// Resolves stripeOptions for an order. Single-tenant, single connected account:
+// the restaurant's current settings account is authoritative (order.stripeAccountId
+// only ever mirrored it — verified 0 divergence). Falls back to the order's saved
+// value only if settings somehow lacks one.
 export async function getStripeOptionsForOrder(order: { stripeAccountId?: string | null }): Promise<{ stripeAccount: string } | {}> {
-  if (order.stripeAccountId) {
-    return { stripeAccount: order.stripeAccountId }
-  }
   const settings = await useDB().select({ stripeAccountId: restaurantSettings.stripeAccountId })
     .from(restaurantSettings).limit(1).then(r => r[0])
-  return settings?.stripeAccountId ? { stripeAccount: settings.stripeAccountId } : {}
+  const account = settings?.stripeAccountId || order.stripeAccountId
+  return account ? { stripeAccount: account } : {}
 }

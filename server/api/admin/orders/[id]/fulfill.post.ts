@@ -3,6 +3,7 @@ import { useDB } from '~~/server/database'
 import { orders, restaurantSettings } from '~~/server/database/schema'
 import { requireAdminSession } from '~~/server/utils/auth'
 import { sendOrderPreparingEmail, sendOrderReadyEmail } from '~~/server/services/orderEmail'
+import { logOrderEvent, webActor } from '~~/server/utils/orderAudit'
 import { getRestaurantTimezone } from '~~/server/utils/timezone'
 import { format } from 'date-fns'
 import { TZDate } from '@date-fns/tz'
@@ -21,7 +22,7 @@ function formatOrderPickupTime(pickupTime: Date | null | undefined, timezone: st
 }
 
 export default defineEventHandler(async (event) => {
-  await requireAdminSession(event)
+  const { user } = await requireAdminSession(event)
   const db = useDB()
 
   const orderId = parseInt(getRouterParam(event, 'id') as string)
@@ -36,10 +37,18 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, message: `Invalid status: ${status}` })
   }
 
+  const prev = await db.select({ status: orders.status }).from(orders).where(eq(orders.id, orderId)).get()
+
   await db
     .update(orders)
     .set({ status, updatedAt: new Date() })
     .where(eq(orders.id, orderId))
+
+  if (prev && prev.status !== status) {
+    await logOrderEvent(db, orderId, webActor(user), 'status_changed', {
+      detail: { from: prev.status, to: status }
+    })
+  }
 
   // Send status emails for preparing and ready states
   if (status === 'preparing' || status === 'ready') {

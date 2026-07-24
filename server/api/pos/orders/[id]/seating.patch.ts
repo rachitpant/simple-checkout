@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { useDB } from '~~/server/database'
 import { orders } from '~~/server/database/schema'
 import { requirePosUser } from '~~/server/utils/posAuth'
+import { logOrderEvent, posActor } from '~~/server/utils/orderAudit'
 
 // Persist dine-in seating immediately (table assignment, convert to takeout,
 // guest count) — WITHOUT touching items, totals or kitchen status. Unlike menu
@@ -13,7 +14,7 @@ const bodySchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
-  const { posUser } = await requirePosUser(event)
+  const { device, posUser } = await requirePosUser(event)
   let perms: Record<string, boolean> = {}
   try { perms = JSON.parse(posUser.permissions) } catch { /* empty */ }
   if (posUser.role !== 'admin' && !perms.editPlaced) {
@@ -34,13 +35,33 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 409, message: "Seating only applies to onsite orders" })
   }
 
+  let oldTables: string[] = []
+  try {
+    oldTables = order.tables ? JSON.parse(order.tables) : []
+  }
+  catch { oldTables = [] }
+  const oldGuests = order.guests ?? null
+  const newGuests = guests ?? null
+
   const name = tables.length ? `Table ${tables.join('+')}` : 'Takeout'
   await db.update(orders).set({
     tables: tables.length ? JSON.stringify(tables) : null,
-    guests: guests ?? null,
+    guests: newGuests,
     name,
     updatedAt: new Date()
   }).where(eq(orders.id, id)).run()
 
-  return { ok: true, tables, guests: guests ?? null }
+  // Audit only real seating changes (this endpoint commits on every save).
+  const tablesChanged = JSON.stringify(oldTables) !== JSON.stringify(tables)
+  const guestsChanged = oldGuests !== newGuests
+  if (tablesChanged || guestsChanged) {
+    await logOrderEvent(db, id, posActor(device, posUser), 'tables_changed', {
+      detail: {
+        ...(tablesChanged ? { tables: { from: oldTables, to: tables } } : {}),
+        ...(guestsChanged ? { guests: { from: oldGuests, to: newGuests } } : {})
+      }
+    })
+  }
+
+  return { ok: true, tables, guests: newGuests }
 })

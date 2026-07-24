@@ -126,8 +126,22 @@ export interface ServiceChargeTaxCategoryWithOverrides extends ServiceChargeTaxC
 }
 
 // Extended order type with related data
+export interface OrderPaymentSummary {
+  paidOnline: number
+  paidAtCounter: number
+  collectedTotal: number
+  refunded: number
+  balanceDue: number
+  refundOwed: number
+  fullyPaid: boolean
+  posPayments: { method: string, amount: number }[]
+  hasAddOnBalance: boolean
+  hasRefundOwed: boolean
+}
+
 export interface OrderWithItems extends Order {
   items: OrderItem[]
+  payment?: OrderPaymentSummary
 }
 
 // Menu item with attached filters for public menu API

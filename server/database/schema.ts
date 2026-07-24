@@ -172,6 +172,7 @@ export const orders = sqliteTable('orders', {
   tables: text('tables'), // POS dine-in: JSON array of table labels
   guests: integer('guests'), // POS dine-in: guest count
   paymentMethod: text('payment_method'), // POS tender: 'card' | 'cash'
+  amountCollected: real('amount_collected'), // POS: total collected so far (nil = derive from status)
   errorMessage: text('error_message'),
   adminDiscount: real('admin_discount').notNull().default(0),
   isEdited: integer('is_edited', { mode: 'boolean' }).notNull().default(false),
@@ -220,6 +221,7 @@ export const orderItems = sqliteTable('order_items', {
   taxDetails: text('tax_details'), // JSON: [{ categoryName, rate, taxAmount }]
   tipTaxDetails: text('tip_tax_details'), // JSON: per-category tax breakdown on voluntary tip for this item
   serviceChargeTaxDetails: text('service_charge_tax_details'), // JSON: per-category tax breakdown on service charge for this item
+  addedAt: integer('added_at', { mode: 'timestamp' }), // set when a POS add-on inserted this line after placement; null = original
   createdAt: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`),
@@ -239,6 +241,9 @@ export const refunds = sqliteTable('refunds', {
   reason: text('reason'),
   source: text('source').notNull().default('manual'), // 'edit' | 'manual' | 'cancel'
   arn: text('arn'),
+  actorId: integer('actor_id'), // pos_users.id / users.id who issued it (null = system/customer-facing)
+  actorName: text('actor_name'), // snapshot so attribution survives user deletion
+  posPaymentId: integer('pos_payment_id'), // pos_payments row this refund reverses (null = online/order-level charge)
   refundInitiatedOn: integer('created_at', { mode: 'timestamp' })
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
@@ -582,6 +587,52 @@ export const posZones = sqliteTable('pos_zones', {
     .notNull()
     .default(sql`(cast(strftime('%s','now') as int))`)
 })
+
+export const posPayments = sqliteTable('pos_payments', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  orderId: integer('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  method: text('method').notNull(), // 'card' | 'cash'
+  amount: real('amount').notNull(),
+  posUserId: integer('pos_user_id'), // who collected it
+  collectedByName: text('collected_by_name'), // snapshot so attribution survives user deletion
+  stripePaymentIntentId: text('stripe_payment_intent_id'), // Terminal charge (null for cash); refunds target this
+  stripeChargeId: text('stripe_charge_id'),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, table => [index('idx_pos_payments_order').on(table.orderId)])
+
+// Append-only audit trail for an order's lifecycle. Both the web admin and the
+// POS write here so there is one timeline per order. Never updated or deleted;
+// actor_name is a snapshot taken at write time so history survives user deletion.
+export const orderEvents = sqliteTable('order_events', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  orderId: integer('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  actorType: text('actor_type').notNull(), // 'pos_user' | 'web_user' | 'customer' | 'system'
+  actorId: integer('actor_id'), // pos_users.id / users.id (null for customer/system)
+  actorName: text('actor_name'), // snapshot, e.g. "Maya · Server"
+  action: text('action').notNull(), // 'placed' | 'items_added' | 'items_removed' | 'qty_changed' | 'payment_collected' | 'refund_issued' | 'status_changed' | 'tables_changed'
+  detail: text('detail'), // JSON payload specific to the action
+  amount: real('amount'), // optional signed money delta (payments/refunds)
+  deviceId: integer('device_id'), // which iPad (null for web/system)
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .notNull()
+    .default(sql`(cast(strftime('%s','now') as int))`)
+}, table => [index('idx_order_events_order').on(table.orderId)])
+
+// Table library: reusable table-type templates the Arrange palette places
+// instances of. Seeded with the five standard types (migration 0011).
+export const posTableTypes = sqliteTable('pos_table_types', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  width: integer('width').notNull(),
+  height: integer('height').notNull(),
+  shape: text('shape').notNull().default('rect'), // 'rect' | 'round'
+  seats: integer('seats').notNull().default(4),
+  sortOrder: integer('sort_order').notNull().default(0)
+}, table => [
+  check('valid_table_type', sql`${table.shape} IN ('rect','round')`)
+])
 
 export const posFloorItems = sqliteTable('pos_floor_items', {
   id: integer('id').primaryKey({ autoIncrement: true }),

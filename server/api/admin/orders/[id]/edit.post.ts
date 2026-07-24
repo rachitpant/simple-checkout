@@ -1,10 +1,11 @@
 import { eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { useDB } from '~~/server/database'
-import { orders, orderItems, refunds, coupons, restaurantSettings } from '~~/server/database/schema'
+import { orders, orderItems, refunds, coupons, restaurantSettings, menuItems } from '~~/server/database/schema'
 import { requirePermission } from '~~/server/utils/auth'
 import { sendOrderUpdatedEmail } from '~~/server/services/orderEmail'
 import { getStripeOptionsForOrder } from '~~/server/utils/stripeUtils'
+import { logOrderEvent, webActor } from '~~/server/utils/orderAudit'
 
 const editSchema = z.object({
   reason: z.enum(['kitchen', 'customer']),
@@ -31,7 +32,7 @@ function scaleJsonAmounts(json: string | null | undefined, ratio: number): strin
 
 export default defineEventHandler(async (event) => {
   const stripe = await useStripe(event)
-  await requirePermission(event, 'orderEdit')
+  const { user } = await requirePermission(event, 'orderEdit')
   const db = useDB()
 
   const orderId = parseInt(getRouterParam(event, 'id') as string)
@@ -185,6 +186,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Persist refund record
+  const actor = webActor(user)
   if (refundAmount >= 0.01) {
     await db.insert(refunds).values({
       orderId,
@@ -192,6 +194,8 @@ export default defineEventHandler(async (event) => {
       refundReference: stripeRefundId,
       source: 'edit',
       reason: `Restaurant updated the order - ${reason === 'kitchen' ? 'Kitchen unavailability' : 'Customer requested'}${note ? ` (${note})` : ''}`,
+      actorId: actor.actorId,
+      actorName: actor.actorName,
       refundInitiatedOn: new Date()
     })
   }
@@ -212,6 +216,24 @@ export default defineEventHandler(async (event) => {
         updatedAt: new Date()
       }).where(eq(orderItems.id, item.id))
     }
+  }
+
+  // Audit trail: record which lines this web edit removed / reduced, and the
+  // refund it triggered, attributed to the signed-in admin. Web edits can only
+  // decrease, so there is never an items_added here.
+  const nameRows = await db.select({ id: menuItems.id, name: menuItems.name }).from(menuItems)
+    .where(inArray(menuItems.id, [...new Set(currentItems.map(i => i.menuItemId))])).all()
+  const nameById = new Map(nameRows.map(r => [r.id, r.name]))
+  const removedLines = currentItems.filter(i => editMap.get(i.id) === 0)
+    .map(i => ({ menuItemId: i.menuItemId, name: nameById.get(i.menuItemId) ?? `Item ${i.menuItemId}`, qty: i.quantity }))
+  const changedLines = currentItems.filter(i => editMap.has(i.id) && editMap.get(i.id)! !== 0 && editMap.get(i.id)! !== i.quantity)
+    .map(i => ({ menuItemId: i.menuItemId, name: nameById.get(i.menuItemId) ?? `Item ${i.menuItemId}`, from: i.quantity, to: editMap.get(i.id)! }))
+  if (removedLines.length) await logOrderEvent(db, orderId, actor, 'items_removed', { detail: { items: removedLines } })
+  if (changedLines.length) await logOrderEvent(db, orderId, actor, 'qty_changed', { detail: { items: changedLines } })
+  if (refundAmount >= 0.01) {
+    await logOrderEvent(db, orderId, actor, 'refund_issued', {
+      detail: { amount: refundAmount, source: 'edit', reason, note: note || null, stripeRefundId }, amount: -refundAmount
+    })
   }
 
   // Update order

@@ -38,26 +38,42 @@ export default defineEventHandler(async (event) => {
   if (!parsed.success) throw createError({ statusCode: 400, message: 'Invalid floor layout: ' + parsed.error.issues[0]?.message })
 
   const db = useDB()
+
+  // Safety: never let an empty layout overwrite a saved one. A client that saves
+  // before the floor has loaded (e.g. a failed GET) would otherwise wipe every
+  // table. If the incoming layout has no items but the DB already has some,
+  // refuse rather than destroy the saved plan.
+  const incomingItems = parsed.data.zones.reduce((s, z) => s + z.items.length, 0)
+  if (incomingItems === 0) {
+    const existing = await db.select({ id: posFloorItems.id }).from(posFloorItems).limit(1).all()
+    if (existing.length > 0) {
+      throw createError({ statusCode: 409, message: 'Refusing to overwrite the saved floor with an empty layout — reload the floor and try again.' })
+    }
+  }
+
   // Full replace. Delete items first (FK), then zones, then reinsert.
   await db.delete(posFloorItems).run()
   await db.delete(posZones).run()
 
+  // D1 caps bound parameters per statement (~100); each item is ~10 columns, so
+  // inserting all items at once fails once a zone has ~10+ tables. Chunk the
+  // inserts to stay well under the limit.
+  const ITEM_CHUNK = 8
   for (const [zi, zone] of parsed.data.zones.entries()) {
     const inserted = await db.insert(posZones)
       .values({ name: zone.name, sortOrder: zone.sortOrder || zi })
       .returning().get()
-    if (zone.items.length > 0) {
-      await db.insert(posFloorItems).values(
-        zone.items.map((it, i) => ({
-          zoneId: inserted.id,
-          kind: it.kind,
-          label: it.kind === 'table' ? (it.label || `T${i + 1}`) : null,
-          x: r(it.x), y: r(it.y), width: r(it.width), height: r(it.height),
-          shape: it.shape,
-          seats: it.seats,
-          sortOrder: i
-        }))
-      ).run()
+    const rows = zone.items.map((it, i) => ({
+      zoneId: inserted.id,
+      kind: it.kind,
+      label: it.kind === 'table' ? (it.label || `T${i + 1}`) : null,
+      x: r(it.x), y: r(it.y), width: r(it.width), height: r(it.height),
+      shape: it.shape,
+      seats: it.seats,
+      sortOrder: i
+    }))
+    for (let k = 0; k < rows.length; k += ITEM_CHUNK) {
+      await db.insert(posFloorItems).values(rows.slice(k, k + ITEM_CHUNK)).run()
     }
   }
 

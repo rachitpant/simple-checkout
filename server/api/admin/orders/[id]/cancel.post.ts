@@ -4,10 +4,12 @@ import { orders, refunds, restaurantSettings } from '~~/server/database/schema'
 import { requirePermission } from '~~/server/utils/auth'
 import { getStripeOptionsForOrder } from '~~/server/utils/stripeUtils'
 import { sendOrderCancelledEmail } from '~~/server/services/orderEmail'
+import { logOrderEvent, webActor } from '~~/server/utils/orderAudit'
 
 export default defineEventHandler(async (event) => {
   const stripe = await useStripe(event)
-  await requirePermission(event, 'orderEdit')
+  const { user } = await requirePermission(event, 'orderEdit')
+  const actor = webActor(user)
   const db = useDB()
 
   try {
@@ -64,7 +66,12 @@ export default defineEventHandler(async (event) => {
           refundReference: refund.id,
           source: 'cancel',
           reason: 'Order cancelled by admin',
+          actorId: actor.actorId,
+          actorName: actor.actorName,
           refundInitiatedOn: new Date()
+        })
+        await logOrderEvent(db, orderId, actor, 'refund_issued', {
+          detail: { amount: refund.amount / 100, source: 'cancel', reason: 'Order cancelled by admin', stripeRefundId: refund.id }, amount: -(refund.amount / 100)
         })
 
         refundProcessed = true
@@ -85,6 +92,9 @@ export default defineEventHandler(async (event) => {
         updatedAt: new Date()
       })
       .where(eq(orders.id, orderId))
+    await logOrderEvent(db, orderId, actor, 'status_changed', {
+      detail: { from: order.status, to: 'cancelled' }
+    })
 
     // Send cancellation email if customer email exists
     if (order.email) {

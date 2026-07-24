@@ -7,6 +7,7 @@ import { useDB } from '~~/server/database'
 import { orders, orderItems, menuItems, users, refunds, pendingCarts, restaurantSettings } from '~~/server/database/schema'
 import { sendOrderConfirmationEmail, formatSelectedOptions, formatPickupTime } from '~~/server/services/orderEmail'
 import { incrementCouponUsage } from '~~/server/utils/couponUtils'
+import { logOrderEvent } from '~~/server/utils/orderAudit'
 import type { PendingCartItem } from '~~/types'
 
 /**
@@ -364,6 +365,22 @@ async function handlePaymentSuccess(event: H3Event, paymentIntent: Stripe.Paymen
       // Execute all order items in batch
       await db.batch([orderItemsInserts[0], ...orderItemsInserts.slice(1)])
 
+      // Audit: the customer's online checkout is the start of this order's
+      // timeline. Never let a logging failure fail the webhook (Stripe retries).
+      try {
+        await logOrderEvent(db, newOrder.id, { actorType: 'customer', actorId: null, actorName: customerName || 'Online customer' }, 'placed', {
+          detail: {
+            service: 'online',
+            name: customerName || null,
+            items: cartItems.map(ci => ({ menuItemId: ci.menuItemId, name: menuItemMap.get(ci.menuItemId)?.name, qty: ci.quantity, price: ci.price }))
+          },
+          amount: newOrder.orderTotal ?? paymentIntent.amount / 100
+        })
+      }
+      catch (auditError) {
+        console.error('Failed to write placed audit event:', auditError)
+      }
+
       // Clean up pending cart now that order is created
       if (pendingCart) {
         await db.delete(pendingCarts)
@@ -479,8 +496,22 @@ async function handleRefundCreated(refund: Stripe.Refund) {
 
   try {
     console.log('Refund created:', refund.id)
+    // Idempotency (primary): any refund initiated inline — POS or web admin
+    // endpoints — is already recorded with its Stripe refund id, and Stripe may
+    // also redeliver this event. If we already have a row for this refund, do
+    // nothing: recording again double-counts the refund and wrongly flips status.
+    const alreadyRecorded = await db.query.refunds.findFirst({
+      where: eq(refunds.refundReference, refund.id)
+    })
+    if (alreadyRecorded) {
+      console.log('Refund already recorded, skipping webhook insert:', refund.id)
+      return
+    }
+    // Belt-and-suspenders: also skip admin-initiated refunds by reason (covers a
+    // race where the event arrives before the inline insert commits).
     const refundReason = refund.metadata?.reason
-    if (refundReason === 'Order cancelled'
+    if (refund.metadata?.source === 'pos_inline'
+      || refundReason === 'Order cancelled'
       || refundReason === 'Order cancelled by admin'
       || refundReason?.includes('Manual refund by admin')
       || refundReason?.includes('Restaurant updated the order')) {
