@@ -1,6 +1,5 @@
 export interface StripeClientConfig {
   stripeAccountId: string | null
-  platformAccountId: string
   publishableKey: string
   isTestMode: boolean
 }
